@@ -11,6 +11,8 @@ from datetime import date
 
 import httpx
 
+from .. import db as dbm
+from ..clock import now, now_iso
 from ..codes import num, text
 from ..settings import settings
 from .common import fail, get, ok, parse_data_go_kr, retry_transient
@@ -82,10 +84,46 @@ async def collect(kind: str, lawd_cd: str, months: list[str]) -> dict:
     return out
 
 
+FRESH_RECENT, FRESH_OLD = 12 * 3600, 7 * 86400  # 최근 석 달은 12시간, 그 전은 일주일마다 다시 받는다
+CONCURRENCY = 6  # 한꺼번에 많이 부르면 기관 서버가 거절해서 나눠 부른다
+
+
+_down: dict[str, float] = {}
+
+
+def _load(kind: str, lawd: str) -> dict:
+    """저장해 둔 달 {YYYYMM: {at, items}}. 없으면 예전 조회 기록에서 빠진 달 없는 것을 가져온다."""
+    with dbm.connect() as c:
+        r = c.execute("SELECT months FROM trade_cache WHERE kind = ? AND lawd_cd = ?", (kind, lawd)).fetchone()
+        if r:
+            return dbm.loads(r["months"])
+        rows = c.execute("SELECT payload FROM public_lookups WHERE mode = 'live' AND pnu LIKE ? ORDER BY created_at DESC LIMIT 12",
+                         (lawd + "%",)).fetchall()
+    for row in rows:
+        t = dbm.loads(row["payload"]).get("houseTrades" if kind == "house" else "landTrades") or {}
+        if t.get("ok") and not t.get("failedMonths") and t.get("monthsQueried"):
+            out = {m: {"at": 0, "items": []} for m in t["monthsQueried"]}
+            for x in t["data"]:
+                m = x["dealDate"][:7].replace("-", "")
+                if m in out:
+                    out[m]["items"].append(x)
+            return out
+    return {}
+
+
+def _save(kind: str, lawd: str, months: dict) -> None:
+    with dbm.connect() as c:
+        c.execute("INSERT OR REPLACE INTO trade_cache VALUES (?, ?, ?, ?)", (kind, lawd, dbm.dumps(months), now_iso()))
+
+
 async def _collect(kind: str, lawd_cd: str, months: list[str]) -> dict:
     spec, mapper = (HOUSE, house_from_item) if kind == "house" else (LAND, land_from_item)
     if not settings.data_go_kr_key:
         return fail("not_configured", spec["source"], "DATA_GO_KR_SERVICE_KEY가 설정되지 않았습니다.")
+    saved = _load(kind, lawd_cd)
+    t = now().timestamp()
+    need = [m for i, m in enumerate(months) if m not in saved or t - saved[m]["at"] > (FRESH_RECENT if i < 3 else FRESH_OLD)]
+    gate = asyncio.Semaphore(CONCURRENCY)
 
     async with httpx.AsyncClient() as client:
         @retry_transient
@@ -95,29 +133,42 @@ async def _collect(kind: str, lawd_cd: str, months: list[str]) -> dict:
             return body if status is None else parse_data_go_kr(body, status, spec["source"])
 
         async def month(ym: str) -> dict:
-            first = await page(ym, 1)
-            if not first["ok"]:
-                return first
-            items = list(first["items"])
-            pages = math.ceil((first["totalCount"] or 0) / PAGE_SIZE)
-            for no in range(2, pages + 1):
-                nxt = await page(ym, no)
-                if not nxt["ok"]:
-                    return {**nxt, "partialPages": no - 1}
-                items += nxt["items"]
-            return {"ok": True, "items": items}
+            async with gate:
+                first = await page(ym, 1)
+                if not first["ok"]:
+                    return first
+                items = list(first["items"])
+                for no in range(2, math.ceil((first["totalCount"] or 0) / PAGE_SIZE) + 1):
+                    nxt = await page(ym, no)
+                    if not nxt["ok"]:
+                        return {**nxt, "partialPages": no - 1}
+                    items += nxt["items"]
+                return {"ok": True, "items": items}
 
-        results = await asyncio.gather(*(month(ym) for ym in months))
+        results = {}
+        if need and now().timestamp() < _down.get(kind, 0):  # 방금 장애였으면 5분 동안은 저장된 자료만 쓴다
+            down = fail("upstream", spec["source"], "기관 서버 장애로 잠시 뒤 다시 시도합니다.")
+            results = {m: down for m in need}
+        elif need:  # 한 달 먼저 불러 보고, 기관 장애·인증 문제면 나머지는 부르지 않는다(기다림·호출 낭비 방지)
+            results[need[0]] = await month(need[0])
+            if results[need[0]]["ok"]:
+                results |= dict(zip(need[1:], await asyncio.gather(*(month(m) for m in need[1:]))))
+            else:
+                _down[kind] = t + 300
+                results |= {m: results[need[0]] for m in need[1:]}
 
-    by_month = dict(zip(months, results))
-    failed = [ym for ym, r in by_month.items() if not r["ok"]]
-    for r in results:  # 인증·호출 제한 오류는 전체 실패(부분 결과로 숨기지 않음)
-        if not r["ok"] and r["error"]["kind"] in ("auth", "rate_limit"):
-            return r
-    if len(failed) == len(months):
-        return results[0]
-    trades = [mapper(i) for r in results if r["ok"] for i in r["items"]]
+    for m, r in results.items():
+        if r["ok"]:
+            saved[m] = {"at": t, "items": [mapper(i) for i in r["items"]]}
+    if any(r["ok"] for r in results.values()):
+        _save(kind, lawd_cd, {m: v for m, v in saved.items() if m >= months[-1]})
+    have = [m for m in months if m in saved]
+    failed = [m for m in months if m not in saved]
+    if not have:  # 저장된 것도 없으면 실패로 알린다(0건으로 보지 않음)
+        return next(r for r in results.values() if not r["ok"])
+    stale = [m for m in have if m in results and not results[m]["ok"]]
+    trades = [x for m in have for x in saved[m]["items"]]
     out = ok(trades, spec["source"], asOf=f"{months[-1]}~{months[0]} 계약분", unit="원, ㎡",
              note=f"조회 실패한 달: {', '.join(failed)} (거래 0건으로 처리하지 않음)" if failed else None)
-    out.update(monthsQueried=months, failedMonths=failed)
+    out.update(monthsQueried=months, failedMonths=failed, staleMonths=stale)
     return out

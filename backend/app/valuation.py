@@ -12,6 +12,8 @@ from __future__ import annotations
 from datetime import date
 from statistics import median
 
+from .comps import dong_group
+
 # 도로접면: '소로한면'(폭 8~12m 도로에 한 면)을 1.00 으로 본 상대 계수
 # (계수는 _road_factor 참고: 광대 1.15 · 중로 1.08 · 소로 1.00 · 세로(가) 0.93 · 세로(불) 0.85 · 맹지 0.70, 각지 +0.03)
 SHAPE = {"정방형": 1.00, "가로장방": 1.00, "세로장방": 0.98, "사다리형": 0.97, "삼각형": 0.92, "역삼각형": 0.90,
@@ -69,7 +71,7 @@ def land_unit_price(land_trades: dict, subject: dict, base_months: list[str], ex
     if not land_trades.get("ok"):
         return {"unit": None, "n": 0, "note": "토지 거래 조회 실패"}
     rows = [t for t in land_trades["data"] if t.get("kind") == "land" and t.get("amountWon") and t.get("landArea")
-            and not t.get("shareDeal") and not t.get("cancelled") and t.get("umdNm") == subject.get("umdNm")
+            and not t.get("shareDeal") and not t.get("cancelled") and dong_group(t.get("umdNm")) == dong_group(subject.get("umdNm"))
             and (t.get("jimok") or "") == (subject.get("jimok") or "대")]
     area = subject.get("landArea") or 0
     rows = [t for t in rows if area and 0.5 <= t["landArea"] / area <= 2.0]
@@ -77,10 +79,16 @@ def land_unit_price(land_trades: dict, subject: dict, base_months: list[str], ex
     tries = [(base_months, True, "같은 용도지역·최근 12개월"), (ext_months, True, "같은 용도지역·최근 24개월"),
              (base_months, False, "용도지역 구분 없이 최근 12개월(같은 용도지역 거래 부족)"),
              (ext_months, False, "용도지역 구분 없이 최근 24개월(같은 용도지역 거래 부족)")]
-    for months, same_zone, note in tries:
+    same = [t for t in rows if t.get("umdNm") == subject.get("umdNm")]
+    wide = f"{dong_group(subject.get('umdNm'))} 일대 "
+    tries = [(m, z, n, same) for m, z, n in tries[:2]] + [(tries[1][0], True, wide + "같은 용도지역·최근 24개월", rows)] + \
+            [(m, z, n, same) for m, z, n in tries[2:]] + [(tries[3][0], False, wide + "용도지역 구분 없이 최근 24개월", rows)]
+    for months, same_zone, note, pool in tries:
         ym = set(months)
-        pick = [t for t in rows if (t.get("dealDate") or "")[:7].replace("-", "") in ym
+        pick = [t for t in pool if (t.get("dealDate") or "")[:7].replace("-", "") in ym
                 and (not same_zone or not zone or _zone(t.get("zoning")).startswith(zone[:4]))]
+        agent = [t for t in pick if t.get("dealingGbn") != "직거래"]
+        pick = agent if len(agent) >= 3 else pick  # 중개거래가 충분하면 직거래는 뺀다
         if len(pick) >= 2 or (pick and not same_zone):
             return {"unit": median(t["amountWon"] / t["landArea"] for t in pick), "n": len(pick), "note": note}
     return {"unit": None, "n": 0, "note": "비교할 토지 거래 없음"}
@@ -102,19 +110,19 @@ def estimate(subject: dict, land: dict, building: dict | None, house_ref: dict, 
     lu = land_unit_price(land_trades, subject, months["base"], months["extended"])
     official_land = land.get("pblntfPclnd")
     ratio = None
-    if lu["unit"] and official_land:
+    if lu["unit"] and official_land and lu["n"] >= 3:  # 1~2건으로 동네 시세 비율을 정하지 않는다
         ratio = min(3.0, max(1.0, lu["unit"] / official_land))
 
     # ---- 땅값(철거 후 토지)
     land_methods = []
     if lu["unit"] and area:
-        land_methods.append({"key": "comparable", "name": "토지 거래 비교", "value": lu["unit"] * area * factor, "weight": 0.75,
+        land_methods.append({"key": "comparable", "name": "토지 거래 비교", "value": lu["unit"] * area * factor, "weight": {1: 0.08, 2: 0.25}.get(lu["n"], 0.75),
                              "detail": f"{lu['note']} {lu['n']}건 ㎡당 중앙값 {lu['unit']:,.0f}원 × {area}㎡ × 개별요인 {factor:.2f}"})
     if official_land and area:
         r = ratio or NATIONAL_RATIO
         land_methods.append({"key": "official", "name": "공시지가 비율", "value": official_land * area * r, "weight": 0.25,
                              "detail": f"공시지가 ㎡당 {official_land:,.0f}원 × {area}㎡ × 시세/공시 {r:.2f}"
-                                       + ("" if ratio else "(동네 거래 없어 전국 가정값)")})
+                                       + ("" if ratio else "(동네 거래가 적어 전국 가정값)")})
     land_est = _combine(land_methods)
     land_est["factors"] = factor_items
 
@@ -131,7 +139,7 @@ def estimate(subject: dict, land: dict, building: dict | None, house_ref: dict, 
             age_note = f" × 연식 보정 {age_f:.2f}(비교 사례보다 {abs(gap):.0f}년 {'새 집' if gap >= 0 else '오래됨'})"
         methods.append({"key": "comparable", "name": "비슷한 주택 거래 비교", "value": unit * area * factor * age_f,
                         "weight": WEIGHTS["comparable"] * (1 if len(used) >= 3 else 0.55),
-                        "detail": f"같은 동 {len(used)}건 대지 ㎡당 중앙값 {unit:,.0f}원 × {area}㎡ × 개별요인 {factor:.2f}{age_note}"})
+                        "detail": f"{house_ref.get('scope') or '같은 동'} {len(used)}건 대지 ㎡당 중앙값 {unit:,.0f}원 × {area}㎡ × 개별요인 {factor:.2f}{age_note}"})
     if land_est["value"]:
         b = building or {}
         floor = b.get("totArea") or 0
@@ -154,7 +162,7 @@ def estimate(subject: dict, land: dict, building: dict | None, house_ref: dict, 
         r = ratio or NATIONAL_RATIO
         methods.append({"key": "official", "name": "공시가격 비율", "value": hp["housePc"] * r, "weight": WEIGHTS["official"],
                         "detail": f"{hp['stdrYear']}년 개별주택가격 {hp['housePc']:,.0f}원 × 시세/공시 {r:.2f}"
-                                  + ("" if ratio else "(동네 거래 없어 전국 가정값)")})
+                                  + ("" if ratio else "(동네 거래가 적어 전국 가정값)")})
     house_est = _combine(methods)
     house_est["factors"] = factor_items
     house_est["officialPrice"] = hp

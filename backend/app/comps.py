@@ -15,9 +15,18 @@
 
 from __future__ import annotations
 
+import re
 from statistics import median
 
 RULE = {"areaRatio": (0.7, 1.3), "buildYearGap": 10, "baseMonths": 12, "extendedMonths": 24}
+
+
+MIN_SAMPLES = 3
+
+
+def dong_group(name: str | None) -> str:
+    """신선동1가·2가·3가처럼 나뉜 동은 한 동네로 본다."""
+    return re.sub(r"\d+가$", "", name or "")
 
 
 def _dup_key(t: dict):
@@ -49,7 +58,7 @@ def _judge(t: dict, subject: dict, kind: str) -> str | None:
     return None
 
 
-def select(kind: str, trades: list[dict], subject: dict, months: list[str]) -> dict:
+def select(kind: str, trades: list[dict], subject: dict, months: list[str], group: bool = False) -> list[dict]:
     """months: 이 집단에 포함할 계약년월(YYYYMM). subject: {umdNm, landArea, buildYear, jimok}"""
     allowed = set(months)
     seen = set()
@@ -58,8 +67,9 @@ def select(kind: str, trades: list[dict], subject: dict, months: list[str]) -> d
         ym = t["dealDate"][:7].replace("-", "")
         if ym not in allowed:
             continue
-        if t.get("umdNm") != subject.get("umdNm"):
-            continue  # 기본 집단은 같은 법정동만(인접동 미사용)
+        same = dong_group(t.get("umdNm")) == dong_group(subject.get("umdNm")) if group else t.get("umdNm") == subject.get("umdNm")
+        if not same:
+            continue  # 같은 법정동(넓힐 때는 같은 이름의 N가 묶음)만
         reason = _judge(t, subject, kind) if subject.get("landArea") else "대상 면적 미확인"
         key = _dup_key(t)
         if reason is None and key in seen:
@@ -84,13 +94,30 @@ def reference_price(kind: str, trades: dict, subject: dict, base_months: list[st
         out["notes"].append("대상 면적이 확인되지 않아 환산할 수 없습니다.")
         return out
 
-    base = select(kind, trades["data"], subject, base_months)
+    # 3건이 모일 때까지 넓힌다: 같은 동 12개월 → 24개월 → 같은 이름의 동 묶음 24개월. 1~2건에 값이 흔들리지 않게
+    steps = [(base_months, False, "같은 동 최근 12개월"), (extended_months, False, "같은 동 최근 24개월"),
+             (extended_months, True, f"{dong_group(subject.get('umdNm'))} 일대 최근 24개월")]
+    best = None
+    for months, group, scope in steps:
+        base = select(kind, trades["data"], subject, months, group)
+        used = [d for d in base if d["included"]]
+        if best is None or len(used) > len(best[1]):
+            best = (base, used, scope)
+        if len(used) >= MIN_SAMPLES:
+            break
+    base, used, out["scope"] = best
+    # 직거래(가족 간 등 시세와 다를 수 있음)는 중개거래가 충분하면 뺀다
+    agent = [d for d in used if d["trade"].get("dealingGbn") != "직거래"]
+    if len(agent) >= MIN_SAMPLES and len(agent) < len(used):
+        for d in used:
+            if d not in agent:
+                d.update(included=False, reason="직거래(중개거래가 충분해 제외)")
+        used = agent
     out["decisions"] = base
-    used = [d for d in base if d["included"]]
     out["sampleSize"] = len(used)
     area = subject["landArea"]
     if not used:
-        out["notes"].append("같은 법정동 최근 12개월 비교 사례가 없어 산정을 보류합니다. 상담 가격을 입력하면 비교할 수 있습니다.")
+        out["notes"].append("주변 최근 24개월 비교 사례가 없어 산정을 보류합니다. 상담 가격을 입력하면 비교할 수 있습니다.")
     elif len(used) == 1:
         out.update(status="single", value=used[0]["unitPrice"] * area)
         out["notes"].append("비교 사례가 1건뿐입니다. 단일 사례의 면적당 가격을 환산한 값입니다.")

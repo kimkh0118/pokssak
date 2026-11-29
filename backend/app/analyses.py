@@ -44,6 +44,33 @@ def _person(user: dict | None, guest: str | None) -> tuple[str | None, bool]:
     return (f"user:{user['id']}", True) if user else (f"guest:{guest}" if guest else None, False)
 
 
+def data_issue(lk: dict) -> str | None:
+    """실거래 자료 상태: failed(못 받음) · partial(일부 달 빠짐) · stale(저장해 둔 자료 사용) · None(정상)"""
+    if lk.get("mode") == "sample":
+        return None
+    ts = (lk["houseTrades"], lk["landTrades"])
+    if any(not t.get("ok") for t in ts):
+        return "failed"
+    if any(t.get("failedMonths") for t in ts):
+        return "partial"
+    return "stale" if any(t.get("staleMonths") for t in ts) else None
+
+
+def refresh(analysis_id: str, user, guest) -> dict:
+    """공공자료를 다시 받아 이 결과를 새로 계산한다. 새 자료가 더 나쁘면 바꾸지 않는다."""
+    import asyncio
+
+    from . import property as prop
+    row = _row(analysis_id, user, guest)
+    old = get_lookup(row["lookup_id"])
+    new = asyncio.run(prop.lookup(old["mode"], old["address"]))
+    rank = {None: 0, "stale": 1, "partial": 2, "failed": 3}
+    if rank[data_issue(new)] <= rank[data_issue(old)] and new["buildings"]["ok"] and new["land"]["ok"]:
+        with dbm.connect() as c:
+            c.execute("UPDATE analyses SET lookup_id = ?, updated_at = ? WHERE id = ?", (new["id"], now_iso(), analysis_id))
+    return get(analysis_id, user, guest)
+
+
 def limit_reached(user: dict | None, guest: str | None) -> str | None:
     """새 결과를 더 볼 수 없으면 이유('guest'·'member'). 이미 본 결과를 다시 여는 것은 세지 않는다."""
     if user:
@@ -193,6 +220,7 @@ def compute(row) -> dict:
         "id": row["id"], "mode": lk["mode"], "ruleVersion": row["rule_version"], "createdAt": row["created_at"], "updatedAt": row["updated_at"],
         "address": lk["address"], "pnu": lk["pnu"], "checks": lk["checks"],
         "public": {k: lk[k] for k in ("buildings", "land", "landUse")} | {"mainBuildings": main, "building": building},
+        "dataIssue": data_issue(lk),
         "tradeStatus": {k: {kk: lk[k].get(kk) for kk in ("ok", "failedMonths", "meta", "error")} for k in ("houseTrades", "landTrades")},
         "answers": answers, "inputs": inputs, "eligibility": elig, "reference": reference, "result": result,
         "explanation": explain.ai_explain(result, answers.get("direction")),

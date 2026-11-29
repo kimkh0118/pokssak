@@ -95,6 +95,7 @@ export interface Valuation {
 }
 export interface PlanStep { no: number; title: string; status: "done" | "todo" | "blocked"; detail: string; contact?: string }
 export interface Analysis {
+  dataIssue?: "failed" | "partial" | "stale" | null;
   id: string; mode: Mode; ruleVersion: string; updatedAt: string; address: Address; pnu: string; checks: Check[];
   public: { buildings: Fetched<Building[]>; land: Fetched<Land>; landUse: Lookup["landUse"]; mainBuildings: Building[]; building: Building | null };
   tradeStatus: Record<"houseTrades" | "landTrades", { ok: boolean; failedMonths?: string[]; error?: ProviderError }>;

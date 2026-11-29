@@ -47,7 +47,7 @@ export function More() {
           </div>
         ) : (
           <div>
-            <p className="font-bold">로그인하면 내 자산을 저장하고 가격이 바뀔 때 알림을 받을 수 있어요.</p>
+            <p className="font-bold">로그인하고 내 자산을 저장하세요.</p>
             <Link href="/login?next=/more" className="mt-3 flex h-12 items-center justify-center  fig-cta text-[15px]">로그인</Link>
           </div>
         )}
@@ -57,7 +57,7 @@ export function More() {
       {!standalone && (
         <details className="group fig-card p-4">
           <summary className="flex cursor-pointer list-none items-center justify-between">
-            <span><b className="block text-[16px]">앱으로 설치하기</b><span className="text-[14px] text-subtle">홈 화면에서 바로 열고 가격 알림도 받아요</span></span>
+            <span><b className="block text-[16px]">앱으로 설치하기</b><span className="text-[14px] text-subtle">홈 화면에서 바로 열기</span></span>
             <span aria-hidden className="text-[20px] text-subtle transition-transform group-open:rotate-90">›</span>
           </summary>
           {install && (

@@ -7,6 +7,7 @@ if __name__ == "__main__":  # 직접 실행하면 아래 상대 import가 실패
 
 import logging
 import secrets
+import time
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Query, Request, Response
@@ -206,6 +207,9 @@ async def address(mode: str = Query(pattern="^(live|sample)$"), q: str = Query(m
     return JSONResponse(r, status_code=200 if r["ok"] else 502)
 
 
+_refreshed: dict[str, float] = {}
+
+
 def _limit_response(request: Request) -> JSONResponse | None:
     """무료 횟수를 다 썼으면 안내(비회원 1번 → 로그인, 회원 하루 10번 → 내일)"""
     if not settings.require_member:
@@ -240,6 +244,17 @@ def _wrap(fn):
         raise HTTPException(403, str(e))
     except analyses.NotEligible as e:
         raise HTTPException(400, str(e))
+
+
+@app.post("/api/analyses/{analysis_id}/refresh")
+def refresh_analysis(analysis_id: str, request: Request):
+    """실거래를 못 받았던 결과 다시 불러오기. 같은 결과는 1분에 한 번만"""
+    last = _refreshed.get(analysis_id, 0)
+    if time.monotonic() - last < 60:
+        raise HTTPException(429, "방금 다시 불러왔어요. 1분 뒤에 눌러 주세요.")
+    _wrap(lambda: analyses.get(analysis_id, user_of(request), guest_of(request)))
+    _refreshed[analysis_id] = time.monotonic()
+    return _wrap(lambda: analyses.refresh(analysis_id, user_of(request), guest_of(request)))
 
 
 @app.post("/api/analyses")

@@ -76,6 +76,9 @@ def _refresh_lookup(analysis_id: str) -> None:
     if not old:
         return
     new = asyncio.run(prop.lookup(old["mode"], old["address"]))
+    # 실거래를 다 받지 못했으면 이번 회차는 건너뛴다(빠진 자료로 가격이 변한 것처럼 알리지 않게)
+    if analyses.data_issue(new) in ("failed", "partial") or not new["land"]["ok"]:
+        raise RuntimeError("trade data incomplete")
     with dbm.connect() as c:
         c.execute("UPDATE analyses SET lookup_id = ?, updated_at = ? WHERE id = ?", (new["id"], now_iso(), analysis_id))
 

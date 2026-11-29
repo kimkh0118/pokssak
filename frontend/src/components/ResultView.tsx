@@ -1,5 +1,6 @@
 "use client";
 
+import { Tip } from "./Tip";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -45,6 +46,7 @@ export function ResultView({ id }: { id: string }) {
         <AddressPlate big title={plateTitle(data.address.jibunAddr, data.address.roadAddr)} sub={data.address.roadAddr} />
       </header>
 
+      <DataIssue data={data} onDone={setData} />
       <Verdict data={data} />
       <WatchCta data={data} user={user} saved={saveState} onSaved={() => setSaveState("new")} />
 
@@ -59,7 +61,7 @@ export function ResultView({ id }: { id: string }) {
           {!blocked && cmp && <Breakeven cmp={cmp} known={!!r.calc?.demolitionKnown} costsComplete={!!r.calc?.costsComplete} />}
           {!blocked && <NextSteps go={setTab} better={cmp && r.calc?.demolitionKnown && Math.abs(cmp.base.delta) >= 0.03 * Math.max(Math.abs(cmp.base.N_H), Math.abs(cmp.base.N_L), 1) ? (cmp.base.delta > 0 ? "demolish" : cmp.base.delta < 0 ? "broker" : null) : null} />}
           {(data.answers as { draft?: boolean }).draft && (
-            <Notice tone="warn">아직 질문 4개에 답하지 않아 모르는 값으로 계산했어요. 아래에서 답하면 결과가 더 정확해져요.</Notice>
+            <Notice tone="warn">질문에 답하면 더 정확해져요.</Notice>
           )}
           <details className="panel group" open={(data.answers as { draft?: boolean }).draft || undefined}>
             <summary className="flex cursor-pointer list-none items-center justify-between text-[16px] font-extrabold">
@@ -73,8 +75,7 @@ export function ResultView({ id }: { id: string }) {
       {tab === "price" && (
         <div className="space-y-4">
           <section aria-labelledby="ref" className="panel">
-            <h2 id="ref" className="text-[18px] font-extrabold">예상 집값·땅값</h2>
-            <p className="mt-1 text-[14px] text-subtle">공인중개사가 쓰는 방법으로 계산한 예상값이에요(감정평가 아님).</p>
+            <h2 id="ref" className="text-[18px] font-extrabold">예상 집값·땅값<Tip title="예상 집값·땅값"><p>주변 거래 비교, 땅값 + 남은 건물값, 공시가격 비율의 세 방법을 함께 계산해요.</p><p>공인중개사가 쓰는 방법과 비슷하지만 감정평가는 아니에요.</p></Tip></h2>
             <div className="mt-3 space-y-3">
               <RefCard r={data.reference.house} title="그대로 팔 때 예상가" />
               <RefCard r={data.reference.land} title="철거 후 땅 예상가" />
@@ -137,7 +138,7 @@ function WatchCta({ data, user, saved, onSaved }: { data: Analysis; user: User |
   if (!user) {
     return (
       <Link href={`/login?next=/analyses/${data.id}`} className="flex items-center justify-between fig-card p-4">
-        <span><b className="block text-[15px]">가격이 바뀌면 알려드릴까요?</b><span className="text-[14px] text-subtle">로그인하면 내 자산으로 저장하고 알림을 받아요</span></span>
+        <span><b className="block text-[15px]">가격이 바뀌면 알려드릴까요?</b><span className="text-[14px] text-subtle">로그인하면 알림을 받아요</span></span>
         <span className="shrink-0 rounded-lg bg-brand px-3 py-2 text-[14px] font-bold text-white">로그인</span>
       </Link>
     );
@@ -161,12 +162,7 @@ function WatchCta({ data, user, saved, onSaved }: { data: Analysis; user: User |
 
 // 위에 붙어 따라오는 구역 이동 탭. 지금 보이는 구역을 표시한다.
 function Explain({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <details className="group mt-2 text-[14px]">
-      <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded-full bg-fill px-2.5 py-1 font-bold text-muted">ⓘ {title}</summary>
-      <div className="mt-2 space-y-1 rounded-xl bg-fill p-3 text-muted">{children}</div>
-    </details>
-  );
+  return <div className="mt-1"><Tip title={title} label={title}>{children}</Tip></div>;
 }
 
 function CompareTable({ data, cmp }: { data: Analysis; cmp: Compare }) {
@@ -240,6 +236,31 @@ function Breakeven({ cmp, known }: { cmp: Compare; known: boolean; costsComplete
   );
 }
 
+// 실거래를 다 받지 못했을 때: 숨기지 않고 알리고 다시 불러오게 한다
+function DataIssue({ data, onDone }: { data: Analysis; onDone: (a: Analysis) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  if (!data.dataIssue) return null;
+  async function retry() {
+    setBusy(true); setMsg(null);
+    try {
+      const d = await api<Analysis>(`/api/analyses/${data.id}/refresh`, { method: "POST" });
+      onDone(d);
+      if (d.dataIssue) setMsg("기관 서버가 아직 응답하지 않아요. 나중에 다시 눌러 주세요.");
+    } catch (e) { setMsg((e as Error).message); } finally { setBusy(false); }
+  }
+  const t = { failed: "주변 거래를 불러오지 못해 임시로 계산했어요", partial: "일부 달의 거래가 빠졌어요", stale: "저장해 둔 주변 거래로 계산했어요" }[data.dataIssue];
+  return (
+    <div role="status" className="rounded-[9px] bg-warn-soft p-4">
+      <p className="text-[15px] font-bold text-warn">{t}</p>
+      <div className="mt-2 flex items-center gap-3">
+        <Button variant="secondary" className="shrink-0 whitespace-nowrap" disabled={busy} onClick={() => void retry()}>{busy ? "불러오는 중…" : "다시 불러오기"}</Button>
+        {msg && <span className="text-[13px] text-muted">{msg}</span>}
+      </div>
+    </div>
+  );
+}
+
 function NextSteps({ go, better }: { go: (t: Tab) => void; better: "broker" | "demolish" | null }) {
   const steps: [string, string, "broker" | "demolish"][] = [
     ["중개 업체", "동네 공인중개사", "broker"],
@@ -294,7 +315,7 @@ function ConditionBreakdown({ base, final, c, range }: { base: number; final: nu
   const pts = (i: ConditionAssessment["items"][number]) => i.points ?? i.score;
   return (
     <div className="mt-3 rounded-xl bg-fill p-3.5">
-      <p className="whitespace-nowrap text-[14px] font-extrabold">집 상태 점수 {c.score != null && <span className="tabular text-[18px] text-brand-strong">{c.score}점</span>}<span className="text-[13px] font-bold text-subtle"> / 100</span></p>
+      <p className="whitespace-nowrap text-[14px] font-extrabold">집 상태 점수 {c.score != null && <span className="tabular text-[18px] text-brand-strong">{c.score}점</span>}<span className="text-[13px] font-bold text-subtle"> / 100</span><Tip title="집 상태 점수"><p>모든 집은 50점에서 시작해요. 50점은 공공자료로 계산한 값 그대로예요.</p><p>1점 내려갈 때마다 0.5% 낮아지고, 1점 올라갈 때마다 0.24% 높아져요. 가장 낮으면 −25%, 가장 높으면 +12%예요.</p><p>‘질문 답 바꾸기’에서 집 상태를 더 알려 주면 정확해져요.</p></Tip></p>
       <p className="text-[12px] font-bold text-subtle">{SOURCE[c.source]}</p>
       {range && c.score != null && <ScoreBar lo={range.min} hi={range.max} base={base} score={c.score} />}
       <ul className="mt-3 space-y-1.5 border-t border-line pt-2.5 text-[14px]">
@@ -315,8 +336,6 @@ function ConditionBreakdown({ base, final, c, range }: { base: number; final: nu
           <span className="tabular">{formatWon(final)}</span>
         </p>
       </div>
-      <p className="mt-2 text-[12px] text-subtle">50점이 공공자료 그대로의 값이에요. 1점 내려갈 때마다 0.5%, 올라갈 때마다 0.24% 바뀌어요(최저 −25%, 최고 +12%).</p>
-      {!c.notes && <p className="mt-1 text-[13px] text-subtle">아래 ‘질문 답 바꾸기’에서 집 상태를 글로 적으면 더 정확해져요.</p>}
     </div>
   );
 }
@@ -378,8 +397,8 @@ function RefCard({ r, title }: { r: Reference; title: string }) {
 function Programs() {
   return (
     <section aria-labelledby="prog" className="panel">
-      <h2 id="prog" className="text-[18px] font-extrabold">철거비 지원 받기</h2>
-      <p className="mt-1 text-[14px] text-muted">구·군청이 빈집 철거비 일부를 지원해요. 금액과 조건은 구마다 달라요.</p>
+      <h2 id="prog" className="text-[18px] font-extrabold">철거비 지원 받기<Tip title="철거비 지원"><p>구·군청이 빈집 철거비 일부를 지원해요. 빈집애는 정부의 통합 신청 창구이고, 심사와 지원은 구·군청이 해요.</p></Tip></h2>
+      <p className="mt-1 text-[14px] text-muted">금액과 조건은 구마다 달라요.</p>
       <BinzibeLink />
     </section>
   );
@@ -392,7 +411,6 @@ function BinzibeLink() {
         className="press flex h-12 items-center justify-center  fig-cta text-[15px]">빈집애에서 신청</a>
       <a href="https://www.binzibe.kr/main/html/maintenance5.html" target="_blank" rel="noopener noreferrer"
         className="press flex h-12 items-center justify-center rounded-xl bg-fill-strong text-[15px] font-bold">구청 담당 찾기</a>
-      <p className="col-span-2 text-[13px] text-subtle">빈집애는 정부의 빈집 철거 지원 통합 창구예요. 심사·지원은 구·군청이 해요.</p>
     </div>
   );
 }
@@ -420,8 +438,8 @@ function PriceTrend({ data }: { data: Analysis }) {
   return (
     <section aria-labelledby="trend" className="panel space-y-6">
       <div>
-        <h2 id="trend" className="text-[18px] font-extrabold">가격 변동</h2>
-        <p className="mt-1 text-[14px] text-subtle">지금까지의 기록이에요. 앞으로의 가격을 예측한 값이 아니에요.{summary && <> 최근 5년: <b className="text-ink">{summary}</b></>}</p>
+        <h2 id="trend" className="text-[18px] font-extrabold">가격 변동<Tip title="가격 변동"><p>지금까지의 기록이에요. 앞으로의 가격을 예측한 값이 아니에요.</p><p>공시가격은 정부가 매년 정하는 값이라 실제 거래가보다 보통 낮아요. 집 공시가격은 단독·다가구 주택만 있어요.</p><p>거래가 적은 분기는 값이 크게 흔들리고, 거래가 없으면 값이 없어요.</p></Tip></h2>
+        <p className="mt-1 text-[14px] text-subtle">{summary && <>최근 5년 <b className="text-ink">{summary}</b></>}</p>
       </div>
       {off.length > 0 && (
         <LineChart title="공식 가격(연도별)" labels={off.map((p) => String(p.year))}
@@ -429,8 +447,7 @@ function PriceTrend({ data }: { data: Analysis }) {
             ...(off.some((p) => p.house) ? [{ key: "house", label: "집(공시가격)", short: "집", color: SERIES_COLOR.house, values: off.map((p) => p.house) }] : []),
             ...(off.some((p) => p.land) ? [{ key: "land", label: "땅(공시지가×면적)", short: "땅", color: SERIES_COLOR.land, values: off.map((p) => p.land) }] : []),
           ]}
-          format={formatWon} formatShort={won1}
-          note="정부가 매년 정하는 공시가격이라 실제 거래가보다 보통 낮아요. 집 공시가격은 단독·다가구 주택만 있어요." />
+          format={formatWon} formatShort={won1} note="" />
       )}
       {tr.length > 0 && (
         <LineChart title={`${t!.trades.umdNm} 실거래 ㎡당 가격(분기별 중앙값)`} labels={tr.map((p) => p.quarter.replace("-Q", "년 ") + "분기")}
@@ -438,8 +455,7 @@ function PriceTrend({ data }: { data: Analysis }) {
             ...(tr.some((p) => p.houseUnit) ? [{ key: "house", label: "단독·다가구", short: "단독", color: SERIES_COLOR.house, values: tr.map((p) => p.houseUnit) }] : []),
             ...(tr.some((p) => p.landUnit) ? [{ key: "land", label: "토지", short: "토지", color: SERIES_COLOR.land, values: tr.map((p) => p.landUnit) }] : []),
           ]}
-          format={(v) => `${Math.round(v).toLocaleString("ko-KR")}원/㎡`} formatShort={(v) => `${Math.round(v / 10_000).toLocaleString("ko-KR")}만`}
-          note={`대지 면적 기준. 분기별 거래 수: ${tr.map((p) => `${p.quarter.slice(2).replace("-Q", ".")}분기 ${p.houseN + p.landN}건`).join(", ")} — 거래가 적은 분기는 크게 흔들리고, 0건인 분기는 값이 없어요.`} />
+          format={(v) => `${Math.round(v).toLocaleString("ko-KR")}원/㎡`} formatShort={(v) => `${Math.round(v / 10_000).toLocaleString("ko-KR")}만`} note="" />
       )}
     </section>
   );
@@ -453,10 +469,10 @@ function DemolitionEstimate({ data }: { data: Analysis }) {
     <section aria-labelledby="demo-est" className="panel">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="demo-est" className="text-[18px] font-extrabold">예상 철거비</h2>
-        <span className="text-[13px] font-bold text-subtle">견적 아님 · 개략 범위</span>
+        <span className="text-[13px] font-bold text-subtle">견적 아님</span>
       </div>
       <p className="num-in tabular mt-1 text-[24px] font-extrabold">{formatWon(e.min)} ~ {formatWon(e.max)}</p>
-      <p className="mt-1 text-[14px] text-muted">결과는 가운데 값 {formatWon(e.mid)}으로 계산했어요. 실제 금액은 현장 견적으로 정해져요.</p>
+      <p className="mt-1 text-[14px] text-muted">계산에는 가운데 값 {formatWon(e.mid)}을 썼어요.</p>
       <ul className="mt-3 space-y-1 text-[14px]">
         {e.items.map((i) => (
           <li key={i.label} className="flex flex-wrap items-baseline justify-between gap-x-3 border-t border-line pt-1.5 first:border-t-0">
@@ -465,7 +481,6 @@ function DemolitionEstimate({ data }: { data: Analysis }) {
           </li>
         ))}
       </ul>
-      {e.notes.map((n) => <p key={n} className="mt-2 text-[13px] text-subtle">{n}</p>)}
     </section>
   );
 }
@@ -528,7 +543,7 @@ function BrokerConnect({ data, user }: { data: Analysis; user: User | null }) {
   return (
     <section aria-labelledby="broker" className="panel">
       <h2 id="broker" className="text-[18px] font-extrabold">공인중개사 연결</h2>
-      <p className="mt-1 text-[14px] text-muted">집을 내놓을 동네 공인중개사무소예요(국토교통부 등록). 폭싹은 내 정보를 업체에 보내지 않아요.</p>
+      <p className="mt-1 text-[14px] text-muted">내 정보는 업체에 보내지 않아요.</p>
       {state === "login" && (
         <div className="mt-3 rounded-xl bg-fill p-4">
           <p className="text-[14px] font-bold">로그인하고 이 집을 내 자산으로 저장하면 동네 공인중개사를 보여 드려요.</p>

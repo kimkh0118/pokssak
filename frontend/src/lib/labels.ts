@@ -24,7 +24,7 @@ export const QUOTE_ITEMS = {
 export const QUESTIONS = {
   ownership: {
     title: "해당 주택과 토지는 어떤 소유 형태인가요?",
-    hint: "건물과 매각할 토지 모두에 대한 질문이에요.",
+    hint: "건물과 땅 모두요.",
     options: { single: "동일 개인의 단독소유", joint: "공동소유", other: "기타·잘 모르겠음" },
   },
   usage: { title: "현재 집의 사용 상태", options: { vacant: "전체 미사용", storage: "짐·가구 보관 중", occupied: "임차인·점유자 거주 중", unknown: "모름" } },

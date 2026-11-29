@@ -1,5 +1,6 @@
 "use client";
 
+import { Tip } from "./Tip";
 import Link from "next/link";
 import { toast } from "@/lib/toast";
 import { useEffect, useRef, useState } from "react";
@@ -193,7 +194,7 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
             </button>
           )}
           {notTarget && (
-            <Notice tone="bad">폭싹은 <b>부산의 단독·다가구주택</b>만 분석해요. 이 건물은 다음 단계로 넘어가거나 내 자산으로 저장할 수 없어요. 다른 주소를 찾아 주세요.</Notice>
+            <Notice tone="bad">폭싹은 <b>부산의 단독·다가구주택</b>만 분석해요. 다른 주소를 찾아 주세요.</Notice>
           )}
           <BottomBar>
             {!notTarget && <Button variant="secondary" size="lg" className="w-28" onClick={() => setStep("address")}>다른 주소</Button>}
@@ -213,7 +214,7 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
             <legend className="sr-only">추가 확인</legend>
             <label className="flex items-center gap-2"><input type="checkbox" className="h-4 w-4" checked={!!a.corporate} onChange={(e) => set("corporate", e.target.checked)} />법인 명의예요</label>
             <label className="flex items-center gap-2"><input type="checkbox" className="h-4 w-4" checked={!!a.ownerMismatch} onChange={(e) => set("ownerMismatch", e.target.checked)} />건물과 토지의 소유자가 달라요</label>
-            <p className="text-[13px] text-subtle">상속으로 받은 집도 단독소유라면 분석할 수 있어요. 응답은 공적 인증이 아니에요.</p>
+            <p className="text-[13px] text-subtle">상속받은 집도 단독 소유면 돼요.</p>
           </fieldset>
           <Nav back={() => setStep("target")} next={() => setStep("q2")} disabled={!a.ownership} />
         </div>
@@ -231,7 +232,6 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
                 onChange={(v) => set("storageFollowup", { ...a.storageFollowup, inUse: { yes: "no", no: "yes", unknown: "unknown" }[v] })} />
               <YesNo label="짐 정리 범위와 비용을 알고 있나요?" value={a.storageFollowup?.cleanupKnown}
                 onChange={(v) => set("storageFollowup", { ...a.storageFollowup, cleanupKnown: v })} />
-              <p className="text-[13px] text-subtle">짐을 보관 중이면 자동으로 &lsquo;미사용&rsquo;으로 보지 않아요. 정리비는 결과 화면에서 입력해요.</p>
             </fieldset>
           )}
           <ChoiceGroup name="direction" legend={QUESTIONS.direction.title} columns={2} value={a.direction ?? null} onChange={(v) => set("direction", v)}
@@ -240,7 +240,7 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
             비어 있던 기간(개월, 아는 경우)
             <input type="number" min={0} inputMode="numeric" value={a.vacancyMonths ?? ""} onChange={(e) => set("vacancyMonths", e.target.value === "" ? null : Number(e.target.value))}
               className="mt-2 block h-12 w-40 rounded-xl bg-fill px-4 text-[17px] font-bold outline-none focus:ring-2 focus:ring-brand" />
-            <span className="mt-1 block text-[13px] font-normal text-subtle">빈집 철거 지원 조건(보통 1년 이상 비어 있음) 확인에 참고해요. 모르면 비워 두세요.</span>
+            <span className="mt-1 block text-[13px] font-normal text-subtle">모르면 비워 두세요.</span>
           </label>
           <Nav back={() => setStep("q1")} next={() => setStep("q3")} disabled={!a.usage || !a.direction} />
         </div>
@@ -248,7 +248,7 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
 
       {step === "q3" && (
         <div className="space-y-6 fig-card p-5 sm:p-6">
-          <QTitle n={3} text={QUESTIONS.condition.title} hint="입력한 상태는 안전진단 결과가 아니며, 상태만으로 가격을 0원으로 바꾸거나 철거를 권하지 않아요." />
+          <QTitle n={3} text={QUESTIONS.condition.title} />
           <ChoiceGroup name="condition" legend="건물 상태" columns={2} value={a.condition ?? null} onChange={(v) => set("condition", v)}
             options={Object.entries(QUESTIONS.condition.options).map(([value, label]) => ({ value: value as Answers["condition"], label }))} />
           <Nav back={() => setStep("q2")} next={() => setStep("q4")} disabled={!a.condition} />
@@ -257,7 +257,7 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
 
       {step === "q4" && (
         <div className="space-y-6 fig-card p-5 sm:p-6">
-          <QTitle n={4} text={QUESTIONS.access.title} hint="철거 견적·현장 작업 가능성 확인에 쓰여요." />
+          <QTitle n={4} text={QUESTIONS.access.title} />
           <ChoiceGroup name="access" legend="차량 진입" columns={2} value={a.access ?? null} onChange={(v) => set("access", v)}
             options={Object.entries(QUESTIONS.access.options).map(([value, label]) => ({ value: value as Answers["access"], label }))} />
           <Nav back={() => setStep("q3")} next={() => setStep("notes")} disabled={!a.access} />
@@ -269,7 +269,7 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
           <div>
             <p className="text-[14px] font-bold text-brand-strong">마지막 · 선택</p>
             <h2 className="mt-1 text-[22px] font-extrabold leading-snug">집 상태를 골라 주세요</h2>
-            <p className="mt-1.5 text-[14px] text-muted">아는 것만 고르면 돼요. 고른 답이 바로 점수가 돼요.</p>
+            <p className="mt-1.5 text-[14px] text-muted">아는 것만 고르면 돼요.</p>
           </div>
           <CheckList value={a.checks} onChange={(v) => set("checks", v)} />
           <p className="border-t border-line pt-4 text-[14px] font-bold">더 알려 줄 내용이 있나요? <span className="font-normal text-subtle">(선택)</span></p>
@@ -286,7 +286,7 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
               className="block w-full resize-none rounded-xl bg-fill p-3.5 text-[15px] leading-relaxed outline-none focus:ring-2 focus:ring-brand" />
             <span className="mt-1 block text-right text-[13px] text-subtle tabular">{(a.notes ?? "").length} / 2000</span>
           </label>
-          <p className="text-[13px] text-subtle">이름·전화번호 같은 개인정보는 쓰지 마세요. 적은 내용은 AI(Google Gemini 또는 Anthropic Claude)나 키워드로 상태 점수를 매기는 데 써요.</p>
+          <p className="text-[13px] text-subtle">이름·전화번호는 쓰지 마세요.<Tip title="적은 내용은 이렇게 써요"><p>집 상태 점수를 매기는 데만 써요. Google Gemini 또는 Anthropic Claude로 전송되거나, 서버 안에서 키워드로 처리돼요.</p></Tip></p>
           <Nav back={() => setStep("q4")} next={submit} disabled={busy}
             label={busy ? "가격을 계산하고 있어요…" : (a.notes ?? "").trim() || Object.values(a.checks ?? {}).some(Boolean) ? "점수 매기고 결과 보기" : "건너뛰고 결과 보기"} />
         </div>

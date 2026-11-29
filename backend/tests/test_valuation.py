@@ -27,7 +27,7 @@ def test_land_unit_uses_same_zoning_only():
 
 
 def test_estimate_combines_three_methods_and_old_house_burden():
-    trades = {"ok": True, "data": [land_trade(2_000_000), land_trade(2_200_000)]}
+    trades = {"ok": True, "data": [land_trade(2_000_000), land_trade(2_100_000), land_trade(2_200_000)]}
     house_ref = {"decisions": [{"included": True, "unitPrice": 1_800_000, "trade": {"buildYear": 1985}} for _ in range(3)]}
     building = {"totArea": 80, "strctCdNm": "벽돌구조"}
     hp = {"ok": True, "data": {"stdrYear": "2026", "housePc": 90_000_000}}

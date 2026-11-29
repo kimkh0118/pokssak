@@ -40,7 +40,7 @@ export function Inbox() {
       {items?.length === 0 && (
         <div className="fig-card p-6 text-center">
           <p className="font-bold">아직 알림이 없어요</p>
-          <p className="mt-1 text-[14px] text-subtle">내 자산의 예상 가격이 3% 넘게 바뀌거나 새 공시가격이 나오면 여기와 휴대폰으로 알려드려요.</p>
+          <p className="mt-1 text-[14px] text-subtle">내 자산 가격이 바뀌면 알려드려요.</p>
         </div>
       )}
       <ul className="stagger space-y-2">

@@ -1,5 +1,6 @@
 "use client";
 
+import { Tip } from "./Tip";
 import type { Analysis } from "@/lib/api";
 import { formatWon } from "@/lib/format";
 import { OPTION_LABEL, STATUS_LABEL } from "@/lib/labels";
@@ -25,7 +26,7 @@ export function Verdict({ data }: { data: Analysis }) {
         </h2>
         {b && <Numbers b={b} demolitionKnown={!!r.calc?.demolitionKnown} />}
         <p className="mt-3 text-[15px] text-muted">{data.explanation.summary}</p>
-        <p className="mt-4 text-[13px] text-subtle">예상값으로 계산한 비교 결과이며 실제 판매가격·거래 성사·지원금 수령을 보장하지 않아요.</p>
+        <p className="mt-4 text-[13px] text-subtle">예상값이에요. 실제 금액과 다를 수 있어요.</p>
       </section>
     );
   }
@@ -59,7 +60,7 @@ export function Verdict({ data }: { data: Analysis }) {
           <h2 id="status" className="mt-1 text-[21px] font-bold leading-snug">
             {!r.calc?.demolitionKnown
               ? `철거비가 ${formatWon(Math.max(0, b.D_star))}보다 적게 나오면 철거 후 판매가 더 남아요`
-              : close ? <>두 방법이 비슷해요<span className="mt-1 block text-[15px] font-medium text-muted">차이 약 <span className="whitespace-nowrap">{formatWon(Math.abs(b.delta))}</span> · 중개사와 철거 견적을 받아 보고 정하세요</span></>
+              : close ? <>두 방법이 비슷해요<span className="mt-1 block text-[15px] font-medium text-muted">차이 약 <span className="whitespace-nowrap">{formatWon(Math.abs(b.delta))}</span></span></>
               : <>{better === "demolish" ? "철거 후 판매" : "그대로 판매"}가 <span className="whitespace-nowrap">약 {formatWon(Math.abs(b.delta))}</span> 더 남아요</>}
           </h2>
           <Numbers b={b} demolitionKnown={!!r.calc?.demolitionKnown} />
@@ -69,7 +70,7 @@ export function Verdict({ data }: { data: Analysis }) {
       ) : (
         <h2 id="status" className="mt-1 text-[21px] font-bold leading-snug">주변 거래가 없어서 아직 금액을 계산할 수 없어요</h2>
       )}
-      <p className="mt-4 text-[13px] leading-relaxed text-subtle">중개보수를 뺀 예상값이에요(세금 제외). 실제 금액은 중개사 상담·철거 견적으로 확인하세요.</p>
+      <p className="mt-4 text-[13px] leading-relaxed text-subtle">예상값이에요<Tip title="이 금액은 예상값이에요"><p>중개보수를 뺀 금액이고 세금은 빠져 있어요.</p><p>실제 금액은 공인중개사 상담과 철거 견적으로 확인하세요. 판매가격·거래 성사·지원금을 보장하지 않아요.</p></Tip></p>
     </section>
   );
 }

@@ -32,6 +32,8 @@ def isolated(tmp_path, monkeypatch):
     monkeypatch.setattr(settings, "kakao_rest_api_key", None)
     monkeypatch.setattr(settings, "admin_emails", ["admin@example.com"])
     from app import ai_usage
+    from app.adapters import trades as _tr
+    monkeypatch.setattr(_tr, "_down", {})
     monkeypatch.setattr(ai_usage, "_recent", [])
     monkeypatch.setattr(ai_usage, "_pause_until", 0.0)
     clock.set_now(datetime(2026, 10, 22, 10, 0, tzinfo=clock.KST))

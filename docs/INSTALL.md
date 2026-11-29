@@ -6,7 +6,7 @@
 
 ## 안드로이드
 
-**[APK 내려받기](https://github.com/kimkh0118/pokssak/releases/latest/download/pokssak-android.apk)** · Android 7.0 이상, 크롬 권장
+**[APK 내려받기](https://github.com/teampokssak/pokssak/releases/latest/download/pokssak-android.apk)** · Android 7.0 이상, 크롬 권장
 
 1. 위 링크를 눌러 `pokssak-android.apk`를 내려받아요.
 2. 내려받은 파일을 눌러요.
@@ -23,7 +23,7 @@ APK 없이 설치: 크롬에서 사이트를 열고 **⋮ → 홈 화면에 추�
 1. **사파리**로 https://pokssak.vercel.app 을 열어요.
 2. **공유 버튼 → 홈 화면에 추가 → 추가**를 눌러요.
 
-**프로파일로 아이콘만 추가** — [프로파일 내려받기](https://github.com/kimkh0118/pokssak/releases/latest/download/pokssak-ios.mobileconfig)
+**프로파일로 아이콘만 추가** — [프로파일 내려받기](https://github.com/teampokssak/pokssak/releases/latest/download/pokssak-ios.mobileconfig)
 
 1. 사파리에서 링크를 누르고 **허용**을 눌러요.
 2. **설정 → 프로파일이 다운로드됨 → 설치**를 눌러요.
@@ -33,7 +33,7 @@ APK 없이 설치: 크롬에서 사이트를 열고 **⋮ → 홈 화면에 추�
 
 ## 맥
 
-**[맥 앱 내려받기](https://github.com/kimkh0118/pokssak/releases/latest/download/pokssak-mac.zip)**
+**[맥 앱 내려받기](https://github.com/teampokssak/pokssak/releases/latest/download/pokssak-mac.zip)**
 
 1. 압축을 풀고 **폭싹**을 응용 프로그램 폴더나 바탕화면으로 옮겨요.
 2. 열어요. 확인되지 않은 개발자라고 막히면 **시스템 설정 → 개인정보 보호 및 보안 → 그래도 열기**를 눌러요.
@@ -42,7 +42,7 @@ APK 없이 설치: 크롬에서 사이트를 열고 **⋮ → 홈 화면에 추�
 
 ## 윈도우
 
-**[윈도우 설치 파일 내려받기](https://github.com/kimkh0118/pokssak/releases/latest/download/pokssak-windows.zip)**
+**[윈도우 설치 파일 내려받기](https://github.com/teampokssak/pokssak/releases/latest/download/pokssak-windows.zip)**
 
 1. zip을 **모두 압축 풀기** 해요(풀지 않고 실행하면 아이콘이 빠져요).
 2. `install.cmd`를 두 번 눌러요. 바탕화면에 **Pokssak** 바로가기가 생겨요.

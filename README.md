@@ -7,11 +7,11 @@
 버튼을 누르면 설치 파일이 바로 내려받아져요.
 
 <p align="center">
-<a href="https://github.com/kimkh0118/pokssak/releases/latest/download/pokssak-android.apk"><img src="docs/images/btn-android.svg" width="250" alt="android 다운로드"></a>
-<a href="https://github.com/kimkh0118/pokssak/releases/latest/download/pokssak-ios.mobileconfig"><img src="docs/images/btn-ios.svg" width="250" alt="ios 다운로드"></a>
+<a href="https://github.com/teampokssak/pokssak/releases/latest/download/pokssak-android.apk"><img src="docs/images/btn-android.svg" width="250" alt="android 다운로드"></a>
+<a href="https://github.com/teampokssak/pokssak/releases/latest/download/pokssak-ios.mobileconfig"><img src="docs/images/btn-ios.svg" width="250" alt="ios 다운로드"></a>
 <br>
-<a href="https://github.com/kimkh0118/pokssak/releases/latest/download/pokssak-mac.zip"><img src="docs/images/btn-mac.svg" width="250" alt="mac 다운로드"></a>
-<a href="https://github.com/kimkh0118/pokssak/releases/latest/download/pokssak-windows.zip"><img src="docs/images/btn-windows.svg" width="250" alt="windows 다운로드"></a>
+<a href="https://github.com/teampokssak/pokssak/releases/latest/download/pokssak-mac.zip"><img src="docs/images/btn-mac.svg" width="250" alt="mac 다운로드"></a>
+<a href="https://github.com/teampokssak/pokssak/releases/latest/download/pokssak-windows.zip"><img src="docs/images/btn-windows.svg" width="250" alt="windows 다운로드"></a>
 <br>
 <a href="https://pokssak.vercel.app"><img src="docs/images/btn-web.svg" width="250" alt="web 다운로드"></a>
 </p>

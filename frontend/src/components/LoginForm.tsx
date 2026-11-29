@@ -28,7 +28,7 @@ export function LoginForm() {
   }, []);
 
   return (
-    <div className="fixed inset-0 z-40 flex flex-col overflow-y-auto bg-[#f5f2ed] pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]">
+    <div className="fixed inset-0 z-40 flex flex-col overflow-y-auto brick-wall pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]">
       <div className="flex h-14 shrink-0 items-center px-2">
         <button type="button" onClick={() => (window.history.length > 1 ? router.back() : router.replace("/welcome"))} aria-label="뒤로"
           className="press grid h-11 w-11 place-items-center rounded-full">
@@ -48,7 +48,7 @@ export function LoginForm() {
       <a
         href={google ? `/api/auth/google/start?next=${encodeURIComponent(next)}` : undefined}
         aria-disabled={!google}
-        className={`press flex h-14 w-full items-center justify-center gap-3 rounded-2xl bg-surface text-[16px] font-bold text-ink shadow-sm ring-1 ring-line transition ${google ? "hover:bg-fill" : "pointer-events-none opacity-50"}`}
+        className={`press flex h-14 w-full items-center justify-center gap-3 fig-card text-[16px] font-bold text-ink transition ${google ? "hover:bg-fill" : "pointer-events-none opacity-50"}`}
       >
         <svg aria-hidden width="20" height="20" viewBox="0 0 48 48">
           <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />

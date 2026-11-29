@@ -36,9 +36,9 @@ export function Checks({ checks }: { checks: Check[] }) {
 
 function Row({ k, v }: { k: string; v: React.ReactNode }) {
   return (
-    <div className="flex items-baseline justify-between gap-3 py-2.5 text-[15px]">
-      <span className="shrink-0 text-subtle">{k}</span>
-      <span className="text-right font-semibold">{v ?? <span className="text-subtle">확인 안 됨</span>}</span>
+    <div className="py-1 text-[18px] leading-snug">
+      <span className="text-[13px] font-medium">{k} · </span>
+      <span className="font-semibold">{v ?? <span className="text-subtle">확인 안 됨</span>}</span>
     </div>
   );
 }
@@ -62,7 +62,7 @@ function roadText(v?: string | null) {
 
 const pyeong = (m2?: number | null) => (m2 != null ? `${m2.toLocaleString("ko-KR", { maximumFractionDigits: 1 })}㎡ (${(m2 / 3.3058).toFixed(0)}평)` : null);
 
-export function PublicInfo({ lookup, compact }: { lookup: Info; compact?: boolean }) {
+export function PublicInfo({ lookup, compact, onWall }: { lookup: Info; compact?: boolean; onWall?: boolean }) {
   const b = lookup.buildings;
   const land = lookup.land;
   const main = lookup.mainBuildings[0];
@@ -72,14 +72,13 @@ export function PublicInfo({ lookup, compact }: { lookup: Info; compact?: boolea
     <section className="space-y-4" aria-label="이 집 기본 정보">
       {!compact && (
         <div>
-          <p className="text-[13px] font-bold text-brand-strong">이 집이 맞나요?</p>
-          <h1 className="mt-1 text-[20px] font-extrabold leading-snug tracking-tight">{lookup.address.roadAddr}</h1>
-          <p className="mt-0.5 text-[13px] text-subtle">{lookup.address.jibunAddr}</p>
+          <p className="text-[20px] font-bold">이 집이 맞나요?</p>
+          <h1 className="sr-only">{lookup.address.roadAddr}</h1>
         </div>
       )}
       <Checks checks={lookup.checks} />
       {b.ok ? (
-        <div className="divide-y divide-line">
+        <div className={onWall ? "space-y-1" : "space-y-0.5"}>
           <Row k="건물 종류" v={[...new Set(b.data.map((x) => x.mainPurpsCdNm))].join(", ")} />
           <Row k="지은 해" v={approval(main?.useAprDay)} />
           <Row k="구조·층수" v={[main?.strctCdNm, main?.grndFlrCnt != null ? `${main.grndFlrCnt}층` : null].filter(Boolean).join(" · ") || null} />
@@ -89,11 +88,11 @@ export function PublicInfo({ lookup, compact }: { lookup: Info; compact?: boolea
         </div>
       ) : <ProviderErrorBox error={b.error} title="건축물대장" />}
       {!land.ok && <ProviderErrorBox error={land.error} title="토지 정보" />}
-      <details className="group rounded-xl bg-fill px-4 py-3 text-[14px]">
+      <details className="group rounded-[9px] bg-white shadow-[2px_2px_10px_rgba(0,0,0,.15)] px-4 py-3 text-[14px]">
         <summary className="flex cursor-pointer list-none items-center justify-between font-bold text-muted">
           자세한 공공자료 <span aria-hidden className="transition-transform group-open:rotate-90">›</span>
         </summary>
-        <div className="mt-2 divide-y divide-line">
+        <div className="mt-2 space-y-0.5">
           {land.ok && <Row k="도로접면(원래 표기)" v={land.data.roadSideCodeNm} />}
           {land.ok && <Row k="지목" v={land.data.lndcgrCodeNm} />}
           {land.ok && <Row k="용도지역" v={land.data.prposArea1Nm} />}

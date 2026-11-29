@@ -24,13 +24,10 @@ export default async function Home() {
   return (
     <div className="mx-auto max-w-md space-y-7">
       <section className="pt-2">
-        <p className="text-[13px] font-bold text-subtle">부산 빈집 소유자를 위한</p>
-        <h1 className="mt-1 text-[30px] font-extrabold leading-[1.2] tracking-tight">
-          그대로 팔까,
-          <br />
-          철거하고 팔까?
+        <h1 className="mt-1 text-[34px] font-semibold leading-[1.2] text-black">
+          집에 관련된 정보<br />알아보기.
         </h1>
-        <p className="mt-2 text-[15px] text-muted">주소만 넣으면 예상 집값과 철거비로 어느 쪽이 얼마 더 남는지 알려드려요.</p>
+        <p className="mt-2 text-[15px] text-muted">그대로 팔지, 철거하고 팔지 비교해 드려요.</p>
         <div className="mt-5"><HomeSign /></div>
         {!up && <p className="mt-2 text-[13px] font-bold text-bad">서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.</p>}
       </section>
@@ -41,7 +38,7 @@ export default async function Home() {
         <h2 id="features" className="text-[17px] font-extrabold">폭싹이 알려주는 것</h2>
         <ul className="mt-3 space-y-2">
           {FEATURES.map(([icon, t, d]) => (
-            <li key={t} className="flex items-center gap-3 rounded-2xl bg-surface p-4 shadow-sm ring-1 ring-line">
+            <li key={t} className="flex items-center gap-3 fig-card p-4">
               <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-[18px] font-extrabold text-brand-strong">{icon}</span>
               <span><b className="block text-[15px]">{t}</b><span className="text-[13px] text-subtle">{d}</span></span>
             </li>

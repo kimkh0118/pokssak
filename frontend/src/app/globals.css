@@ -1,29 +1,31 @@
 @import "tailwindcss";
 
-/* 폭싹(피그마 부스타나그라_디자인 Frame 4 팔레트): 벽돌 #cf8a79·#9b5341·#6a3c2f / 연한 #f0cabf·#dacfcb / 진한 #3d1b12 / 배경 #f5f2ed + 도로명 표지판 남색 */
+/* 폭싹: 피그마 부스타나그라_디자인 최종 화면(52:204 · 48:112 · 65:229 · 87:833 · 105:927) 값 */
 :root {
   color-scheme: light;
-  --bg: #f5f2ed;
+  --bg: #ecf4f5;
   --surface: #ffffff;
-  --fill: #f5f2ed;
-  --fill-strong: #e8dfda;
-  --ink: #2b1a14;
-  --muted: #5c4a43;
-  --subtle: #75645d;
-  --line: #e8dfda;
-  --brand: #a95b48;
-  --brand-strong: #9b5341;
+  --fill: #eef3f3;
+  --fill-strong: #cdd9d8;
+  --ink: #111111;
+  --muted: #454545;
+  --subtle: #606060;
+  --line: #d9e1e1;
+  --brand: #ac4838;
+  --brand-strong: #8b2d2b;
   --brand-ink: #ffffff;
-  --brand-soft: #f8e9e4;
-  --brand-2: #cf8a79;
+  --cta: #dc9b75;
+  --shadow-fig: 2px 2px 10px rgba(0, 0, 0, 0.25);
+  --brand-soft: #f7e8e2;
+  --brand-2: #dc9b75;
   --warn: #b45309;
   --warn-soft: #fff6e6;
   --bad: #ff4d52;
   --bad-soft: #fff0f0;
   --good: #12b76a;
-  --sign: #3a3d9b;
-  --sign-strong: #2c2f80;
-  --brick: #9b5341;
+  --sign: #3b3da1;
+  --sign-strong: #2e307f;
+  --brick: #8b2d2b;
   --sample: #7a5af8;
   --sample-soft: #f4f1ff;
 }
@@ -40,6 +42,7 @@
   --color-brand: var(--brand);
   --color-brand-strong: var(--brand-strong);
   --color-brand-ink: var(--brand-ink);
+  --color-cta: var(--cta);
   --color-brand-soft: var(--brand-soft);
   --color-brand-2: var(--brand-2);
   --color-warn: var(--warn);
@@ -57,7 +60,7 @@
 
 html,
 body {
-  background-color: #f5f2ed;
+  background-color: #ecf4f5;
   color: var(--ink);
 }
 
@@ -90,42 +93,42 @@ body {
 }
 
 /* 옅은 벽돌 벽 배경 */
-.brick-wall {
-  background-color: #f5f2ed;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='40'%3E%3Cg fill='none' stroke='%23e8dfda' stroke-width='2'%3E%3Cpath d='M0 1h72M0 21h72M1 1v20M37 21v20'/%3E%3C/g%3E%3C/svg%3E");
+.brick-wall, .app-bg {
+  background-color: #ecf4f5;
+  background-image: url("/design/brick-wall.svg");
+  background-size: 492px 295px;
+  background-position: -54px 0;
 }
-/* 상단 바 아래 얇은 벽돌 띠(브랜드 포인트) */
+/* 화면 맨 위 붉은 벽돌 띠(피그마 원본) */
 .brick-strip {
-  height: 12px;
-  background-color: #f5f2ed;
-  background-image:
-    linear-gradient(90deg, #9b5341 0 22px, transparent 22px 24px, #cf8a79 24px 46px, transparent 46px 48px, #6a3c2f 48px 70px, transparent 70px 72px),
-    linear-gradient(90deg, #cf8a79 0 10px, transparent 10px 12px, #9b5341 12px 34px, transparent 34px 36px, #cf8a79 36px 58px, transparent 58px 60px, #9b5341 60px 72px);
-  background-size: 72px 5px, 72px 5px;
-  background-position: 0 0, 0 6px;
-  background-repeat: repeat-x;
+  height: 45px;
+  background: #ecf4f5 url("/design/brick-top.svg") repeat-x -55px 0 / 492px 45px;
 }
+/* 피그마 카드: 흰 판·9px·그림자. 고를 수 있는 카드는 검은 테두리 */
+.fig-card { background: #fff; border-radius: 9px; box-shadow: var(--shadow-fig); }
+.fig-pick { background: #fff; border-radius: 9px; border: 1px solid #000; box-shadow: var(--shadow-fig); }
+.fig-cta { background: var(--cta); color: #fff; border-radius: 9px; font-weight: 800; box-shadow: 2px 2px 8px rgba(0, 0, 0, 0.2); text-shadow: 0 1px 2px rgba(110, 50, 20, 0.55); }
 /* 도로명 표지판: 오른쪽 화살촉 모양 */
 .road-sign {
   clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 50%, calc(100% - 22px) 100%, 0 100%);
+  border-radius: 5px 0 0 5px;
 }
 
 /* 결과 화면: 벽돌 위에 바로 놓이던 구역을 흰 판으로 */
 .panel {
   background: var(--surface);
-  border-radius: 1rem;
+  border-radius: 9px;
   padding: 1.25rem;
-  box-shadow: 0 1px 2px rgba(60, 40, 30, 0.06);
-  outline: 1px solid var(--line);
+  box-shadow: var(--shadow-fig);
 }
 @media (min-width: 640px) {
   .panel { padding: 1.5rem; }
 }
 /* 위에 붙는 탭(헤더 56px + 벽돌 띠 22px) 아래로 구역 제목이 보이게 */
-[id] { scroll-margin-top: 140px; }
+[id] { scroll-margin-top: 160px; }
 
 /* 앱 배경: 따뜻한 회색 단색(벽돌 무늬는 상단 띠에만) */
-.app-bg { background-color: #f5f2ed; }
+
 /* 터치 기기: 탭 강조 제거, 스크롤 튕김 방지 */
 html { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
 
@@ -136,7 +139,7 @@ html { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
   z-index: 100;
   display: grid;
   place-items: center;
-  background: #f5f2ed;
+  background: #ecf4f5;
   animation: splash-out 0.35s ease-in 1.45s forwards;
 }
 .no-splash .splash { display: none; }

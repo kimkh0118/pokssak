@@ -5,7 +5,7 @@ import type { ProviderError } from "@/lib/api";
 import { ERROR_LABEL, KIND_LABEL } from "@/lib/labels";
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <section className={`rounded-2xl bg-surface p-5 shadow-sm ring-1 ring-line ${className}`}>{children}</section>;
+  return <section className={`fig-card p-5 ${className}`}>{children}</section>;
 }
 
 export function Button({
@@ -16,15 +16,15 @@ export function Button({
   ...rest
 }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "secondary" | "ghost" | "dark"; size?: "md" | "lg" }) {
   const styles = {
-    primary: "bg-brand text-brand-ink shadow-[0_4px_10px_-4px_rgba(155,83,65,.7)] hover:bg-brand-strong",
+    primary: "fig-cta",
     dark: "bg-ink text-white hover:opacity-90",
-    secondary: "bg-fill text-ink hover:bg-fill-strong",
+    secondary: "bg-white text-ink ring-1 ring-black shadow-[2px_2px_8px_rgba(0,0,0,.15)]",
     ghost: "text-brand-strong hover:underline",
   }[variant];
-  const sizes = size === "lg" ? "min-h-14 rounded-2xl px-5 text-[17px]" : "min-h-11 rounded-xl px-4 text-[15px]";
+  const sizes = size === "lg" ? "min-h-13 rounded-[9px] px-5 text-[17px]" : "min-h-11 rounded-[9px] px-4 text-[15px]";
   return (
     <button
-      className={`inline-flex items-center justify-center font-bold transition-[transform,background-color,opacity,box-shadow] duration-150 active:scale-[0.97] disabled:cursor-not-allowed disabled:bg-fill-strong disabled:text-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${sizes} ${styles} ${className}`}
+      className={`inline-flex items-center justify-center font-bold transition-[transform,background-color,opacity,box-shadow] duration-150 active:scale-[0.97] disabled:cursor-not-allowed disabled:![background:#cdd9d8] disabled:!text-subtle disabled:![text-shadow:none] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${sizes} ${styles} ${className}`}
       {...rest}
     >
       {children}
@@ -117,14 +117,13 @@ export function ChoiceGroup<T extends string>({
           return (
             <label
               key={o.value}
-              className={`flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-lg px-4 py-2.5 text-[15px] font-semibold shadow-sm transition ${on ? "bg-brand-soft text-brand-strong ring-2 ring-brand" : "bg-surface text-ink ring-1 ring-line hover:ring-brand-2"}`}
+              className={`flex min-h-12 cursor-pointer items-center justify-center rounded-[9px] bg-white px-3 py-2.5 text-center text-[15px] font-semibold shadow-[2px_2px_10px_rgba(0,0,0,.18)] transition has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-sign ${on ? "text-brand-strong ring-2 ring-brand" : "text-ink"}`}
             >
               <span>
                 {o.label}
                 {o.hint && <span className="block text-[13px] font-normal text-subtle">{o.hint}</span>}
               </span>
               <input type="radio" name={name} className="sr-only" checked={on} onChange={() => onChange(o.value)} />
-              <span aria-hidden className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-[13px] ${on ? "bg-brand text-white" : "bg-fill text-transparent ring-1 ring-line"}`}>✓</span>
             </label>
           );
         })}

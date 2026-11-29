@@ -42,7 +42,7 @@ export function ResultView({ id }: { id: string }) {
 
       <header className="space-y-2">
         <h1 className="sr-only">{data.address.roadAddr}</h1>
-        <AddressPlate title={plateTitle(data.address.jibunAddr, data.address.roadAddr)} sub={data.address.roadAddr} />
+        <AddressPlate big title={plateTitle(data.address.jibunAddr, data.address.roadAddr)} sub={data.address.roadAddr} />
       </header>
 
       <Verdict data={data} />
@@ -57,7 +57,7 @@ export function ResultView({ id }: { id: string }) {
             {cmp ? <CompareTable data={data} cmp={cmp} /> : <Notice>주변 거래 자료가 없어 비교할 수 없어요.</Notice>}
           </section>}
           {!blocked && cmp && <Breakeven cmp={cmp} known={!!r.calc?.demolitionKnown} costsComplete={!!r.calc?.costsComplete} />}
-          {!blocked && <NextSteps go={setTab} />}
+          {!blocked && <NextSteps go={setTab} better={cmp && r.calc?.demolitionKnown ? (cmp.base.delta > 0 ? "demolish" : cmp.base.delta < 0 ? "broker" : null) : null} />}
           {(data.answers as { draft?: boolean }).draft && (
             <Notice tone="warn">아직 질문 4개에 답하지 않아 모르는 값으로 계산했어요. 아래에서 답하면 결과가 더 정확해져요.</Notice>
           )}
@@ -115,7 +115,7 @@ type Tab = (typeof TAB_LIST)[number][0];
 function ResultTabs({ tab, setTab, blocked }: { tab: Tab; setTab: (t: Tab) => void; blocked: boolean }) {
   const list = blocked ? TAB_LIST.filter(([k]) => k !== "price") : TAB_LIST;
   return (
-    <div role="tablist" aria-label="결과 보기" className="sticky top-[calc(64px+env(safe-area-inset-top))] z-20 -mx-4 bg-[#f5f2ed]/95 px-4 py-2 backdrop-blur">
+    <div role="tablist" aria-label="결과 보기" className="sticky top-[calc(93px+env(safe-area-inset-top))] z-20 -mx-4 bg-[#ecf4f5]/95 px-4 py-2 backdrop-blur">
       <div className="grid rounded-xl bg-fill-strong p-1" style={{ gridTemplateColumns: `repeat(${list.length}, minmax(0, 1fr))` }}>
         {list.map(([k, label]) => (
           <button key={k} role="tab" aria-selected={tab === k} onClick={() => { setTab(k); window.scrollTo({ top: Math.min(window.scrollY, 380), behavior: "smooth" }); }}
@@ -136,7 +136,7 @@ function WatchCta({ data, user, saved, onSaved }: { data: Analysis; user: User |
   }, [user, saved, data.pnu]);
   if (!user) {
     return (
-      <Link href={`/login?next=/analyses/${data.id}`} className="flex items-center justify-between rounded-2xl bg-surface p-4 shadow-sm ring-1 ring-line">
+      <Link href={`/login?next=/analyses/${data.id}`} className="flex items-center justify-between fig-card p-4">
         <span><b className="block text-[15px]">가격이 바뀌면 알려드릴까요?</b><span className="text-[13px] text-subtle">로그인하면 내 자산으로 저장하고 알림을 받아요</span></span>
         <span className="shrink-0 rounded-lg bg-brand px-3 py-2 text-[14px] font-bold text-white">로그인</span>
       </Link>
@@ -144,7 +144,7 @@ function WatchCta({ data, user, saved, onSaved }: { data: Analysis; user: User |
   }
   if (isSaved === false) {
     return (
-      <div className="flex items-center justify-between gap-3 rounded-2xl bg-surface p-4 shadow-sm ring-1 ring-line">
+      <div className="flex items-center justify-between gap-3 fig-card p-4">
         <span><b className="block text-[15px]">내 자산으로 저장할까요?</b><span className="text-[13px] text-subtle">저장하면 예상 가격이 바뀔 때 알려드려요</span></span>
         <Button disabled={busy} onClick={async () => { setBusy(true); try { await api(`/api/analyses/${data.id}/save`, { method: "POST" }); setIsSaved(true); onSaved(); } finally { setBusy(false); } }}>저장</Button>
       </div>
@@ -152,7 +152,7 @@ function WatchCta({ data, user, saved, onSaved }: { data: Analysis; user: User |
   }
   if (!isSaved) return null;
   return (
-    <div className="flex items-center justify-between gap-3 rounded-2xl bg-surface p-4 shadow-sm ring-1 ring-line">
+    <div className="flex items-center justify-between gap-3 fig-card p-4">
       <span className="min-w-0"><b className="block text-[15px]">✓ 내 자산으로 저장됐어요</b><span className="text-[13px] text-subtle">예상 가격이 3% 넘게 바뀌면 알림</span></span>
       <Link href={`/notify?next=/analyses/${data.id}`} className="shrink-0 rounded-lg bg-fill px-3 py-2 text-[13px] font-bold">알림 설정</Link>
     </div>
@@ -240,26 +240,28 @@ function Breakeven({ cmp, known }: { cmp: Compare; known: boolean; costsComplete
   );
 }
 
-function NextSteps({ go }: { go: (t: Tab) => void }) {
-  const steps: [string, string, Tab][] = [
-    ["동네 공인중개사에게 시세 묻기", "그대로 팔 때·땅으로 팔 때 가격을 둘 다 물어보세요", "broker"],
-    ["철거 견적·지원금 알아보기", "업체 2~3곳 견적과 구청 철거 지원을 확인하세요", "demolish"],
+function NextSteps({ go, better }: { go: (t: Tab) => void; better: "broker" | "demolish" | null }) {
+  const steps: [string, string, "broker" | "demolish"][] = [
+    ["중개 업체", "동네 공인중개사", "broker"],
+    ["철거 진행하기", "철거 견적·지원금", "demolish"],
   ];
   return (
-    <section className="panel" aria-labelledby="next">
-      <h2 id="next" className="text-[18px] font-extrabold">다음에 할 일</h2>
-      <ol className="mt-3 space-y-2">
-        {steps.map(([t, d, tab], i) => (
+    <section aria-labelledby="next">
+      <h2 id="next" className="text-[24px] font-bold leading-tight text-black">어떤 업체가 필요하세요?</h2>
+      <ul className="mt-4 space-y-4">
+        {steps.map(([k, t, tab]) => (
           <li key={t}>
             <button type="button" onClick={() => { go(tab); window.scrollTo({ top: 380, behavior: "smooth" }); }}
-              className="press flex w-full items-center gap-3 rounded-xl bg-fill p-3.5 text-left">
-              <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-brand text-[13px] font-extrabold text-white">{i + 1}</span>
-              <span className="min-w-0 flex-1"><b className="block text-[15px]">{t}</b><span className="text-[13px] text-subtle">{d}</span></span>
-              <span aria-hidden className="text-[20px] text-subtle">›</span>
+              className="press fig-pick relative block w-full px-5 py-3.5 text-left">
+              <span className="block text-[12px] font-semibold">{k}</span>
+              <span className="block text-[17px] font-semibold">{t}</span>
+              {better === tab && (
+                <span className="absolute right-5 top-0 h-[34px] w-[30px] bg-[url(/design/ribbon.svg)] bg-[length:100%_100%] pt-1 text-center text-[10px] font-semibold text-white">추천</span>
+              )}
             </button>
           </li>
         ))}
-      </ol>
+      </ul>
     </section>
   );
 }
@@ -387,7 +389,7 @@ function BinzibeLink() {
   return (
     <div className="mt-3 grid grid-cols-2 gap-2">
       <a href="https://www.binzibe.kr/main/" target="_blank" rel="noopener noreferrer"
-        className="press flex h-12 items-center justify-center rounded-xl bg-brand text-[15px] font-bold text-white">빈집애에서 신청</a>
+        className="press flex h-12 items-center justify-center  fig-cta text-[15px]">빈집애에서 신청</a>
       <a href="https://www.binzibe.kr/main/html/maintenance5.html" target="_blank" rel="noopener noreferrer"
         className="press flex h-12 items-center justify-center rounded-xl bg-fill-strong text-[15px] font-bold">구청 담당 찾기</a>
       <p className="col-span-2 text-[12px] text-subtle">빈집애는 정부의 빈집 철거 지원 통합 창구예요. 심사·지원은 구·군청이 해요.</p>

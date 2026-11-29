@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { api, type Address, type Answers, type Fetched, type Lookup } from "@/lib/api";
 import { QUESTIONS } from "@/lib/labels";
 import { CheckList } from "./CheckList";
-import { AddressSign, plateTitle } from "./AddressSign";
+import { AddressPlate, AddressSign, plateTitle } from "./AddressSign";
 import { BottomBar, Button, ChoiceGroup, Notice, Pill, ProviderErrorBox } from "./ui";
 import { PublicInfo } from "./PublicInfo";
 
@@ -139,13 +139,13 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
             <section aria-label="주소 후보">
               {found.meta.note && <Notice tone="warn">{found.meta.note}</Notice>}
               {found.data.length === 0 && <Notice>검색 결과가 없어요. 도로명과 건물번호를 함께 입력해 보세요.</Notice>}
-              {found.data.length > 0 && !busy && <p className="mb-2 text-[13px] text-subtle">{found.data.length}개의 검색 결과가 있어요. 빈집 주소를 골라 주세요.</p>}
+              {found.data.length > 0 && !busy && <p className="mb-2 text-[13px] text-subtle">{found.data.length}개의 검색 결과가 있어요</p>}
               {!busy && <ul className="space-y-2">
                 {found.data.map((ad) => (
                   <li key={ad.id}>
-                    <button type="button" disabled={busy} onClick={() => choose(ad)} className="flex w-full items-center justify-between gap-3 rounded-xl bg-surface px-4 py-3 text-left shadow-sm ring-1 ring-line transition hover:ring-2 hover:ring-brand disabled:opacity-60">
+                    <button type="button" disabled={busy} onClick={() => choose(ad)} className="press fig-pick flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left disabled:opacity-60">
                       <span>
-                        <span className="block text-[12px] text-subtle">{ad.roadAddr}</span>
+                        <span className="block text-[12px] font-semibold">{ad.roadAddr}</span>
                         <span className="flex flex-wrap items-center gap-1.5 text-[17px] font-extrabold">
                           {plateTitle(ad.jibunAddr, ad.roadAddr)} {ad.bdKdcd === "1" && <Pill tone="red">공동주택</Pill>}
                         </span>
@@ -163,7 +163,8 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
 
       {step === "target" && lookup && (
         <div className="space-y-6">
-          <div className="rounded-2xl bg-surface p-5 shadow-sm ring-1 ring-line"><PublicInfo lookup={lookup} /></div>
+          <AddressPlate big title={plateTitle(lookup.address.jibunAddr, lookup.address.roadAddr)} sub={lookup.address.roadAddr} />
+          <PublicInfo lookup={lookup} onWall />
           {multi && !notTarget && (
             <fieldset className="space-y-2 rounded-2xl bg-warn-soft p-5">
               <legend className="sr-only">분석 대상 건물</legend>
@@ -181,13 +182,13 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
             </fieldset>
           )}
           {notTarget ? null : watch === "new" || watch === "existing" ? (
-            <div className="flex items-center justify-between gap-3 rounded-2xl bg-surface p-4 shadow-sm ring-1 ring-line">
+            <div className="flex items-center justify-between gap-3 fig-card p-4">
               <p className="text-[15px] font-bold">✓ {watch === "new" ? "내 자산에 저장했어요" : "이미 내 자산에 있어요"}</p>
               <Link href="/my" className="shrink-0 text-[14px] font-bold text-brand-strong">내 자산 보기 ›</Link>
             </div>
           ) : (
             <button type="button" onClick={() => void saveWatch()} disabled={watch === "saving" || (multi && !buildingKey)}
-              className="press flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-surface text-[15px] font-bold shadow-sm ring-1 ring-line disabled:opacity-50">
+              className="press flex h-12 w-full items-center justify-center gap-2 fig-card text-[15px] font-bold disabled:opacity-50">
               <span aria-hidden className="text-brand">＋</span>{watch === "saving" ? "저장하는 중…" : "내 자산에 저장하기"}
             </button>
           )}
@@ -204,7 +205,7 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
       )}
 
       {step === "q1" && (
-        <div className="space-y-6 rounded-2xl bg-surface p-5 shadow-sm ring-1 ring-line sm:p-6">
+        <div className="space-y-6 fig-card p-5 sm:p-6">
           <QTitle n={1} text={QUESTIONS.ownership.title} hint={QUESTIONS.ownership.hint} />
           <ChoiceGroup name="ownership" legend="소유 형태" value={a.ownership ?? null} onChange={(v) => set("ownership", v)}
             options={Object.entries(QUESTIONS.ownership.options).map(([value, label]) => ({ value: value as Answers["ownership"], label }))} />
@@ -219,7 +220,7 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
       )}
 
       {step === "q2" && (
-        <div className="space-y-6 rounded-2xl bg-surface p-5 shadow-sm ring-1 ring-line sm:p-6">
+        <div className="space-y-6 fig-card p-5 sm:p-6">
           <QTitle n={2} text="현재 집의 사용 상태와 원하는 방향은 무엇인가요?" />
           <ChoiceGroup name="usage" legend={QUESTIONS.usage.title} columns={2} value={a.usage ?? null} onChange={(v) => set("usage", v)}
             options={Object.entries(QUESTIONS.usage.options).map(([value, label]) => ({ value: value as Answers["usage"], label }))} />
@@ -246,7 +247,7 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
       )}
 
       {step === "q3" && (
-        <div className="space-y-6 rounded-2xl bg-surface p-5 shadow-sm ring-1 ring-line sm:p-6">
+        <div className="space-y-6 fig-card p-5 sm:p-6">
           <QTitle n={3} text={QUESTIONS.condition.title} hint="입력한 상태는 안전진단 결과가 아니며, 상태만으로 가격을 0원으로 바꾸거나 철거를 권하지 않아요." />
           <ChoiceGroup name="condition" legend="건물 상태" columns={2} value={a.condition ?? null} onChange={(v) => set("condition", v)}
             options={Object.entries(QUESTIONS.condition.options).map(([value, label]) => ({ value: value as Answers["condition"], label }))} />
@@ -255,7 +256,7 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
       )}
 
       {step === "q4" && (
-        <div className="space-y-6 rounded-2xl bg-surface p-5 shadow-sm ring-1 ring-line sm:p-6">
+        <div className="space-y-6 fig-card p-5 sm:p-6">
           <QTitle n={4} text={QUESTIONS.access.title} hint="철거 견적·현장 작업 가능성 확인에 쓰여요." />
           <ChoiceGroup name="access" legend="차량 진입" columns={2} value={a.access ?? null} onChange={(v) => set("access", v)}
             options={Object.entries(QUESTIONS.access.options).map(([value, label]) => ({ value: value as Answers["access"], label }))} />
@@ -264,7 +265,7 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
       )}
 
       {step === "notes" && (
-        <div className="space-y-5 rounded-2xl bg-surface p-5 shadow-sm ring-1 ring-line sm:p-6">
+        <div className="space-y-5 fig-card p-5 sm:p-6">
           <div>
             <p className="text-[13px] font-bold text-brand-strong">마지막 · 선택</p>
             <h2 className="mt-1 text-[22px] font-extrabold leading-snug">집 상태를 골라 주세요</h2>
@@ -335,7 +336,7 @@ function LookupProgress() {
     return () => clearInterval(t);
   }, []);
   return (
-    <div role="status" aria-live="polite" className="mt-4 rounded-2xl bg-surface p-5 shadow-sm ring-1 ring-line">
+    <div role="status" aria-live="polite" className="mt-4 fig-card p-5">
       <p className="text-[16px] font-extrabold">공공자료 6종을 확인하고 있어요</p>
       <p className="mt-0.5 text-[13px] text-subtle">기관 서버 상태에 따라 5~15초 걸려요.</p>
       <ul className="mt-3 space-y-1.5 text-[14px]">

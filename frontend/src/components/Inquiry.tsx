@@ -51,7 +51,7 @@ export function TypeChips({ value, onChange, items }: { value: string; onChange:
 export function InquiryRow({ q, showEmail }: { q: InquiryItem; showEmail?: boolean }) {
   return (
     <li>
-      <Link href={`/inquiry/${q.id}`} className="press block rounded-2xl bg-surface p-4 shadow-sm ring-1 ring-line">
+      <Link href={`/inquiry/${q.id}`} className="press block fig-card p-4">
         <div className="flex items-start justify-between gap-3">
           <p className="min-w-0 truncate text-[16px] font-bold">{q.title}</p>
           <StatusPill answered={!!q.reply} />
@@ -79,7 +79,7 @@ export function InquiryList() {
         <h1 className="text-[24px] font-extrabold">문의하기</h1>
         <p className="mt-1 text-[14px] text-subtle">궁금한 점이나 오류를 남기면 운영자가 답해요. 답장이 오면 알림으로 알려드려요.</p>
       </div>
-      <Link href="/inquiry/new" className="press flex h-13 items-center justify-center rounded-2xl bg-brand py-3.5 text-[16px] font-bold text-white shadow-[0_8px_20px_-10px_rgba(155,83,65,.8)]">
+      <Link href="/inquiry/new" className="press flex h-13 items-center justify-center  fig-cta py-3.5 text-[16px] ">
         새 문의 쓰기
       </Link>
       <section>
@@ -87,7 +87,7 @@ export function InquiryList() {
         {!!items?.length && <div className="mt-3"><TypeChips value={type} onChange={setType} items={items} /></div>}
         {err && <div className="mt-3"><Notice tone="bad">{err}</Notice></div>}
         {items === null && !err ? <div className="mt-3 h-20 animate-pulse rounded-2xl bg-fill" /> : items?.length === 0 ? (
-          <p className="mt-3 rounded-2xl bg-surface p-6 text-center text-[14px] text-subtle shadow-sm ring-1 ring-line">아직 남긴 문의가 없어요.</p>
+          <p className="mt-3 fig-card p-6 text-center text-[14px] text-subtle">아직 남긴 문의가 없어요.</p>
         ) : (
           shown?.length === 0
             ? <p className="mt-3 text-center text-[14px] text-subtle">{type} 문의가 없어요.</p>
@@ -153,7 +153,7 @@ export function InquiryNew() {
       </label>
       {err && <Notice tone="bad">{err}</Notice>}
       <button type="submit" disabled={!ready || busy}
-        className="press h-13 w-full rounded-2xl bg-brand py-3.5 text-[16px] font-bold text-white transition-opacity disabled:opacity-40">
+        className="press h-13 w-full  fig-cta py-3.5 text-[16px] transition-opacity disabled:opacity-40">
         {busy ? "보내는 중…" : "문의 보내기"}
       </button>
     </form>
@@ -212,7 +212,7 @@ function ReplyBox({ q, onDone }: { q: InquiryItem; onDone: (q: InquiryItem) => v
   const [err, setErr] = useState<string | null>(null);
   if (!open) return <button type="button" onClick={() => setOpen(true)} className="w-full text-[14px] font-bold text-subtle underline">답장 고치기</button>;
   return (
-    <form className="space-y-2 rounded-2xl bg-surface p-4 shadow-sm ring-1 ring-line" onSubmit={async (e) => {
+    <form className="space-y-2 fig-card p-4" onSubmit={async (e) => {
       e.preventDefault();
       setBusy(true); setErr(null);
       try {
@@ -223,10 +223,10 @@ function ReplyBox({ q, onDone }: { q: InquiryItem; onDone: (q: InquiryItem) => v
     }}>
       <label className="text-[14px] font-bold" htmlFor="reply">{q.reply ? "답장 고치기" : "답장 쓰기"}</label>
       <textarea id="reply" value={text} onChange={(e) => setText(e.target.value)} rows={5} maxLength={2000} placeholder="답장을 적어 주세요"
-        className="block w-full resize-none rounded-xl bg-fill p-3 text-[15px] leading-relaxed outline-none focus:ring-2 focus:ring-brand" />
+        className="block w-full resize-none rounded-xl bg-white shadow-[2px_2px_10px_rgba(0,0,0,.15)] p-3 text-[15px] leading-relaxed outline-none focus:ring-2 focus:ring-brand" />
       {err && <p role="alert" className="text-[13px] font-bold text-bad">{err}</p>}
       <button type="submit" disabled={busy || text.trim().length < 2}
-        className="press h-12 w-full rounded-xl bg-brand text-[15px] font-bold text-white disabled:opacity-40">{busy ? "보내는 중…" : "답장 보내기"}</button>
+        className="press h-12 w-full  fig-cta text-[15px] disabled:opacity-40">{busy ? "보내는 중…" : "답장 보내기"}</button>
       <p className="text-[12px] text-subtle">보내면 문의한 사람에게 ‘{q.title}’ 문의 답장 알림이 가요.</p>
     </form>
   );

@@ -41,7 +41,7 @@ export function AdminInquiries() {
       <TypeChips value={type} onChange={setType} items={items} />
       {err && <Notice tone="bad">{err}</Notice>}
       {items === null && !err ? <div className="h-24 animate-pulse rounded-2xl bg-fill" /> : shown?.length === 0 ? (
-        <p className="rounded-2xl bg-surface p-6 text-center text-[14px] text-subtle shadow-sm ring-1 ring-line">
+        <p className="fig-card p-6 text-center text-[14px] text-subtle">
           {type !== "전체" ? `${type} 문의가 없어요.` : filter === "open" ? "답할 문의가 없어요." : "문의가 없어요."}
         </p>
       ) : (

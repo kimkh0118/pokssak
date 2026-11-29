@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { SITE, TABS } from "@/lib/site";
-import { LogoMark } from "./Logo";
+import { TABS } from "@/lib/site";
+import { LogoMark, Wordmark } from "./Logo";
 
 // 상단 바: 로고와 로그인 상태만. 넓은 화면에서는 탭 메뉴도 여기에.
 export function SiteHeader() {
@@ -35,8 +35,9 @@ export function SiteHeader() {
   }
 
   return (
-    <header className="sticky top-0 z-30 bg-surface/95 pt-[env(safe-area-inset-top)] backdrop-blur">
-      <div className="mx-auto flex h-14 max-w-3xl items-center justify-between gap-3 px-4">
+    <header className="sticky top-0 z-30 bg-[#ecf4f5]/90 pt-[env(safe-area-inset-top)] backdrop-blur">
+      <div className="brick-strip" aria-hidden />
+      <div className="mx-auto flex h-12 max-w-3xl items-center justify-between gap-3 px-4">
         {sub && (
           <button type="button" onClick={back} aria-label="뒤로" className="press -ml-2 grid h-10 w-10 shrink-0 place-items-center rounded-full md:hidden">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6" /></svg>
@@ -44,7 +45,7 @@ export function SiteHeader() {
         )}
         <Link href="/" className="flex shrink-0 items-center gap-2 text-[18px] font-extrabold tracking-tight max-md:mr-auto">
           <LogoMark />
-          <span className="text-[#9b5341]">{SITE.name}</span>
+          <Wordmark />
         </Link>
         <nav aria-label="주 메뉴" className="hidden items-center gap-1 md:flex">
           {TABS.slice(1).map((t) => (
@@ -60,10 +61,9 @@ export function SiteHeader() {
             {user.email[0]?.toUpperCase()}
           </Link>
         ) : (
-          <Link href="/login" className="rounded-full bg-fill px-3.5 py-1.5 text-[14px] font-bold md:hidden">로그인</Link>
+          <Link href="/login" className="rounded-full bg-white px-3.5 py-1.5 shadow-[1px_1px_5px_rgba(0,0,0,.15)] text-[14px] font-bold md:hidden">로그인</Link>
         )}
       </div>
-      <div className="brick-strip" aria-hidden />
     </header>
   );
 }

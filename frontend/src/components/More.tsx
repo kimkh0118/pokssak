@@ -37,7 +37,7 @@ export function More() {
     <div className="mx-auto max-w-md space-y-5">
       <h1 className="text-[24px] font-extrabold">더보기</h1>
 
-      <section className="rounded-2xl bg-surface p-4 shadow-sm ring-1 ring-line">
+      <section className="fig-card p-4">
         {user === undefined ? <div className="h-12 animate-pulse rounded-xl bg-fill" /> : user ? (
           <div className="flex items-center gap-3">
             <span className="grid h-11 w-11 place-items-center rounded-full bg-sign text-[17px] font-extrabold text-white">{user.email[0]?.toUpperCase()}</span>
@@ -48,26 +48,26 @@ export function More() {
         ) : (
           <div>
             <p className="font-bold">로그인하면 내 자산을 저장하고 가격이 바뀔 때 알림을 받을 수 있어요.</p>
-            <Link href="/login?next=/more" className="mt-3 flex h-12 items-center justify-center rounded-xl bg-brand text-[15px] font-bold text-white">로그인</Link>
+            <Link href="/login?next=/more" className="mt-3 flex h-12 items-center justify-center  fig-cta text-[15px]">로그인</Link>
           </div>
         )}
       </section>
 
 
       {!standalone && (
-        <details className="group rounded-2xl bg-surface p-4 shadow-sm ring-1 ring-line">
+        <details className="group fig-card p-4">
           <summary className="flex cursor-pointer list-none items-center justify-between">
             <span><b className="block text-[16px]">앱으로 설치하기</b><span className="text-[13px] text-subtle">홈 화면에서 바로 열고 가격 알림도 받아요</span></span>
             <span aria-hidden className="text-[20px] text-subtle transition-transform group-open:rotate-90">›</span>
           </summary>
           {install && (
-            <button className="mt-3 h-11 w-full rounded-xl bg-brand text-[15px] font-bold text-white" onClick={async () => { await install.prompt(); setInstall(null); }}>지금 설치하기</button>
+            <button className="mt-3 h-11 w-full  fig-cta text-[15px]" onClick={async () => { await install.prompt(); setInstall(null); }}>지금 설치하기</button>
           )}
           <div className="mt-3"><DeviceGuide kind="install" /></div>
         </details>
       )}
 
-      <section className="divide-y divide-line overflow-hidden rounded-2xl bg-surface shadow-sm ring-1 ring-line">
+      <section className="divide-y divide-line overflow-hidden fig-card">
         {user && <Row href="/notify?next=/more" label="알림 설정" />}
         <Row href="/inquiry" label="문의하기" />
         {user?.isAdmin && <Row href="/admin/inquiries" label="문의 관리 (관리자)" />}

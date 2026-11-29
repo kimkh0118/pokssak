@@ -8,8 +8,8 @@ self.addEventListener("push", (event) => {
   const title = data.title || "폭싹";
   event.waitUntil(self.registration.showNotification(title, {
     body: data.body || "",
-    icon: "/icons/icon-192-v2.png",
-    badge: "/icons/badge-64-v2.png",
+    icon: "/icons/icon-192-v3.png",
+    badge: "/icons/badge-64-v3.png",
     tag: data.url || "pokssak",
     data: { url: data.url || "/notifications" },
   }));

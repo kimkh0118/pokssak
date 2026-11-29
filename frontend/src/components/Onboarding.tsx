@@ -1,5 +1,6 @@
 "use client";
 
+import { Plate } from "./AddressSign";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -15,12 +16,10 @@ const SLIDES = [
 function Art({ kind }: { kind: (typeof SLIDES)[number]["art"] }) {
   if (kind === "sign")
     return (
-      <div className="road-sign bg-sign p-[5px] pr-[26px] drop-shadow-[0_10px_24px_rgba(44,47,128,.35)]">
-        <div className="road-sign rounded-l-[6px] border-[2.5px] border-r-0 border-white px-4 py-3 pr-8">
-          <p className="text-[30px] font-bold leading-none tracking-tight text-white">중앙대로</p>
-          <p className="mt-1.5 text-[11px] font-medium text-white/75">Enter the address</p>
-        </div>
-      </div>
+      <Plate>
+        <p className="text-[35px] font-medium leading-tight text-white">중앙대로</p>
+        <p className="text-[15px] font-medium text-white">Enter the address</p>
+      </Plate>
     );
   if (kind === "compare")
     return (
@@ -36,7 +35,7 @@ function Art({ kind }: { kind: (typeof SLIDES)[number]["art"] }) {
     );
   return (
     <div className="relative grid h-40 w-40 place-items-center rounded-[40px] bg-surface shadow-[0_12px_30px_-10px_rgba(60,40,30,.25)] ring-1 ring-line">
-      <svg width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="#9b5341" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className="onb-ring">
+      <svg width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="#90302f" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className="onb-ring">
         <path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
       </svg>
       <span className="absolute -right-3 -top-3 rounded-full bg-bad px-2.5 py-1 text-[13px] font-extrabold text-white shadow">+3.4%</span>
@@ -68,9 +67,9 @@ export function Onboarding() {
   }
 
   return (
-    <div className="fixed inset-0 z-40 flex flex-col bg-[#f5f2ed] pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]">
+    <div className="fixed inset-0 z-40 flex flex-col brick-wall pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]">
       <div className="flex h-14 items-center justify-between px-5">
-        <span className="flex items-center gap-1.5 text-[17px] font-extrabold text-[#9b5341]"><LogoMark size={20} />폭싹</span>
+        <span className="flex items-center gap-1.5 text-[17px] font-extrabold text-[#90302f]"><LogoMark size={20} />폭싹</span>
         {!last && <Link href={agreeHref} className="px-1 py-2 text-[14px] font-bold text-subtle">건너뛰기</Link>}
       </div>
 
@@ -92,9 +91,9 @@ export function Onboarding() {
           {SLIDES.map((_, n) => <span key={n} className={`h-1.5 rounded-full transition-all duration-300 ${n === i ? "w-6 bg-brand" : "w-1.5 bg-fill-strong"}`} />)}
         </div>
         {last ? (
-          <Link href={agreeHref} className="press flex h-14 w-full items-center justify-center rounded-2xl bg-brand text-[17px] font-bold text-white shadow-[0_8px_20px_-8px_rgba(155,83,65,.8)]">시작하기</Link>
+          <Link href={agreeHref} className="press flex h-14 w-full items-center justify-center  fig-cta text-[17px] ">시작하기</Link>
         ) : (
-          <button type="button" onClick={() => go(i + 1)} className="press h-14 w-full rounded-2xl bg-brand text-[17px] font-bold text-white">다음</button>
+          <button type="button" onClick={() => go(i + 1)} className="press h-14 w-full  fig-cta text-[17px]">다음</button>
         )}
         <p className="mt-3 text-center text-[13px] text-subtle">
           이미 계정이 있나요? <Link href={loginHref} className="font-bold text-ink underline underline-offset-2">로그인</Link>

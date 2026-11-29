@@ -31,10 +31,10 @@ export function MyAssets() {
 
   if (user === undefined) return <div className="mx-auto h-24 max-w-md animate-pulse rounded-2xl bg-fill" />;
   if (!user) return (
-    <div className="mx-auto max-w-md rounded-2xl bg-surface p-6 text-center shadow-sm ring-1 ring-line">
+    <div className="mx-auto max-w-md fig-card p-6 text-center">
       <p className="text-[17px] font-extrabold">내 자산은 로그인한 뒤 볼 수 있어요</p>
       <p className="mt-1 text-[13px] text-subtle">저장한 집의 예상 가격이 바뀌면 알림으로 알려드려요.</p>
-      <Link className="mt-4 inline-flex h-11 items-center rounded-xl bg-brand px-6 font-bold text-white" href="/login?next=/my">로그인</Link>
+      <Link className="mt-4 inline-flex h-11 items-center  fig-cta px-6" href="/login?next=/my">로그인</Link>
     </div>
   );
 
@@ -44,17 +44,17 @@ export function MyAssets() {
       <NotifyBanner from="/my" />
       {error && <Notice tone="bad">{error}</Notice>}
       {assets?.length === 0 && (
-        <div className="rounded-2xl bg-surface p-6 text-center shadow-sm ring-1 ring-line">
+        <div className="fig-card p-6 text-center">
           <p className="font-bold">아직 저장한 집이 없어요</p>
           <p className="mt-1 text-[13px] text-subtle">집을 조회하면 자동으로 여기에 저장돼요.</p>
-          <Link className="mt-4 inline-flex h-11 items-center rounded-xl bg-brand px-5 font-bold text-white" href="/analyze">집 조회하기</Link>
+          <Link className="mt-4 inline-flex h-11 items-center  fig-cta px-5" href="/analyze">집 조회하기</Link>
         </div>
       )}
       <ul className="stagger space-y-2">
         {assets?.map((a) => {
           const ch = change(a.price?.house_value, a.previous?.house_value);
           return (
-            <li key={a.id} className="flex items-center gap-1 rounded-2xl bg-surface shadow-sm ring-1 ring-line">
+            <li key={a.id} className="flex items-center gap-1 fig-card">
               <Link href={`/analyses/${a.analysis_id}`} className="min-w-0 flex-1 p-4 active:opacity-70">
                 <span className="block truncate text-[15px] font-bold">{a.road_addr}</span>
                 <span className="block truncate text-[12px] text-subtle">{a.jibun_addr}</span>

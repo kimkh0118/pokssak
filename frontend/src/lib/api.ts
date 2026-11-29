@@ -46,11 +46,12 @@ export interface Lookup {
   mainBuildings: Building[]; checks: Check[];
 }
 
+export type Checks = Partial<Record<"leak" | "roof" | "repair" | "environment", string | null>>;
 export interface Answers {
   ownership: "single" | "joint" | "other"; corporate?: boolean; ownerMismatch?: boolean;
   usage: "vacant" | "storage" | "occupied" | "unknown"; storageFollowup?: { inUse?: string; cleanupKnown?: string } | null;
   direction: "recovery" | "fast" | "undecided"; condition: "usable" | "old" | "severe" | "unknown";
-  access: "good" | "narrow" | "none" | "unknown"; vacancyMonths?: number | null; notes?: string | null;
+  access: "good" | "narrow" | "none" | "unknown"; vacancyMonths?: number | null; notes?: string | null; checks?: Checks | null;
   scope?: { buildingKey?: string | null; costsSeparable?: boolean };
 }
 

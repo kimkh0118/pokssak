@@ -56,7 +56,7 @@ def validate(candidate: dict, status: str) -> list[str]:
 def ai_explain(result: dict, direction: str | None) -> dict:
     """AI 설명(키가 있을 때). 실패하면 규칙 기반 설명."""
     fallback = rule_based(result, direction)
-    if not settings.anthropic_api_key:
+    if not settings.anthropic_api_key or not settings.ai_explain_enabled:
         return fallback
     facts = {"status": STATUS_LABEL[result["status"]], "leader": OPTION_LABEL.get(result["computedLeader"] or "", None),
              "execution": OPTION_LABEL.get(result["executionRecommendation"] or "", None),

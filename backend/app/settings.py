@@ -53,12 +53,19 @@ class Settings:
     # AI 설명(선택). 키가 없으면 규칙 기반 설명
     # 구글 제미나이(우선 사용). aistudio.google.com 에서 발급한 키
     gemini_api_key: str | None = _env("GEMINI_API_KEY")
-    gemini_model: str = _env("GEMINI_MODEL") or "gemini-2.5-flash"
+    gemini_model: str = _env("GEMINI_MODEL") or "gemini-3.5-flash-lite"
     # 무료 한도 안에서만 쓰기(넘으면 키워드 규칙). AI Studio > Rate limits 값에 맞춰 조정
     gemini_daily_limit: int = int(_env("GEMINI_DAILY_LIMIT") or "200")
     gemini_rpm_limit: int = int(_env("GEMINI_RPM_LIMIT") or "8")
     anthropic_api_key: str | None = _env("ANTHROPIC_API_KEY")
-    llm_model: str = _env("LLM_MODEL") or "claude-sonnet-5-5"
+    llm_model: str = _env("LLM_MODEL") or "claude-haiku-5-5"
+    # 집 설명 채점: 제미나이 무료 한도를 다 쓰면 하이쿠(유료, 회원만). 하루 최대 횟수로 요금을 막는다
+    claude_model: str = _env("CLAUDE_MODEL") or "claude-haiku-5-5"
+    claude_daily_limit: int = int(_env("CLAUDE_DAILY_LIMIT") or "100")
+    ai_member_daily: int = int(_env("AI_MEMBER_DAILY") or "5")
+    ai_guest_daily: int = int(_env("AI_GUEST_DAILY") or "2")
+    # 결과 설명문까지 유료 AI로 쓰기(기본 끔: 결과를 열 때마다 요금이 나갈 수 있음)
+    ai_explain_enabled: bool = (_env("AI_EXPLAIN_ENABLED") or "0") == "1"
     # 로그인 + 필수 동의를 마친 회원만 자료 조회·분석 가능(테스트에서만 끔)
     require_member: bool = (_env("REQUIRE_MEMBER") or "1") == "1"
     # 예시(가상) 주소: 화면에서는 제거됨. 개발·테스트에서만 SAMPLE_MODE=1로 켬

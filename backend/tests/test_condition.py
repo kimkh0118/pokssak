@@ -60,54 +60,111 @@ def test_분석에_저장되고_답을_고치면_다시_계산():
         assert again["pct"] > assess["pct"]
 
 
-def test_gemini_used_when_key(monkeypatch):
-    import json
-    from app.settings import settings
+TEXT = "옥상에서 물이 샙니다. 그리고 슬레이트 지붕이에요."
+WANT = ["leak", "roof_slate"]
 
-    class R:
-        status_code = 200
-        def raise_for_status(self): pass
-        def json(self):
-            items = [{"factor": "roof", "score": -5, "evidence": "슬레이트"}, {"factor": "bogus", "score": 1, "evidence": "x"}]
-            return {"candidates": [{"content": {"parts": [{"text": json.dumps({"items": items})}]}}]}
 
+class _R:
+    def __init__(self, codes=None, status=200, text=""):
+        self.status_code, self.text, self.codes = status, text, codes
+
+    def raise_for_status(self): pass
+
+    def json(self):
+        import json
+        return {"candidates": [{"content": {"parts": [{"text": json.dumps({"findings": self.codes})}]}}]}
+
+
+def _keys(monkeypatch, gemini, claude=None):
     import httpx
-    monkeypatch.setattr(settings, "gemini_api_key", "test")
-    monkeypatch.setattr(httpx, "post", lambda *a, **k: R())
-    a = condition.assess(BASE, "지붕이 슬레이트예요")
-    assert a["source"] == "ai"
-    roof = [i for i in a["items"] if i["key"] == "roof"][0]
-    assert roof["score"] == -2  # 범위로 잘림
-    assert all(i["key"] in condition.FACTORS for i in a["items"])
-
-
-def test_gemini_failure_falls_back_to_rules(monkeypatch):
+    import anthropic
+    from types import SimpleNamespace as N
+    from app import db
     from app.settings import settings
-    import httpx
-    monkeypatch.setattr(settings, "gemini_api_key", "test")
-    monkeypatch.setattr(settings, "anthropic_api_key", None)
-    def boom(*a, **k): raise httpx.ConnectError("x")
-    monkeypatch.setattr(httpx, "post", boom)
-    assert condition.assess(BASE, "지붕이 슬레이트예요")["source"] == "rules"
+    db.connect().close()
+    calls = {"gemini": 0, "claude": 0}
+    monkeypatch.setattr(settings, "gemini_api_key", "g")
+    monkeypatch.setattr(settings, "anthropic_api_key", "c" if claude is not None else None)
+
+    def post(*a, **k):
+        calls["gemini"] += 1
+        return gemini
+
+    class Client:
+        def __init__(self, **k): self.messages = self
+        def parse(self, **k):
+            calls["claude"] += 1
+            assert k["model"] == "claude-haiku-5-5" and k["system"] == condition._system_prompt()
+            return N(stop_reason="end_turn", parsed_output=N(findings=claude))
+
+    monkeypatch.setattr(httpx, "post", post)
+    monkeypatch.setattr(anthropic, "Anthropic", Client)
+    return calls
 
 
-def test_gemini_quota(monkeypatch):
+def test_제미나이와_하이쿠는_같은_사실이면_점수가_같다(monkeypatch):
+    from app import ai_usage
+    _keys(monkeypatch, _R(WANT + ["bogus"]))
+    g = condition.assess(BASE, TEXT, "u", True)
+    monkeypatch.setattr(ai_usage, "cached", lambda k: None)
+    calls = _keys(monkeypatch, _R(status=429, text="GenerateRequestsPerDayPerProject"), list(reversed(WANT)))
+    h = condition.assess(BASE, TEXT, "u", True)
+    assert calls == {"gemini": 1, "claude": 1} and g == h and g["source"] == "ai"
+
+
+def test_하루_한도를_넘으면_다음부터_바로_하이쿠_비회원은_규칙(monkeypatch):
+    calls = _keys(monkeypatch, _R(status=429, text="PerDay"), WANT)
+    condition.assess(BASE, TEXT + "1", "u", True)
+    condition.assess(BASE, TEXT + "2", "u", True)
+    assert calls == {"gemini": 1, "claude": 2}
+    assert condition.assess(BASE, TEXT + "3", "guest", False)["source"] == "rules" and calls["claude"] == 2
+
+
+def test_분당_초과는_하루를_막지_않는다(monkeypatch):
+    from app import ai_usage
+    calls = _keys(monkeypatch, _R(status=429, text="PerMinute"), WANT)
+    condition.assess(BASE, TEXT + "1", "u", True)
+    condition.assess(BASE, TEXT + "2", "u", True)
+    assert calls["gemini"] == 1  # 1분 쉼
+    monkeypatch.setattr(ai_usage, "_pause_until", 0.0)
+    condition.assess(BASE, TEXT + "3", "u", True)
+    assert calls["gemini"] == 2
+
+
+def test_같은_글은_다시_부르지_않고_사람별_제한이_있다(monkeypatch):
+    calls = _keys(monkeypatch, _R(WANT))
+    for _ in range(3):
+        condition.assess(BASE, TEXT, "guest", False)
+    assert calls["gemini"] == 1
+    condition.assess(BASE, TEXT + "a", "guest", False)
+    assert condition.assess(BASE, TEXT + "b", "guest", False)["source"] == "rules" and calls["gemini"] == 2
+
+
+def test_하이쿠_하루_최대와_예시문장은_AI_없이(monkeypatch):
     from app.settings import settings
-    import httpx
-    calls = []
+    calls = _keys(monkeypatch, _R(status=429, text="PerDay"), WANT)
+    monkeypatch.setattr(settings, "claude_daily_limit", 1)
+    condition.assess(BASE, TEXT + "1", "u", True)
+    assert condition.assess(BASE, TEXT + "2", "u", True)["source"] == "rules" and calls["claude"] == 1
+    n = dict(calls)
+    assert condition.assess(BASE, "지붕이 슬레이트예요 비 오면 물이 새요", "x", True)["source"] == "rules" and calls == n
 
-    class R:
-        status_code = 429
-        def raise_for_status(self): pass
 
-    monkeypatch.setattr(settings, "gemini_api_key", "test")
-    monkeypatch.setattr(settings, "anthropic_api_key", None)
-    monkeypatch.setattr(condition, "gemini_quota", condition._Quota())
-    monkeypatch.setattr(httpx, "post", lambda *a, **k: calls.append(1) or R())
-    assert condition.assess(BASE, "지붕이 슬레이트예요")["source"] == "rules"
-    assert condition.assess(BASE, "지붕이 슬레이트예요")["source"] == "rules"
-    assert len(calls) == 1  # 429 뒤로는 그날 다시 안 부름
+def test_부정_표현은_깎지_않는다():
+    f = condition.findings_from_rules
+    assert f("물이 안 새요. 세입자도 없어요. 소음이 없고 금이 가지 않았어요.") == []
+    assert f("세입자가 안 나가요") == ["occupied_dispute", "occupied"]
+    assert condition.scores_of(f("세입자가 안 나가요"))["occupancy"]["score"] == -2
+    assert f("차가 못 들어가요") == ["access_none"]
 
-    q = condition._Quota()
-    monkeypatch.setattr(settings, "gemini_daily_limit", 2)
-    assert q.take() and q.take() and not q.take()
+
+def test_체크가_글보다_우선():
+    a = condition.assess(BASE | {"checks": {"leak": "none", "roof": "slate"}}, "비 오면 물이 새요")
+    k = {i["key"]: i["score"] for i in a["items"]}
+    assert "structure" not in k and k["roof"] == -2
+
+
+def test_모든_사실은_항목_범위_안():
+    for c, (factor, score, *_x) in condition.FINDINGS.items():
+        assert condition._clamp(factor, score) == score and score != 0, c
+    assert {c for c, _p in condition.RULES} == set(condition.FINDINGS)

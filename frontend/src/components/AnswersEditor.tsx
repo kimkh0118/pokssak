@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { api, type Analysis, type Answers } from "@/lib/api";
 import { QUESTIONS } from "@/lib/labels";
+import { CheckList } from "./CheckList";
 import { Button, Notice } from "./ui";
 
 // 결과 화면에서 네 질문 답을 고치고 다시 계산
@@ -48,6 +49,7 @@ export function AnswersEditor({ data, onSaved }: { data: Analysis; onSaved: (a: 
           <input type="number" min={0} value={a.vacancyMonths ?? ""} onChange={(e) => set("vacancyMonths", e.target.value === "" ? null : Number(e.target.value))}
             className="mt-1 block h-11 w-full rounded-xl bg-fill px-3 text-[15px]" />
         </label>
+        <CheckList value={a.checks} onChange={(v) => set("checks", v)} />
         <label className="block text-[14px] font-semibold">집 상태 설명(선택)
           <textarea value={a.notes ?? ""} onChange={(e) => set("notes", e.target.value)} rows={4} maxLength={2000}
             placeholder="예: 비 오면 안방에 물이 새요. 작년에 보일러를 새로 바꿨어요."

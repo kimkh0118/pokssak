@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api, type Address, type Answers, type Fetched, type Lookup } from "@/lib/api";
 import { QUESTIONS } from "@/lib/labels";
+import { CheckList } from "./CheckList";
 import { AddressSign, plateTitle } from "./AddressSign";
 import { BottomBar, Button, ChoiceGroup, Notice, Pill, ProviderErrorBox } from "./ui";
 import { PublicInfo } from "./PublicInfo";
@@ -266,9 +267,11 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
         <div className="space-y-5 rounded-2xl bg-surface p-5 shadow-sm ring-1 ring-line sm:p-6">
           <div>
             <p className="text-[13px] font-bold text-brand-strong">마지막 · 선택</p>
-            <h2 className="mt-1 text-[22px] font-extrabold leading-snug">집 상태를 편하게 알려 주세요</h2>
-            <p className="mt-1.5 text-[14px] text-muted">중개사가 현장에서 보는 것처럼 상태를 점수로 매겨 예상 가격에 반영해요. 쓸수록 상담 결과에 가까워져요.</p>
+            <h2 className="mt-1 text-[22px] font-extrabold leading-snug">집 상태를 골라 주세요</h2>
+            <p className="mt-1.5 text-[14px] text-muted">아는 것만 고르면 돼요. 고른 답이 바로 점수가 돼요.</p>
           </div>
+          <CheckList value={a.checks} onChange={(v) => set("checks", v)} />
+          <p className="border-t border-line pt-4 text-[14px] font-bold">더 알려 줄 내용이 있나요? <span className="font-normal text-subtle">(선택)</span></p>
           <div className="flex flex-wrap gap-1.5" aria-label="예시 문장 넣기">
             {NOTE_HINTS.map((h) => (
               <button key={h} type="button" onClick={() => set("notes", `${a.notes ? `${a.notes.trim()} ` : ""}${h}`)}
@@ -282,9 +285,9 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
               className="block w-full resize-none rounded-xl bg-fill p-3.5 text-[15px] leading-relaxed outline-none focus:ring-2 focus:ring-brand" />
             <span className="mt-1 block text-right text-[12px] text-subtle tabular">{(a.notes ?? "").length} / 2000</span>
           </label>
-          <p className="text-[12px] text-subtle">이름·전화번호 같은 개인정보는 쓰지 마세요. 적은 내용은 AI(Google Gemini)가 상태 점수를 매기는 데만 써요.</p>
+          <p className="text-[12px] text-subtle">이름·전화번호 같은 개인정보는 쓰지 마세요. 적은 내용은 AI(Google Gemini 또는 Anthropic Claude)나 키워드로 상태 점수를 매기는 데 써요.</p>
           <Nav back={() => setStep("q4")} next={submit} disabled={busy}
-            label={busy ? "가격을 계산하고 있어요…" : (a.notes ?? "").trim() ? "점수 매기고 결과 보기" : "건너뛰고 결과 보기"} />
+            label={busy ? "가격을 계산하고 있어요…" : (a.notes ?? "").trim() || Object.values(a.checks ?? {}).some(Boolean) ? "점수 매기고 결과 보기" : "건너뛰고 결과 보기"} />
         </div>
       )}
     </div>

@@ -40,6 +40,14 @@ class Evidence(BaseModel):
         return self
 
 
+class Checks(BaseModel):
+    """집 상태 체크 목록(선택). 고른 항목은 글보다 우선한다."""
+    leak: Literal["none", "minor", "severe"] | None = None
+    roof: Literal["normal", "old", "slate"] | None = None
+    repair: Literal["none", "partial", "full"] | None = None
+    environment: Literal["good", "normal", "bad"] | None = None
+
+
 class Answers(BaseModel):
     ownership: Literal["single", "joint", "other"]
     corporate: bool = False          # 법인 명의
@@ -50,6 +58,7 @@ class Answers(BaseModel):
     condition: Literal["usable", "old", "severe", "unknown"]
     access: Literal["good", "narrow", "none", "unknown"]
     vacancyMonths: int | None = Field(default=None, ge=0, le=600)
+    checks: Checks | None = None
     notes: str | None = Field(default=None, max_length=2000)  # 집 상태 주관식 설명(선택)
 
 

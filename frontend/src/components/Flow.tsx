@@ -6,20 +6,19 @@ import { toast } from "@/lib/toast";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api, type Address, type Answers, type Fetched, type Lookup } from "@/lib/api";
-import { QUESTIONS } from "@/lib/labels";
 import { CheckList } from "./CheckList";
 import { AddressPlate, AddressSign, plateTitle } from "./AddressSign";
-import { BottomBar, Button, ChoiceGroup, Notice, Pill, ProviderErrorBox } from "./ui";
+import { BottomBar, Button, Notice, Pill, ProviderErrorBox } from "./ui";
 import { PublicInfo } from "./PublicInfo";
 
-type Step = "address" | "target" | "q1" | "q2" | "q3" | "q4" | "notes";
-const STEP_LABEL: Record<Step, string> = { address: "주소", target: "정보 제공", q1: "질문 1", q2: "질문 2", q3: "질문 3", q4: "질문 4", notes: "집 상태" };
-const ORDER: Step[] = ["address", "target", "q1", "q2", "q3", "q4", "notes"];
+type Step = "address" | "target" | "intro" | "q1" | "q2" | "q3" | "q4" | "checks" | "notes";
+const STEP_LABEL: Record<Step, string> = { address: "주소", target: "정보 제공", intro: "질문", q1: "질문 1", q2: "질문 2", q3: "질문 3", q4: "질문 4", checks: "집 상태", notes: "설명" };
+const ORDER: Step[] = ["address", "target", "intro", "q1", "q2", "q3", "q4", "checks", "notes"];
 const mode = "live";
 const NOTE_HINTS = ["차가 못 들어가요", "짐이 많이 남아 있어요", "형제 공동명의예요"];
 
 // 진행 표시는 사용자가 이해하는 세 덩어리로(주소 → 정보 확인 → 질문)
-const GROUPS = [{ label: "주소", first: 0, last: 0 }, { label: "정보 확인", first: 1, last: 1 }, { label: "질문", first: 2, last: 6 }];
+const GROUPS = [{ label: "주소", first: 0, last: 0 }, { label: "정보 확인", first: 1, last: 1 }, { label: "질문", first: 2, last: 8 }];
 const LOOKUP_STEPS = ["주소·지번 확인", "건축물대장", "토지특성·공시지가", "토지이용계획", "주택 실거래(최근 2년)", "토지 실거래(최근 2년)"];
 
 export function Flow({ initialQuery }: { initialQuery?: string }) {
@@ -162,7 +161,7 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
         </div>
       )}
 
-      {step === "target" && lookup && (
+      {idx >= 1 && lookup && (
         <div className="space-y-6">
           <AddressPlate big title={plateTitle(lookup.address.jibunAddr, lookup.address.roadAddr)} sub={lookup.address.roadAddr} />
           <PublicInfo lookup={lookup} onWall />
@@ -200,118 +199,157 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
             {!notTarget && <Button variant="secondary" size="lg" className="w-28" onClick={() => setStep("address")}>다른 주소</Button>}
             {notTarget
               ? <Button size="lg" className="flex-1" onClick={() => setStep("address")}>다른 주소 찾기</Button>
-              : <Button size="lg" className="flex-1" disabled={multi && !buildingKey} onClick={() => setStep("q1")}>맞아요, 다음</Button>}
+              : <Button size="lg" className="flex-1" disabled={multi && !buildingKey} onClick={() => setStep("intro")}>맞아요, 다음</Button>}
           </BottomBar>
         </div>
       )}
 
+      {step === "intro" && (
+        <QCard title="잠깐, 질문이 있어요" sub="더 좋은 결과를 위해서 수집하는 정보예요" onClose={() => setStep("target")} small>
+          <CardCta onClick={() => setStep("q1")}>다음</CardCta>
+        </QCard>
+      )}
+
       {step === "q1" && (
-        <div className="space-y-6 fig-card p-5 sm:p-6">
-          <QTitle n={1} text={QUESTIONS.ownership.title} hint={QUESTIONS.ownership.hint} />
-          <ChoiceGroup name="ownership" legend="소유 형태" value={a.ownership ?? null} onChange={(v) => set("ownership", v)}
-            options={Object.entries(QUESTIONS.ownership.options).map(([value, label]) => ({ value: value as Answers["ownership"], label }))} />
-          <fieldset className="space-y-2 rounded-2xl bg-fill p-4 text-[15px]">
-            <legend className="sr-only">추가 확인</legend>
-            <label className="flex items-center gap-2"><input type="checkbox" className="h-4 w-4" checked={!!a.corporate} onChange={(e) => set("corporate", e.target.checked)} />법인 명의예요</label>
-            <label className="flex items-center gap-2"><input type="checkbox" className="h-4 w-4" checked={!!a.ownerMismatch} onChange={(e) => set("ownerMismatch", e.target.checked)} />건물과 토지의 소유자가 달라요</label>
-            <p className="text-[13px] text-subtle">상속받은 집도 단독 소유면 돼요.</p>
-          </fieldset>
-          <Nav back={() => setStep("target")} next={() => setStep("q2")} disabled={!a.ownership} />
-        </div>
+        <QCard n={1} title={"Q1. 해당 주택/토지는\n어떤 소유형태인가요?"} onClose={() => setStep("target")}>
+          <Options name="ownership" value={a.ownership} onChange={(v) => set("ownership", v)}
+            options={[["single", "단독 소유"], ["joint", "공동 소유"], ["other", "기타/잘 모르겠음"]]} />
+          <details className="mx-auto mt-4 w-[84%] text-[14px]">
+            <summary className="cursor-pointer text-center text-muted underline underline-offset-4">법인이거나 소유자가 다른가요?</summary>
+            <label className="mt-3 flex min-h-10 items-center gap-2"><input type="checkbox" className="h-5 w-5" checked={!!a.corporate} onChange={(e) => set("corporate", e.target.checked)} />법인 명의예요</label>
+            <label className="flex min-h-10 items-center gap-2"><input type="checkbox" className="h-5 w-5" checked={!!a.ownerMismatch} onChange={(e) => set("ownerMismatch", e.target.checked)} />건물과 토지의 소유자가 달라요</label>
+          </details>
+          <CardCta disabled={!a.ownership} onClick={() => setStep("q2")}>다음</CardCta>
+        </QCard>
       )}
 
       {step === "q2" && (
-        <div className="space-y-6 fig-card p-5 sm:p-6">
-          <QTitle n={2} text="현재 집의 사용 상태와 원하는 방향은 무엇인가요?" />
-          <ChoiceGroup name="usage" legend={QUESTIONS.usage.title} columns={2} value={a.usage ?? null} onChange={(v) => set("usage", v)}
-            options={Object.entries(QUESTIONS.usage.options).map(([value, label]) => ({ value: value as Answers["usage"], label }))} />
+        <QCard n={2} title={"Q2. 현재 집의 상태와 가장\n원하시는 매각 방향을 선택해주세요."} back={() => setStep("q1")} onClose={() => setStep("target")}>
+          <Options name="usage" value={a.usage === "vacant" ? (a.direction === "fast" ? "vacant-fast" : a.direction ? "vacant" : undefined) : a.usage}
+            onChange={(v) => setA((x) => ({ ...x, usage: v === "vacant-fast" ? "vacant" : v, direction: v === "vacant" ? "recovery" : v === "vacant-fast" ? "fast" : "undecided" }))}
+            options={[["vacant", "완전 빈집/수익 우선"], ["vacant-fast", "완전 빈집/빠른 매각 우선"], ["storage", "짐/가구 보관 중"], ["occupied", "세입자/점유자 거주 중"]]} />
           {a.usage === "storage" && (
-            <fieldset className="space-y-3 rounded-2xl ring-1 ring-line p-4 text-[15px]">
-              <legend className="px-1 font-bold">짐 보관 추가 확인</legend>
-              <YesNo label="짐 외에 실제로 집을 쓰는 사람이 없나요?" value={{ no: "yes", yes: "no", unknown: "unknown" }[a.storageFollowup?.inUse ?? ""]}
+            <div className="mx-auto mt-4 w-[84%] space-y-3 text-[15px]">
+              <YesNo label="짐 외에 집을 쓰는 사람이 없나요?" value={{ no: "yes", yes: "no", unknown: "unknown" }[a.storageFollowup?.inUse ?? ""]}
                 onChange={(v) => set("storageFollowup", { ...a.storageFollowup, inUse: { yes: "no", no: "yes", unknown: "unknown" }[v] })} />
-              <YesNo label="짐 정리 범위와 비용을 알고 있나요?" value={a.storageFollowup?.cleanupKnown}
+              <YesNo label="짐 정리 비용을 알고 있나요?" value={a.storageFollowup?.cleanupKnown}
                 onChange={(v) => set("storageFollowup", { ...a.storageFollowup, cleanupKnown: v })} />
-            </fieldset>
+            </div>
           )}
-          <ChoiceGroup name="direction" legend={QUESTIONS.direction.title} columns={2} value={a.direction ?? null} onChange={(v) => set("direction", v)}
-            options={Object.entries(QUESTIONS.direction.options).map(([value, label]) => ({ value: value as Answers["direction"], label }))} />
-          <label className="block text-[15px] font-bold">
-            비어 있던 기간(개월, 아는 경우)
-            <input type="number" min={0} inputMode="numeric" value={a.vacancyMonths ?? ""} onChange={(e) => set("vacancyMonths", e.target.value === "" ? null : Number(e.target.value))}
-              className="mt-2 block h-12 w-40 rounded-xl bg-fill px-4 text-[17px] font-bold outline-none focus:ring-2 focus:ring-brand" />
-            <span className="mt-1 block text-[13px] font-normal text-subtle">모르면 비워 두세요.</span>
-          </label>
-          <Nav back={() => setStep("q1")} next={() => setStep("q3")} disabled={!a.usage || !a.direction} />
-        </div>
+          <Unknown on={a.usage === "unknown"} onClick={() => setA((x) => ({ ...x, usage: "unknown", direction: "undecided" }))} />
+          <CardCta disabled={!a.usage || !a.direction} onClick={() => setStep("q3")}>다음</CardCta>
+        </QCard>
       )}
 
       {step === "q3" && (
-        <div className="space-y-6 fig-card p-5 sm:p-6">
-          <QTitle n={3} text={QUESTIONS.condition.title} />
-          <ChoiceGroup name="condition" legend="건물 상태" columns={2} value={a.condition ?? null} onChange={(v) => set("condition", v)}
-            options={Object.entries(QUESTIONS.condition.options).map(([value, label]) => ({ value: value as Answers["condition"], label }))} />
-          <Nav back={() => setStep("q2")} next={() => setStep("q4")} disabled={!a.condition} />
-        </div>
+        <QCard n={3} title={"Q3. 건물의 현재\n실제 상태는 어떠한가요?"} back={() => setStep("q2")} onClose={() => setStep("target")}>
+          <Options name="condition" value={a.condition} onChange={(v) => set("condition", v)}
+            options={[["usable", "양호/수리 가능"], ["old", "노후/대공사 필요"], ["severe", "심각한 노후/폐가"]]} />
+          <Unknown on={a.condition === "unknown"} onClick={() => set("condition", "unknown")} />
+          <CardCta disabled={!a.condition} onClick={() => setStep("q4")}>다음</CardCta>
+        </QCard>
       )}
 
       {step === "q4" && (
-        <div className="space-y-6 fig-card p-5 sm:p-6">
-          <QTitle n={4} text={QUESTIONS.access.title} />
-          <ChoiceGroup name="access" legend="차량 진입" columns={2} value={a.access ?? null} onChange={(v) => set("access", v)}
-            options={Object.entries(QUESTIONS.access.options).map(([value, label]) => ({ value: value as Answers["access"], label }))} />
-          <Nav back={() => setStep("q3")} next={() => setStep("notes")} disabled={!a.access} />
-        </div>
+        <QCard n={4} title={"Q4. 집 앞까지 공사차량이\n들어올 수 있나요?"} back={() => setStep("q3")} onClose={() => setStep("target")}>
+          <Options name="access" value={a.access} onChange={(v) => set("access", v)}
+            options={[["good", "차량 진입 원활"], ["narrow", "진입은 가능하나 좁음"], ["none", "차량 진입 불가"]]} />
+          <Unknown on={a.access === "unknown"} onClick={() => set("access", "unknown")} />
+          <CardCta disabled={!a.access} onClick={() => setStep("checks")}>완료</CardCta>
+        </QCard>
+      )}
+
+      {step === "checks" && (
+        <QCard tag="선택" title={"집 상태를\n골라 주세요"} back={() => setStep("q4")} onClose={() => setStep("target")}>
+          <CheckList value={a.checks} onChange={(v) => set("checks", v)} />
+          <CardCta onClick={() => setStep("notes")}>다음</CardCta>
+        </QCard>
       )}
 
       {step === "notes" && (
-        <div className="space-y-5 fig-card p-5 sm:p-6">
-          <div>
-            <p className="text-[14px] font-bold text-brand-strong">마지막 · 선택</p>
-            <h2 className="mt-1 text-[22px] font-extrabold leading-snug">집 상태를 골라 주세요</h2>
-            <p className="mt-1.5 text-[14px] text-muted">아는 것만 고르면 돼요.</p>
-          </div>
-          <CheckList value={a.checks} onChange={(v) => set("checks", v)} />
-          <p className="border-t border-line pt-4 text-[14px] font-bold">더 알려 줄 내용이 있나요? <span className="font-normal text-subtle">(선택)</span></p>
-          <div className="flex flex-wrap gap-1.5" aria-label="예시 문장 넣기">
-            {NOTE_HINTS.map((h) => (
-              <button key={h} type="button" onClick={() => set("notes", `${a.notes ? `${a.notes.trim()} ` : ""}${h}`)}
-                className="press rounded-full bg-fill px-3 py-1.5 text-[14px] font-semibold text-muted">＋ {h}</button>
-            ))}
-          </div>
+        <QCard tag="선택" title={"더 알려 줄\n내용이 있나요?"} back={() => setStep("checks")} onClose={() => setStep("target")}>
           <label className="block">
             <span className="sr-only">집 상태 설명</span>
             <textarea value={a.notes ?? ""} onChange={(e) => set("notes", e.target.value)} rows={5} maxLength={2000}
-              placeholder="예: 15년 비어 있었고 지붕이 슬레이트예요. 비 오면 안방에 물이 새요. 차는 골목 입구까지만 들어와요."
-              className="block w-full resize-none rounded-xl bg-fill p-3.5 text-[15px] leading-relaxed outline-none focus:ring-2 focus:ring-brand" />
-            <span className="mt-1 block text-right text-[13px] text-subtle tabular">{(a.notes ?? "").length} / 2000</span>
+              placeholder="예: 15년 비어 있었고 차는 골목 입구까지만 들어와요."
+              className="block w-full resize-none rounded-[9px] bg-white p-3.5 text-[16px] leading-relaxed shadow-[2px_2px_10px_rgba(0,0,0,.2)] outline-none focus:ring-2 focus:ring-brand" />
           </label>
-          <p className="text-[13px] text-subtle">이름·전화번호는 쓰지 마세요.<Tip title="적은 내용은 이렇게 써요"><p>집 상태 점수를 매기는 데만 써요. Google Gemini 또는 Anthropic Claude로 전송되거나, 서버 안에서 키워드로 처리돼요.</p></Tip></p>
-          <Nav back={() => setStep("q4")} next={submit} disabled={busy}
-            label={busy ? "가격을 계산하고 있어요…" : (a.notes ?? "").trim() || Object.values(a.checks ?? {}).some(Boolean) ? "점수 매기고 결과 보기" : "건너뛰고 결과 보기"} />
-        </div>
+          <div className="mt-3 flex flex-wrap justify-center gap-2" aria-label="예시 문장 넣기">
+            {NOTE_HINTS.map((h) => (
+              <button key={h} type="button" onClick={() => set("notes", `${a.notes ? `${a.notes.trim()} ` : ""}${h}`)}
+                className="press min-h-10 rounded-[9px] bg-white px-3 text-[14px] font-semibold shadow-[2px_2px_8px_rgba(0,0,0,.18)]">{h}</button>
+            ))}
+          </div>
+          <p className="mt-3 text-center text-[13px] text-subtle">이름·전화번호는 쓰지 마세요.<Tip title="적은 내용은 이렇게 써요"><p>집 상태 점수를 매기는 데만 써요. Google Gemini 또는 Anthropic Claude로 전송되거나, 서버 안에서 키워드로 처리돼요.</p></Tip></p>
+          {error && <p role="alert" className="mt-2 text-center text-[14px] font-bold text-bad">{error}</p>}
+          <CardCta disabled={busy} onClick={() => void submit()}>{busy ? "가격을 계산하고 있어요…" : "결과 보기"}</CardCta>
+        </QCard>
       )}
     </div>
   );
 }
 
-function QTitle({ n, text, hint }: { n: number; text: string; hint?: string }) {
+/** 피그마 질문 카드: 집 정보 화면 위를 어둡게 하고 흰 카드 하나만 */
+function QCard({ n, tag, title, sub, small, back, onClose, children }: {
+  n?: number; tag?: string; title: string; sub?: string; small?: boolean; back?: () => void; onClose: () => void; children: React.ReactNode;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const close = useRef(back ?? onClose);
+  useEffect(() => { close.current = back ?? onClose; });
+  useEffect(() => {
+    ref.current?.focus();
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape" && !document.querySelector("dialog[open]")) close.current(); };
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", key);
+    return () => { document.body.style.overflow = ""; window.removeEventListener("keydown", key); };
+  }, [title]);
   return (
-    <div>
-      <p className="flex justify-between text-[13px] font-bold text-subtle"><span className="ml-auto">{n}/4</span></p>
-      <h2 className="mt-1 text-[22px] font-extrabold leading-tight tracking-tight">Q{n}. {text}</h2>
-      {hint && <p className="mt-2 text-[14px] text-subtle">{hint}</p>}
+    <div className="fixed inset-0 z-40 flex items-center justify-center overflow-y-auto bg-black/35 p-5">
+      <div ref={ref} tabIndex={-1} role="dialog" aria-modal aria-label={title.replace("\n", " ")}
+        className={`my-auto flex w-full max-w-[360px] flex-col rounded-[9px] bg-white px-4 pb-4 pt-4 shadow-[2px_2px_10px_rgba(0,0,0,.25)] outline-none ${small ? "" : "min-h-[400px]"}`}>
+        {!small && (
+          <div className="flex h-9 items-center justify-between">
+            {back ? (
+              <button type="button" onClick={back} aria-label="이전" className="press -ml-2 grid h-10 w-10 place-items-center">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6" /></svg>
+              </button>
+            ) : <span />}
+            <span className="flex items-center gap-1 text-[14px] text-subtle">{n ? `${n}/4` : tag}
+              <button type="button" onClick={onClose} aria-label="닫기" className="press -mr-2 grid h-10 w-10 place-items-center">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
+              </button>
+            </span>
+          </div>
+        )}
+        <h2 className="whitespace-pre-line px-3 text-[21px] font-bold leading-snug text-black">{title}</h2>
+        {sub && <p className="mb-4 mt-1 px-3 text-[14px]">{sub}</p>}
+        <div className={`flex flex-1 flex-col ${small ? "" : "mt-5"}`}>{children}</div>
+      </div>
     </div>
   );
 }
 
-function Nav({ back, next, disabled, label = "다음" }: { back: () => void; next: () => void; disabled?: boolean; label?: string }) {
+function CardCta({ children, ...rest }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
+  return <div className="mt-auto pt-6"><button type="button" {...rest} className="press fig-cta h-[51px] w-full text-[16px] disabled:bg-none disabled:![background:#cdd9d8] disabled:!text-subtle">{children}</button></div>;
+}
+
+function Options<T extends string>({ name, value, options, onChange }: { name: string; value?: string | null; options: [T, string][]; onChange: (v: T) => void }) {
   return (
-    <BottomBar>
-      <Button variant="secondary" size="lg" className="w-28" onClick={back}>이전</Button>
-      <Button size="lg" className="flex-1" onClick={next} disabled={disabled}>{label}</Button>
-    </BottomBar>
+    <div role="radiogroup" className="mx-auto w-[84%] space-y-3">
+      {options.map(([v, label]) => {
+        const on = value === v;
+        return (
+          <label key={v} className={`flex min-h-12 cursor-pointer items-center justify-center rounded-[9px] bg-white px-3 text-center text-[16px] font-medium shadow-[2px_2px_10px_rgba(0,0,0,.25)] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-sign ${on ? "font-bold text-brand-strong ring-2 ring-brand" : "text-black"}`}>
+            <input type="radio" name={name} className="sr-only" checked={on} onChange={() => onChange(v)} />{label}
+          </label>
+        );
+      })}
+    </div>
   );
+}
+
+function Unknown({ on, onClick }: { on: boolean; onClick: () => void }) {
+  return <button type="button" aria-pressed={on} onClick={onClick} className={`mx-auto mt-3 min-h-10 px-3 text-[14px] underline underline-offset-4 ${on ? "font-bold text-brand-strong" : "text-muted"}`}>잘 모르겠어요{on ? " ✓" : ""}</button>;
 }
 
 function YesNo({ label, value, onChange }: { label: string; value?: string; onChange: (v: string) => void }) {

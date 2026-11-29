@@ -19,12 +19,12 @@ export function Tip({ title, label, children }: { title: string; label?: string;
           : "press -m-2 inline-grid h-10 w-10 place-items-center align-middle text-subtle"}>
         {label ?? <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></svg>}
       </button>
-      {open && createPortal(<dialog ref={ref} aria-labelledby={id} onClose={() => setOpen(false)} onClick={(e) => { if (e.target === e.currentTarget) e.currentTarget.close(); }}
+      {open && createPortal(<dialog ref={ref} aria-labelledby={id} onClose={() => setOpen(false)} onCancel={() => setOpen(false)} onClick={(e) => { if (e.target === e.currentTarget) setOpen(false); }}
         className="m-0 mt-auto w-full max-w-none rounded-t-3xl bg-white p-0 text-ink backdrop:bg-black/40 sm:mx-auto sm:mb-auto sm:max-w-md sm:rounded-3xl">
         <div className="max-h-[75vh] overflow-y-auto px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-5">
           <h2 id={id} className="text-[20px] font-bold">{title}</h2>
           <div className="mt-3 space-y-2 text-[15px] font-normal leading-relaxed text-muted">{children}</div>
-          <button type="button" onClick={() => ref.current?.close()} className="press fig-cta mt-5 h-12 w-full text-[16px]">확인</button>
+          <button type="button" onClick={() => setOpen(false)} className="press fig-cta mt-5 h-12 w-full text-[16px]">확인</button>
         </div>
       </dialog>, document.body)}
     </>

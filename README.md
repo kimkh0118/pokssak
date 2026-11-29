@@ -1,9 +1,33 @@
-# 폭싹 — 부산 빈집 처리 비교
+<p align="center"><img src="frontend/public/icons/icon-512.png" width="120" alt="폭싹 아이콘"></p>
+<h1 align="center">폭싹</h1>
+<p align="center"><b>부산 빈집, 그대로 팔까 철거하고 팔까</b><br>주소만 넣으면 어느 쪽이 얼마나 더 남는지 알려드려요.</p>
+
+## 내려받기
+
+버튼을 누르면 설치 파일이 바로 내려받아져요.
+
+<p align="center">
+<a href="https://github.com/kimkh0118/pokssak/releases/latest/download/pokssak-android.apk"><img src="docs/images/btn-android.svg" width="250" alt="android 다운로드"></a>
+<a href="https://github.com/kimkh0118/pokssak/releases/latest/download/pokssak-ios.mobileconfig"><img src="docs/images/btn-ios.svg" width="250" alt="ios 다운로드"></a>
+<br>
+<a href="https://github.com/kimkh0118/pokssak/releases/latest/download/pokssak-mac.zip"><img src="docs/images/btn-mac.svg" width="250" alt="mac 다운로드"></a>
+<a href="https://github.com/kimkh0118/pokssak/releases/latest/download/pokssak-windows.zip"><img src="docs/images/btn-windows.svg" width="250" alt="windows 다운로드"></a>
+<br>
+<a href="https://pokssak.vercel.app"><img src="docs/images/btn-web.svg" width="250" alt="web 다운로드"></a>
+</p>
+
+설치 순서와 경고창이 뜰 때 할 일: **[기기별 설치 방법](docs/INSTALL.md)** · 화면 구성: **[UX/UI 안내](docs/UX_UI.md)**
+
+<p align="center"><img src="docs/images/home.png" width="240" alt="홈 화면"> <img src="docs/images/analyze.png" width="240" alt="주소 조회 화면"> <img src="docs/images/more.png" width="240" alt="더보기 화면"></p>
+
+---
+
+# 개발자 안내
 
 부산 빈집 소유자가 주소를 입력하면 공공데이터를 조회하고, 네 질문과 예상 집값·땅값(중개사 방식)·예상 철거비로
 **현 상태 판매**와 **철거 후 토지 판매**의 처리 비용을 뺀 예상 회수액·철거비 손익분기점을 비교합니다.
-중개사 방식 집값·땅값 추정, 예상 철거비, 가격 변동 그래프, 관심자산 저장(구글 로그인)과 예상 가격 변동 알림,
-관심자산에 등록한 집의 동네 공인중개사무소 연결(국토부 부동산중개업 정보)을 제공하고,
+중개사 방식 집값·땅값 추정, 예상 철거비, 가격 변동 그래프, 내 자산 저장(구글 로그인)과 예상 가격 변동 알림,
+내 자산에 등록한 집의 동네 공인중개사무소 연결(국토부 부동산중개업 정보)을 제공하고,
 빈집 철거 지원은 국가 빈집 누리집 **빈집애**(www.binzibe.kr)로 연결합니다(지원사업 자체 수집은 하지 않음).
 
 > 추천은 입력한 조건에서의 비교 결과입니다. 실제 판매가격·거래 성사·최소 손실·지원금 수령을 보장하지 않습니다.
@@ -22,6 +46,7 @@ backend/   FastAPI · SQLite
     auth.py     회원·세션  google_oauth.py 구글 로그인   analyses.py 분석·접근 권한·관심자산
     main.py     API 라우트                   migrations/ DB 스키마(SQL)
   tests/      pytest
+android/   안드로이드 앱(TWA, 웹사이트를 앱 창으로 엶)
 frontend/  Next.js(React) — 화면만. /api/* 는 백엔드로 전달
 dev.sh     백엔드+화면 함께 실행
 ```

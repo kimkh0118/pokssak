@@ -15,5 +15,5 @@ export function proxy(req: NextRequest) {
 
 // 화면 주소만 검사(API·중계·정적 파일·아이콘·서비스워커·매니페스트는 제외)
 export const config = {
-  matcher: ["/((?!api/|relay/|_next/|icons/|sw\\.js|manifest\\.webmanifest|icon\\.svg|favicon\\.ico|robots\\.txt|sitemap\\.xml).*)"],
+  matcher: ["/((?!api/|relay/|_next/|icons/|apple-touch-icon|\\.well-known/|sw\\.js|manifest\\.webmanifest|icon\\.svg|favicon\\.ico|robots\\.txt|sitemap\\.xml).*)"],
 };

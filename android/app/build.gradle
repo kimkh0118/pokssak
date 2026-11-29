@@ -1,0 +1,24 @@
+plugins { id "com.android.application" }
+// 서명 정보는 저장소 밖 파일에서 읽는다(POKSSAK_SIGNING = properties 파일 경로)
+def signing = new Properties()
+def signingPath = System.getenv("POKSSAK_SIGNING")
+if (signingPath) new File(signingPath).withInputStream { signing.load(it) }
+android {
+    namespace "app.pokssak.twa"
+    compileSdkVersion "android-36.1"
+    buildToolsVersion "36.1.0"
+    defaultConfig {
+        applicationId "app.pokssak.twa"
+        minSdk 24
+        targetSdk 36
+        versionCode 1
+        versionName "1.0.0"
+    }
+    signingConfigs { release { if (signingPath) {
+        storeFile new File(signing.storeFile); storePassword signing.storePassword
+        keyAlias signing.keyAlias; keyPassword signing.keyPassword
+    } } }
+    buildTypes { release { if (signingPath) signingConfig signingConfigs.release } }
+    lint { checkReleaseBuilds false }
+}
+dependencies { implementation "com.google.androidbrowserhelper:androidbrowserhelper:2.5.0" }

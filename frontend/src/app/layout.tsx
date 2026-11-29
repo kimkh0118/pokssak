@@ -22,7 +22,7 @@ export const metadata: Metadata = {
   },
   formatDetection: { telephone: false },
   appleWebApp: { capable: true, title: SITE.name, statusBarStyle: "default" },
-  icons: { icon: [{ url: "/icons/icon-192.png", sizes: "192x192" }], apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }] },
+  icons: { icon: [{ url: "/icons/icon-192-v2.png", sizes: "192x192" }], apple: [{ url: "/icons/apple-touch-icon-v2.png", sizes: "180x180" }] },
 };
 
 export const viewport: Viewport = { themeColor: "#ffffff", width: "device-width", initialScale: 1, viewportFit: "cover" };

@@ -87,3 +87,27 @@ def test_탈퇴하면_기록이_모두_지워지고_다시_막힘():
             for t, col in (("users", "id"), ("user_consents", "user_id"), ("sessions", "user_id")):
                 assert db.execute(f"SELECT COUNT(*) FROM {t} WHERE {col} = ?", (uid,)).fetchone()[0] == 0
         assert c.get("/api/assets").status_code == 401
+
+
+def test_비회원_1번_회원_하루_10번(monkeypatch):
+    from datetime import datetime, timedelta
+    from app import clock
+    from app.settings import settings
+    from .test_flow import ANSWERS
+    monkeypatch.setattr(settings, "require_member", True)
+    with TestClient(app) as c:
+        a = next(x for x in c.get("/api/address", params={"mode": "sample", "q": "예시"}).json()["data"] if x["id"] == "sample-vacant")
+        look = lambda: c.post("/api/lookup", json={"mode": "sample", "address": a})
+        lk = look().json()
+        body = {"lookupId": lk["id"], "answers": ANSWERS}
+        new = lambda: c.post("/api/analyses", json=body)
+        first = new().json()["id"]
+        r = new()
+        assert r.status_code == 401 and r.json()["code"] == "guest_limit" and look().status_code == 401
+        assert c.get(f"/api/analyses/{first}").status_code == 200  # 본 결과는 다시 열 수 있음
+        member(c)
+        c.post("/api/consents", json=ALL)
+        assert [new().status_code for _ in range(10)] == [200] * 10
+        assert new().status_code == 429 and look().json()["code"] == "daily_limit"
+        clock.set_now(clock.now() + timedelta(days=1))
+        assert new().status_code == 200

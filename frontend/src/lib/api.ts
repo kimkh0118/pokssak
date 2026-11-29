@@ -122,6 +122,9 @@ export async function api<T>(path: string, init?: { method?: string; body?: unkn
     // 비회원이 내 자산 저장·문의 등을 누르면 로그인 화면으로(로그인 뒤 지금 화면으로 돌아옴)
     window.location.href = `/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`;
   }
+  if (body?.code === "guest_limit" && typeof window !== "undefined") {
+    window.location.assign(`/login?error=guest_limit&next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
+  }
   if (typeof body?.error === "string") throw new Error(body.error);
   return body as T;
 }

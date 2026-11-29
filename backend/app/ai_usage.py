@@ -54,6 +54,17 @@ def take(name: str, limit: int) -> bool:
         return True
 
 
+def used(name: str, day: str) -> int:
+    with dbm.connect() as c:
+        return _count(c, day, name)
+
+
+def add(name: str, day: str) -> None:
+    with _lock, dbm.connect() as c:
+        c.execute("INSERT INTO ai_usage (day, name, count) VALUES (?, ?, 1) "
+                  "ON CONFLICT(day, name) DO UPDATE SET count = count + 1", (day, name))
+
+
 def can_gemini() -> bool:
     global _recent
     now = time.monotonic()

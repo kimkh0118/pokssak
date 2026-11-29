@@ -47,7 +47,7 @@ export default async function Home() {
             </li>
           ))}
         </ul>
-        <p className="mt-3 px-1 text-[12px] leading-relaxed text-subtle">부산 단독·다가구주택 기준이에요. 결과는 공개 자료로 계산한 예상값이라 실제 거래가·견적과 다를 수 있어요.</p>
+        <p className="mt-3 px-1 text-[12px] leading-relaxed text-subtle">로그인 없이 1번 무료, 로그인하면 하루 10번까지 볼 수 있어요. 부산 단독·다가구주택 기준이에요. 결과는 공개 자료로 계산한 예상값이라 실제 거래가·견적과 다를 수 있어요.</p>
       </section>
     </div>
   );

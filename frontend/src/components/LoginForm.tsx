@@ -6,6 +6,7 @@ import { Notice } from "./ui";
 import { LogoMark } from "./Logo";
 
 const ERRORS: Record<string, string> = {
+  guest_limit: "무료 1번을 다 썼어요. 로그인하면 하루 10번까지 볼 수 있어요.",
   google_not_configured: "구글 로그인이 아직 설정되지 않았어요(서버의 GOOGLE_CLIENT_ID·GOOGLE_CLIENT_SECRET 필요).",
   google_cancelled: "구글 로그인을 취소했어요.",
   google_failed: "구글 로그인 확인에 실패했어요. 다시 시도해 주세요.",

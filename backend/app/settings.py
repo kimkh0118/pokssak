@@ -60,10 +60,13 @@ class Settings:
     anthropic_api_key: str | None = _env("ANTHROPIC_API_KEY")
     llm_model: str = _env("LLM_MODEL") or "claude-haiku-5-5"
     # 집 설명 채점: 제미나이 무료 한도를 다 쓰면 하이쿠(유료, 회원만). 하루 최대 횟수로 요금을 막는다
+    # 새 결과 보기: 비회원은 통틀어 1번, 회원은 하루(한국 시간) 10번
+    guest_results: int = int(_env("GUEST_RESULTS") or "1")
+    member_daily_results: int = int(_env("MEMBER_DAILY_RESULTS") or "10")
     claude_model: str = _env("CLAUDE_MODEL") or "claude-haiku-5-5"
     claude_daily_limit: int = int(_env("CLAUDE_DAILY_LIMIT") or "100")
-    ai_member_daily: int = int(_env("AI_MEMBER_DAILY") or "5")
-    ai_guest_daily: int = int(_env("AI_GUEST_DAILY") or "2")
+    ai_member_daily: int = int(_env("AI_MEMBER_DAILY") or "10")
+    ai_guest_daily: int = int(_env("AI_GUEST_DAILY") or "1")
     # 결과 설명문까지 유료 AI로 쓰기(기본 끔: 결과를 열 때마다 요금이 나갈 수 있음)
     ai_explain_enabled: bool = (_env("AI_EXPLAIN_ENABLED") or "0") == "1"
     # 로그인 + 필수 동의를 마친 회원만 자료 조회·분석 가능(테스트에서만 끔)

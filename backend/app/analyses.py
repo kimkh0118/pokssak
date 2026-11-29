@@ -6,10 +6,11 @@ from __future__ import annotations
 
 import uuid
 
-from . import condition, demolition, trend, valuation, comps, db as dbm, eligibility, engine, explain, plan
+from . import ai_usage, condition, demolition, trend, valuation, comps, db as dbm, eligibility, engine, explain, plan
 from .auth import token_hash
 from .clock import now_iso, today_kst
 from .property import get_lookup, is_main
+from .settings import settings
 
 
 class AccessError(Exception):
@@ -41,6 +42,22 @@ def _scope_key(pnu: str, building_key: str | None) -> str:
 def _person(user: dict | None, guest: str | None) -> tuple[str | None, bool]:
     """AI 하루 제한을 세는 사람과 회원 여부"""
     return (f"user:{user['id']}", True) if user else (f"guest:{guest}" if guest else None, False)
+
+
+def limit_reached(user: dict | None, guest: str | None) -> str | None:
+    """새 결과를 더 볼 수 없으면 이유('guest'·'member'). 이미 본 결과를 다시 여는 것은 세지 않는다."""
+    if user:
+        return "member" if ai_usage.used("result:" + ai_usage.digest(user["id"]), today_kst().isoformat()) >= settings.member_daily_results else None
+    if not guest:
+        return None
+    with dbm.connect() as c:
+        n = c.execute("SELECT COUNT(*) AS n FROM analyses WHERE guest_token_hash = ?", (token_hash(guest),)).fetchone()["n"]
+    return "guest" if n >= settings.guest_results else None
+
+
+def count_result(user: dict | None) -> None:
+    if user:
+        ai_usage.add("result:" + ai_usage.digest(user["id"]), today_kst().isoformat())
 
 
 def create(lookup_id: str, answers: dict, scope: dict, user: dict | None, guest_token: str | None) -> dict:

@@ -206,8 +206,22 @@ async def address(mode: str = Query(pattern="^(live|sample)$"), q: str = Query(m
     return JSONResponse(r, status_code=200 if r["ok"] else 502)
 
 
+def _limit_response(request: Request) -> JSONResponse | None:
+    """무료 횟수를 다 썼으면 안내(비회원 1번 → 로그인, 회원 하루 10번 → 내일)"""
+    if not settings.require_member:
+        return None
+    why = analyses.limit_reached(user_of(request), guest_of(request))
+    if why == "guest":
+        return JSONResponse({"error": "무료 1번을 다 썼어요. 로그인하면 하루 10번까지 볼 수 있어요.", "code": "guest_limit"}, 401)
+    if why == "member":
+        return JSONResponse({"error": "오늘 볼 수 있는 10번을 다 썼어요. 내일 다시 이용해 주세요.", "code": "daily_limit"}, 429)
+    return None
+
+
 @app.post("/api/lookup")
-async def lookup(body: LookupRequest):
+async def lookup(body: LookupRequest, request: Request):
+    if (limited := _limit_response(request)) is not None:
+        return limited
     if body.mode == "sample" and not settings.sample_mode:
         raise HTTPException(404, "예시 모드는 제공하지 않아요.")
     try:
@@ -230,11 +244,14 @@ def _wrap(fn):
 
 @app.post("/api/analyses")
 def create_analysis(body: CreateAnalysis, request: Request, response: Response):
+    if (limited := _limit_response(request)) is not None:
+        return limited
     user, guest = user_of(request), guest_of(request)
     if not user and not guest:
         guest = secrets.token_urlsafe(24)
-        _cookie(response, auth.GUEST_COOKIE, guest, 7)
+        _cookie(response, auth.GUEST_COOKIE, guest, 365)
     out = _wrap(lambda: analyses.create(body.lookupId, body.answers.model_dump(), body.scope.model_dump(), user, guest))
+    analyses.count_result(user)
     return {**out, "loggedIn": bool(user)}
 
 

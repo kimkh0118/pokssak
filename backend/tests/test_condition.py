@@ -136,8 +136,10 @@ def test_같은_글은_다시_부르지_않고_사람별_제한이_있다(monkey
     for _ in range(3):
         condition.assess(BASE, TEXT, "guest", False)
     assert calls["gemini"] == 1
-    condition.assess(BASE, TEXT + "a", "guest", False)
-    assert condition.assess(BASE, TEXT + "b", "guest", False)["source"] == "rules" and calls["gemini"] == 2
+    assert condition.assess(BASE, TEXT + "a", "guest", False)["source"] == "rules" and calls["gemini"] == 1
+    for i in range(4):
+        condition.assess(BASE, TEXT + f"m{i}", "user", True)
+    assert calls["gemini"] == 5
 
 
 def test_하이쿠_하루_최대와_예시문장은_AI_없이(monkeypatch):

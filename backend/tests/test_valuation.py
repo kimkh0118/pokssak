@@ -94,3 +94,15 @@ def test_kakao_local_distance():
     from app.adapters import kakao_local as kl
     d = kl.distance_m((129.0403, 35.1150), (129.0403, 35.1240))  # 위도 0.009도 ≈ 1km
     assert 990 < d < 1010
+
+
+def test_land_value_capped_by_house_trades_when_few_land_trades():
+    ref = {"decisions": [{"included": True, "unitPrice": u, "trade": {}} for u in (900_000, 1_000_000, 1_100_000)]}
+    b = {"totArea": 60, "strctCdNm": "벽돌구조"}
+    few = valuation.estimate(SUBJECT, LAND, b, ref, {"ok": True, "data": []}, None, MONTHS, date(2026, 10, 26))
+    many = {"ok": True, "data": [land_trade(2_000_000)] * 3}
+    factor = valuation.land_factor(LAND)[0]
+    assert 100_000_000 * factor < few["land"]["value"] < 180_000_000
+    assert few["land"]["methods"][-1]["key"] == "house_cap"
+    enough = valuation.estimate(SUBJECT, LAND, b, ref, many, None, MONTHS, date(2026, 10, 26))
+    assert all(m["key"] != "house_cap" for m in enough["land"]["methods"])

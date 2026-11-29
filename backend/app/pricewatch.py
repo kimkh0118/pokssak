@@ -20,7 +20,7 @@ import time
 import uuid
 from datetime import timedelta
 
-from . import analyses, db as dbm, property as prop, push
+from . import analyses, db as dbm, property as prop, push, valuation
 from .clock import KST, now, now_iso
 from .settings import settings
 
@@ -36,15 +36,18 @@ def _values(analysis_id: str) -> dict | None:
     ref = a["reference"]
     lk = prop.get_lookup(row["lookup_id"]) or {}
     hp = (lk.get("housePrice") or {}).get("data") if (lk.get("housePrice") or {}).get("ok") else None
+    # 거래가 적은 동네는 값이 흔들리므로 집값 변동 알림을 보내지 않게 표본을 낮춰 적는다
+    thin = any(i["key"] == "demand" for i in (ref["house"].get("condition") or {}).get("items", []))
+    samples = min(ref["house"].get("sampleSize") or 0, 2) if thin else ref["house"].get("sampleSize")
     return {"house": ref["house"].get("value"), "land": ref["land"].get("value"),
-            "houseSamples": ref["house"].get("sampleSize"), "address": a["address"],
+            "houseSamples": samples, "address": a["address"],
             "officialYear": int(hp["stdrYear"]) if hp and hp.get("stdrYear") else None, "officialValue": (hp or {}).get("housePc")}
 
 
 def _snapshot(c, watch_id: str, analysis_id: str, v: dict, base: bool = False):
     c.execute("INSERT INTO price_snapshots (watch_id, analysis_id, house_value, land_value, house_samples, official_year, official_value, "
-              "checked_at, is_base) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", (watch_id, analysis_id, v["house"], v["land"], v["houseSamples"],
-                                                                         v.get("officialYear"), v.get("officialValue"), now_iso(), int(base)))
+              "checked_at, is_base, rule) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", (watch_id, analysis_id, v["house"], v["land"], v["houseSamples"],
+                                                                         v.get("officialYear"), v.get("officialValue"), now_iso(), int(base), valuation.RULE))
 
 
 def baseline(watch_id: str, analysis_id: str) -> None:
@@ -109,8 +112,9 @@ def _check_all(refresh: bool) -> dict:
                 # 비교 기준: 마지막으로 알린 때(또는 처음 저장한 때)의 기록 — 매일 조금씩 바뀌어도 누적 변동을 잡는다
                 last = c.execute("SELECT * FROM price_snapshots WHERE watch_id = ? AND is_base = 1 ORDER BY id DESC LIMIT 1",
                                  (w["id"],)).fetchone()
-                alerts = _alerts(last, v) if last else []
-                _snapshot(c, w["id"], w["analysis_id"], v, base=not last or bool(alerts))
+                changed = bool(last) and last["rule"] != valuation.RULE  # 계산 기준이 바뀌면 값 변동은 알리지 않고 기준값만 새로 잡는다
+                alerts = _alerts(last, v | {"houseSamples": 0} if changed else v) if last else []
+                _snapshot(c, w["id"], w["analysis_id"], v, base=not last or changed or bool(alerts))
                 out["checked"] += 1
                 if not last:
                     continue

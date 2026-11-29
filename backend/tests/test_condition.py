@@ -2,7 +2,7 @@
 
 from fastapi.testclient import TestClient
 
-from app import condition
+from app import comps, condition
 from app.main import app
 
 BASE = {"ownership": "single", "usage": "vacant", "direction": "recovery", "condition": "old", "access": "narrow"}
@@ -170,3 +170,13 @@ def test_모든_사실은_항목_범위_안():
     for c, (factor, score, *_x) in condition.FINDINGS.items():
         assert condition._clamp(factor, score) == score and score != 0, c
     assert {c for c, _p in condition.RULES} == set(condition.FINDINGS)
+
+
+def test_few_nearby_trades_lower_house_score():
+    house = {"value": 100_000_000}
+    score = lambda n: condition.apply(house, {"pct": 0.0, "items": []}, n)["condition"]["score"]  # noqa: E731
+    assert [score(n) for n in (None, 6, 5, 3, 2, 0)] == [50, 50, 46, 46, 42, 36]
+    assert condition.demand_item(0, 0)["pct"] == -3.5 and condition.demand_item(2, 10)["pct"] == -4.0
+    ok = {"ok": True, "data": [{"dealDate": "2026-10-01", "umdNm": "우동", "amountWon": 1, "landArea": 90}]}
+    assert comps.market_count(ok, {"umdNm": "우동"}, ["202610"]) == 1
+    assert comps.market_count(ok | {"failedMonths": ["202609"]}, {"umdNm": "우동"}, ["202610"]) is None

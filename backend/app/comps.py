@@ -29,6 +29,15 @@ def dong_group(name: str | None) -> str:
     return re.sub(r"\d+가$", "", name or "")
 
 
+def market_count(trades: dict, subject: dict, months: list[str]) -> int | None:
+    """동네(같은 이름의 N가 묶음)에서 최근 팔린 집 수(면적·연식 무관). 자료가 빠졌으면 None(0건으로 보지 않음)."""
+    if not trades.get("ok") or trades.get("failedMonths") or not subject.get("umdNm"):
+        return None
+    allowed, g = set(months), dong_group(subject["umdNm"])
+    return len({_dup_key(t) for t in trades["data"] if t["dealDate"][:7].replace("-", "") in allowed
+                and dong_group(t.get("umdNm")) == g and not t.get("cancelled") and not t.get("shareDeal") and t.get("amountWon")})
+
+
 def _dup_key(t: dict):
     return (t["dealDate"], t.get("amountWon"), t.get("landArea"), t.get("jibunMasked"), t.get("floorArea"))
 

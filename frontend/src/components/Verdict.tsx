@@ -11,6 +11,20 @@ import { OPTION_LABEL, STATUS_LABEL } from "@/lib/labels";
 // 금액을 낼 수 없는 경우: 권리(공동·법인·소유자 불일치), 점유자 거주, 대상 아님(부산 외·공동주택·용도), 건물·필지 범위 불명확
 export const LEGAL_KEYS = ["소유 형태", "법인", "소유자가 다름", "임차인", "공동주택", "집합", "부산광역시", "주용도", "범위와 비용을 구분"];
 
+/** 추천 이유 한 줄: 실제 계산에 쓰인 값과 점수 항목에서만 고른다 */
+function reasonOf(data: Analysis, close: boolean): string {
+  const c = data.result.calc!, b = c.withoutSupport.base;
+  if (!c.demolitionKnown) return "철거비를 아직 몰라서 철거비가 얼마인지에 따라 달라져요.";
+  if (close) return "차이가 작아서 철거비나 판매가가 조금만 달라져도 바뀔 수 있어요.";
+  const items = data.reference.house.condition?.items ?? [];
+  if (b.delta > 0) {
+    const worst = items.find((i) => i.key === "demand") ?? items.filter((i) => i.pct < 0).sort((x, y) => x.pct - y.pct)[0];
+    const why = worst?.key === "demand" ? `주변 집 거래가 ${worst.score === -3 ? "없고" : "적고"}(${worst.evidence}), ` : worst ? `${worst.label} 때문에 집값이 낮아졌고, ` : "";
+    return `${why}철거비 ${formatWon(b.D)}을 빼도 땅으로 팔 때 더 남아요.`;
+  }
+  return b.L <= b.H ? "땅값이 집값보다 높지 않은데 철거비까지 들어요." : `땅값이 ${formatWon(b.L - b.H)} 더 높지만 철거비가 ${formatWon(b.D)} 들어요.`;
+}
+
 export function Verdict({ data }: { data: Analysis }) {
   const r = data.result;
   const elig = data.eligibility;
@@ -24,6 +38,7 @@ export function Verdict({ data }: { data: Analysis }) {
         <h2 id="status" className="mt-3 text-[24px] font-extrabold leading-snug">
           {r.status === "conditional" ? `${OPTION_LABEL[r.executionRecommendation!]}이 더 남아요` : "두 방법의 차이가 작아서 아직 한쪽을 고르기 어려워요"}
         </h2>
+        {b && <p className="mt-2 text-[15px] leading-snug text-muted"><b className="text-ink">이유</b> {reasonOf(data, r.status !== "conditional")}</p>}
         {b && <Numbers b={b} demolitionKnown={!!r.calc?.demolitionKnown} />}
         <p className="mt-3 text-[15px] text-muted">{data.explanation.summary}</p>
         <p className="mt-4 text-[13px] text-subtle">예상값이에요. 실제 금액과 다를 수 있어요.</p>
@@ -63,6 +78,7 @@ export function Verdict({ data }: { data: Analysis }) {
               : close ? <>두 방법이 비슷해요<span className="mt-1 block text-[15px] font-medium text-muted">차이 약 <span className="whitespace-nowrap">{formatWon(Math.abs(b.delta))}</span></span></>
               : <>{better === "demolish" ? "철거 후 판매" : "그대로 판매"}가 <span className="whitespace-nowrap">약 {formatWon(Math.abs(b.delta))}</span> 더 남아요</>}
           </h2>
+          <p className="mt-2 text-[15px] leading-snug text-muted"><b className="text-ink">이유</b> {reasonOf(data, close)}</p>
           <Numbers b={b} demolitionKnown={!!r.calc?.demolitionKnown} />
           {r.calc?.demolitionKnown && <Gauge label="수익" left="그대로" right="철거" pos={50 + 50 * Math.max(-1, Math.min(1, b.delta / Math.max(Math.abs(b.N_H), Math.abs(b.N_L), 1)))} />}
 

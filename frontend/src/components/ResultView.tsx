@@ -315,7 +315,7 @@ function ConditionBreakdown({ base, final, c, range }: { base: number; final: nu
   const pts = (i: ConditionAssessment["items"][number]) => i.points ?? i.score;
   return (
     <div className="mt-3 rounded-xl bg-fill p-3.5">
-      <p className="whitespace-nowrap text-[14px] font-extrabold">집 상태 점수 {c.score != null && <span className="tabular text-[18px] text-brand-strong">{c.score}점</span>}<span className="text-[13px] font-bold text-subtle"> / 100</span><Tip title="집 상태 점수"><p>모든 집은 50점에서 시작해요. 50점은 공공자료로 계산한 값 그대로예요.</p><p>1점 내려갈 때마다 0.5% 낮아지고, 1점 올라갈 때마다 0.24% 높아져요. 가장 낮으면 −25%, 가장 높으면 +12%예요.</p><p>‘질문 답 바꾸기’에서 집 상태를 더 알려 주면 정확해져요.</p></Tip></p>
+      <p className="whitespace-nowrap text-[14px] font-extrabold">집 상태 점수 {c.score != null && <span className="tabular text-[18px] text-brand-strong">{c.score}점</span>}<span className="text-[13px] font-bold text-subtle"> / 100</span><Tip title="집 상태 점수"><p>모든 집은 50점에서 시작해요. 50점은 공공자료로 계산한 값 그대로예요.</p><p>1점 내려갈 때마다 0.5% 낮아지고, 1점 올라갈 때마다 0.24% 높아져요. 가장 낮으면 −25%, 가장 높으면 +12%예요.</p><p>주변 집 거래가 최근 2년에 5건 이하면 살 사람이 적다고 보고 점수를 낮춰요(3~5건 −4점, 1~2건 −8점, 없음 −14점). 땅도 잘 안 팔리면 절반만 낮춰요. 그만큼 철거 후 땅으로 파는 쪽이 유리해져요.</p><p>‘질문 답 바꾸기’에서 집 상태를 더 알려 주면 정확해져요.</p></Tip></p>
       <p className="text-[12px] font-bold text-subtle">{SOURCE[c.source]}</p>
       {range && c.score != null && <ScoreBar lo={range.min} hi={range.max} base={base} score={c.score} />}
       <ul className="mt-3 space-y-1.5 border-t border-line pt-2.5 text-[14px]">
@@ -336,6 +336,35 @@ function ConditionBreakdown({ base, final, c, range }: { base: number; final: nu
           <span className="tabular">{formatWon(final)}</span>
         </p>
       </div>
+    </div>
+  );
+}
+
+function Trades({ decisions }: { decisions: Reference["decisions"] }) {
+  const used = decisions.filter((d) => d.included), out = decisions.filter((d) => !d.included);
+  const row = (d: Reference["decisions"][number], i: number) => (
+    <li key={i} className="py-3">
+      <p className="flex items-baseline justify-between gap-3 text-ink">
+        <b className="tabular text-[17px]">{formatWon(d.trade.amountWon)}</b>
+        <span className="tabular shrink-0 text-[14px] text-muted">{d.trade.dealDate.replaceAll("-", ".")}</span>
+      </p>
+      <p className="text-[14px]">{d.trade.umdNm} {d.trade.jibunMasked}</p>
+      <p className="tabular text-[14px]">땅 {d.trade.landArea}㎡{d.trade.buildYear ? ` / ${d.trade.buildYear}년 지음` : ""}</p>
+      {!d.included && <p className="text-[13px] text-warn">{d.reason}</p>}
+    </li>
+  );
+  return (
+    <div className="mt-3">
+      <Tip title={`참고한 거래 ${used.length}건`} label={`참고한 주변 거래 ${used.length}건`} row>
+        <ul className="divide-y divide-line">{used.map(row)}</ul>
+        {out.length > 0 && (
+          <details className="rounded-[9px] bg-fill px-4">
+            <summary className="flex min-h-12 cursor-pointer items-center text-[15px] font-bold">계산에서 뺀 거래 {out.length}건</summary>
+            <ul className="divide-y divide-line">{out.map(row)}</ul>
+          </details>
+        )}
+        <p className="text-[13px] text-subtle">번지 일부는 공공자료에서 가려져 있어요.</p>
+      </Tip>
     </div>
   );
 }
@@ -382,12 +411,7 @@ function RefCard({ r, title }: { r: Reference; title: string }) {
       )}
       {!est && r.notes.map((n) => <p key={n} className="mt-1 text-[13px] text-warn">{n}</p>)}
       {r.decisions.some((d) => d.included) && (
-        <Explain title={`참고한 주변 거래 ${r.decisions.filter((d) => d.included).length}건 보기`}>
-          <ul className="space-y-1">{r.decisions.map((d, i) => (
-            <li key={i} className={d.included ? "text-ink" : ""}>{d.trade.dealDate} {d.trade.umdNm} {d.trade.jibunMasked} · {d.trade.landArea}㎡ · {formatWon(d.trade.amountWon)} — {d.included ? "사용" : `제외: ${d.reason}`}</li>
-          ))}</ul>
-          <p>공개 지번이 일부 가려져 있어 대상 필지와 연결하지 않아요.</p>
-        </Explain>
+<Trades decisions={r.decisions} />
       )}
     </Card>
   );

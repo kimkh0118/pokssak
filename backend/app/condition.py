@@ -289,13 +289,27 @@ def score_of(pct: float) -> int:
     return max(0, min(100, 50 + points_of(pct)))
 
 
-def apply(house: dict, assessment: dict | None) -> dict:
+def demand_item(count: int | None, land_count: int | None = None) -> dict | None:
+    """주변 집 거래가 적으면 집을 사려는 사람이 적다고 보고 집값 점수를 낮춘다(철거 후 땅 쪽이 유리해짐).
+    할인 폭은 거래가 뜸한 시장의 연구값(약 1~7%) 안에서 정했다: 3~5건 2%, 1~2건 4%, 0건 7%.
+    땅 거래도 집 거래보다 많지 않으면(땅도 안 팔리면) 절반만 반영한다. 건수 기준은 개발 설정값."""
+    if count is None or count > 5:
+        return None
+    level = -3 if count == 0 else -2 if count <= 2 else -1
+    pct = {-1: -2.0, -2: -4.0, -3: -7.0}[level]
+    half = land_count is not None and land_count <= count
+    return {"key": "demand", "label": "주변 거래 없음" if count == 0 else "주변 거래 적음", "score": level, "pct": pct / 2 if half else pct,
+            "evidence": f"최근 2년 집 거래 {count}건" + (f", 땅 거래 {land_count}건" if half else "")}
+
+
+def apply(house: dict, assessment: dict | None, market: int | None = None, land_market: int | None = None) -> dict:
     """50점에서 시작해 항목 점수를 더한 총점(0~100)으로 최종 예상가를 확정한다.
     최종가 = 기본 예상가 × (1 + 총점의 보정률). 범위는 0점(−25%)~100점(+12%)일 때의 값."""
     if not assessment or not house.get("value"):
         return house
     v = house["value"]
-    items = [i | {"points": points_of(i["pct"])} for i in assessment.get("items", [])]
+    demand = demand_item(market, land_market)
+    items = [i | {"points": points_of(i["pct"])} for i in assessment.get("items", []) + ([demand] if demand else [])]
     score = max(0, min(100, 50 + sum(i["points"] for i in items)))
     pct = round(pct_of_score(score), 1)
     out = dict(house)

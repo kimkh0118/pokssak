@@ -21,7 +21,7 @@ export function CheckList({ value, onChange }: { value?: Checks | null; onChange
               const on = value?.[it.key] === v;
               return (
                 <button key={v} type="button" aria-pressed={on} onClick={() => onChange({ ...value, [it.key]: on ? null : v })}
-                  className={`press h-11 rounded-[9px] text-[14px] font-semibold ${on ? "bg-white text-brand-strong ring-2 ring-brand shadow-[2px_2px_8px_rgba(0,0,0,.18)]" : "bg-white text-black shadow-[2px_2px_8px_rgba(0,0,0,.18)]"}`}>{t}</button>
+                  className={`press h-11 rounded-[9px] text-[14px] font-semibold ${on ? "bg-brand-soft text-brand-strong ring-2 ring-brand" : "bg-white text-black ring-1 ring-line"}`}>{t}</button>
               );
             })}
           </div>

@@ -206,7 +206,9 @@ def compute(row) -> dict:
         if est["value"]:
             reference[k].update(value=est["value"], range=est["range"], estimated=True)
     # 집 상태 보정: 그대로 팔 때(집값)에만. 땅값은 건물 상태와 무관
-    reference["house"] = condition.apply(reference["house"], answers.get("assessment") or condition.assess(answers, None))
+    reference["house"] = condition.apply(reference["house"], answers.get("assessment") or condition.assess(answers, None),
+                                          comps.market_count(lk["houseTrades"], subject, lk["months"]["extended"]),
+                                          comps.market_count(lk["landTrades"], subject, lk["months"]["extended"]))
     elig = eligibility.evaluate(answers, lk["checks"], scope)
     # 철거비를 따로 입력하지 않았으면 예상 철거비(개략 범위)로 비교한다(가정값 — 확정 추천 근거는 아님)
     demo = demolition.estimate(building, answers, today_kst().year)

@@ -25,7 +25,9 @@ STRUCTURE = (("철근콘크리트", 1_900_000, 50), ("철골철근", 1_900_000, 
 DEFAULT_STRUCTURE = ("기타·미상", 1_500_000, 40)
 # 낡은 집 매수자가 깎는 철거 부담: 예상 철거비(demolition.py)와 같은 구조별 단가의 가운데 값을 쓴다
 BUYER_SHARE = 0.5                # 낡은 집 매수자는 철거 부담의 절반 정도를 가격에서 뺀다고 가정
-NATIONAL_RATIO = 1.8             # 동네 토지 거래가 없을 때 쓰는 시세/공시 비율 가정(단독주택 공시가 현실화율 약 55%)
+# 동네 토지 거래가 없을 때 쓰는 시세/공시 비율 = 1 ÷ 국토부 2026년 시세반영률(표준지 65.5%, 표준주택 53.6%)
+LAND_RATIO, HOUSE_RATIO = round(1 / 0.655, 2), round(1 / 0.536, 2)
+RULE = "2026-11-30"  # 가격 계산 기준을 바꾸면 올린다(기준 변경을 시세 변동으로 알리지 않게)
 WEIGHTS = {"comparable": 0.45, "cost": 0.35, "official": 0.20}
 
 
@@ -119,16 +121,33 @@ def estimate(subject: dict, land: dict, building: dict | None, house_ref: dict, 
         land_methods.append({"key": "comparable", "name": "토지 거래 비교", "value": lu["unit"] * area * factor, "weight": {1: 0.08, 2: 0.25}.get(lu["n"], 0.75),
                              "detail": f"{lu['note']} {lu['n']}건 ㎡당 중앙값 {lu['unit']:,.0f}원 × {area}㎡ × 개별요인 {factor:.2f}"})
     if official_land and area:
-        r = ratio or NATIONAL_RATIO
+        r = ratio or LAND_RATIO
         land_methods.append({"key": "official", "name": "공시지가 비율", "value": official_land * area * r, "weight": 0.25,
                              "detail": f"공시지가 ㎡당 {official_land:,.0f}원 × {area}㎡ × 시세/공시 {r:.2f}"
                                        + ("" if ratio else "(동네 거래가 적어 전국 가정값)")})
     land_est = _combine(land_methods)
     land_est["factors"] = factor_items
 
+    # 땅 거래가 3건 미만이면 '주변 집(집+땅) 거래 + 철거 부담'을 땅값의 상한으로 쓴다.
+    # 집을 사서 허물면 얻는 땅이 그보다 비쌀 수는 없기 때문(전국 가정 비율이 동네 시세보다 높게 나오는 것을 막음)
+    used = [d for d in (house_ref.get("decisions") or []) if d.get("included") and d.get("unitPrice")]
+    house_ratio = ratio or HOUSE_RATIO
+    if land_est["value"] and area and lu["n"] < 3 and len(used) >= 3:
+        from .demolition import _unit
+        lo, hi = _unit((building or {}).get("strctCdNm"))[1]
+        demo = (lo + hi) / 2 * ((building or {}).get("totArea") or 0)
+        cap = median(d["unitPrice"] for d in used) * area * factor + demo
+        if cap < land_est["value"]:
+            land_est.update(value=cap, range={"min": cap * 0.9, "max": cap * 1.1}, agreement="single")
+            for m in land_methods:
+                m["share"] = 0.0
+            land_methods.append({"key": "house_cap", "name": "주변 집 거래에 맞춤", "value": cap, "weight": 1.0, "share": 1.0,
+                                 "detail": f"땅 거래가 {lu['n']}건뿐이라 주변 집(집+땅) 거래 {len(used)}건에 철거 부담 {demo:,.0f}원을 더한 값을 넘지 않게 했어요"})
+            if official_land:
+                house_ratio = min(house_ratio, max(1.0, cap / (official_land * area)))
+
     # ---- 집값(현 상태, 토지+건물)
     methods = []
-    used = [d for d in (house_ref.get("decisions") or []) if d.get("included") and d.get("unitPrice")]
     if used and area:
         unit = median(d["unitPrice"] for d in used)
         years = [d["trade"].get("buildYear") for d in used if d["trade"].get("buildYear")]
@@ -159,10 +178,10 @@ def estimate(subject: dict, land: dict, building: dict | None, house_ref: dict, 
                                   + (f" − 철거 부담 {burden:,.0f}원(매수자 몫)" if burden else "")})
     hp = (house_price or {}).get("data") if (house_price or {}).get("ok") else None
     if hp and hp.get("housePc"):
-        r = ratio or NATIONAL_RATIO
+        r = house_ratio
         methods.append({"key": "official", "name": "공시가격 비율", "value": hp["housePc"] * r, "weight": WEIGHTS["official"],
                         "detail": f"{hp['stdrYear']}년 개별주택가격 {hp['housePc']:,.0f}원 × 시세/공시 {r:.2f}"
-                                  + ("" if ratio else "(동네 거래가 적어 전국 가정값)")})
+                                  + ("" if ratio else "(주변 집 거래에 맞춘 비율)" if house_ratio != HOUSE_RATIO else "(동네 거래가 적어 전국 가정값)")})
     house_est = _combine(methods)
     house_est["factors"] = factor_items
     house_est["officialPrice"] = hp

@@ -38,7 +38,7 @@ export function AnswersEditor({ data, onSaved }: { data: Analysis; onSaved: (a: 
 
   return (
     <div id="answers" className="space-y-4">
-      <p className="text-[13px] text-subtle">바꾸면 결과를 다시 계산해요. 응답은 공적 인증이 아니에요.</p>
+      <p className="text-[14px] text-subtle">바꾸면 결과를 다시 계산해요. 응답은 공적 인증이 아니에요.</p>
       <div className="grid gap-3">
         {select("ownership", "1. 소유 형태(건물·매각 토지 모두)")}
         {select("usage", "2. 사용 상태")}
@@ -54,7 +54,7 @@ export function AnswersEditor({ data, onSaved }: { data: Analysis; onSaved: (a: 
           <textarea value={a.notes ?? ""} onChange={(e) => set("notes", e.target.value)} rows={4} maxLength={2000}
             placeholder="예: 비 오면 안방에 물이 새요. 작년에 보일러를 새로 바꿨어요."
             className="mt-1 block w-full resize-none rounded-xl bg-fill p-3 text-[15px] font-normal leading-relaxed" />
-          <span className="mt-1 block text-[12px] font-normal text-subtle">적은 내용으로 집 상태 점수를 다시 매겨 예상가에 반영해요.</span>
+          <span className="mt-1 block text-[13px] font-normal text-subtle">적은 내용으로 집 상태 점수를 다시 매겨 예상가에 반영해요.</span>
         </label>
       </div>
       <div className="space-y-2 rounded-xl bg-fill p-3 text-[14px]">

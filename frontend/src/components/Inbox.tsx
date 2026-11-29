@@ -40,18 +40,18 @@ export function Inbox() {
       {items?.length === 0 && (
         <div className="fig-card p-6 text-center">
           <p className="font-bold">아직 알림이 없어요</p>
-          <p className="mt-1 text-[13px] text-subtle">내 자산의 예상 가격이 3% 넘게 바뀌거나 새 공시가격이 나오면 여기와 휴대폰으로 알려드려요.</p>
+          <p className="mt-1 text-[14px] text-subtle">내 자산의 예상 가격이 3% 넘게 바뀌거나 새 공시가격이 나오면 여기와 휴대폰으로 알려드려요.</p>
         </div>
       )}
       <ul className="stagger space-y-2">
         {items?.map((n) => (
           <li key={n.id} className="fig-card p-4">
             <p className="flex items-center justify-between gap-2">
-              <b className="text-[15px]">{n.title}{!n.read_at && <span className="ml-2 rounded-full bg-brand px-2 py-0.5 text-[11px] text-white">새 알림</span>}</b>
-              <span className="shrink-0 text-[12px] text-subtle">{new Date(n.created_at).toLocaleDateString("ko-KR")}</span>
+              <b className="text-[15px]">{n.title}{!n.read_at && <span className="ml-2 rounded-full bg-brand px-2 py-0.5 text-[12px] text-white">새 알림</span>}</b>
+              <span className="shrink-0 text-[13px] text-subtle">{new Date(n.created_at).toLocaleDateString("ko-KR")}</span>
             </p>
             <p className="mt-1 text-[14px] text-muted">{n.body}</p>
-            {n.link && <Link href={n.link} className="mt-2 inline-block text-[13px] font-bold text-brand-strong">{n.event === "inquiry_reply" ? "답장 보기" : "자세히 보기"} ›</Link>}
+            {n.link && <Link href={n.link} className="mt-2 inline-block text-[14px] font-bold text-brand-strong">{n.event === "inquiry_reply" ? "답장 보기" : "자세히 보기"} ›</Link>}
           </li>
         ))}
       </ul>

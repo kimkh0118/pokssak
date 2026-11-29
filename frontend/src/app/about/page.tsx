@@ -8,16 +8,16 @@ export default function AboutPage() {
   return (
     <article className="mx-auto max-w-3xl">
       <PageHead eyebrow="계산 방법" title={<>추천은 AI가 아니라<br />정해진 규칙으로 계산해요</>}
-        lead="같은 자료와 같은 규칙 버전이면 같은 결과가 나와요. AI는 결과를 쉬운 말로 설명만 하고 금액·추천 유형을 바꾸지 못해요." />
+        lead="같은 자료와 같은 규칙 버전이면 같은 결과가 나와요. AI는 적어 준 글에서 집 상태만 골라내고, 점수와 금액은 정해진 규칙이 계산해요." />
       <Section title="1. 비용을 뺀 예상 회수액">
-        <Formula>현 상태 판매 = 판매가격(H) − 중개보수(M_H) − 기타 처리비용(C_H)</Formula>
-        <Formula>철거 후 판매 = 토지 판매가격(L) − 철거비(D) − 중개보수(M_L) − 기타 처리비용(C_L) + 확인된 지원(G)</Formula>
+        <Formula>현 상태 판매 = 판매가격 − 중개보수 − 기타 처리비용</Formula>
+        <Formula>철거 후 판매 = 토지 판매가격 − 철거비 − 중개보수 − 기타 처리비용 + 확인된 지원</Formula>
         <p>과거 취득비용을 반영한 순이익이나 대출·보증금 정산 후 실수령액이 아니에요. 세금·관리비 등이 빠지면 반영 범위를 밝힌 참고금액이에요.</p>
       </Section>
       <Section title="2. 추가비용 기준과 철거비 손익분기점">
-        <Formula>추가비용 기준 K = L − H − (M_L − M_H)</Formula>
-        <Formula>철거비 손익분기점 D* = K − (C_L − C_H) + G <span className="block text-[13px] font-medium text-muted">검증: 차이(Δ) = D* − D</span></Formula>
-        <p>D*가 음수면 그 가정에서는 철거비가 0원이어도 철거 후 판매가 우세하지 않아요. 기본 비교는 지원금 미반영(G=0)이에요. 미확인 비용을 0원으로 보는 것과는 달라요.</p>
+        <Formula>철거를 더 유리하게 만드는 금액 = 땅 판매가 − 집 판매가 − (땅 중개보수 − 집 중개보수)</Formula>
+        <Formula>철거비 기준 금액 = 위 금액 − (땅 처리비용 − 집 처리비용) + 확인된 지원금</Formula>
+        <p>실제 철거비가 이 기준보다 적으면 철거 후 판매가 더 남아요. 기준이 0원보다 작으면 철거비가 없어도 그대로 파는 쪽이 더 남아요. 지원금은 확인된 것만 더해요.</p>
       </Section>
       <Section title="3. 참고가격(공공 실거래)">
         <ul>

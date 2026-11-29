@@ -27,7 +27,7 @@ function Bell() {
       <svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="#90302f" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className="onb-ring">
         <path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
       </svg>
-      <span className="absolute -right-2 -top-2 grid h-7 min-w-7 place-items-center rounded-full bg-bad px-1.5 text-[13px] font-extrabold text-white shadow">3</span>
+      <span className="absolute -right-2 -top-2 grid h-7 min-w-7 place-items-center rounded-full bg-bad px-1.5 text-[14px] font-extrabold text-white shadow">3</span>
     </div>
   );
 }
@@ -114,8 +114,8 @@ export function NotifyPrime() {
         <ul className="stagger space-y-2">
           {LOSSES.map((l) => (
             <li key={l.title} className="flex gap-3 fig-card p-4">
-              <span aria-hidden className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-bad-soft text-[13px] font-extrabold text-bad">✕</span>
-              <span><b className="block text-[15px]">{l.title}</b><span className="mt-0.5 block text-[13px] text-muted">{l.body}</span></span>
+              <span aria-hidden className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-bad-soft text-[14px] font-extrabold text-bad">✕</span>
+              <span><b className="block text-[15px]">{l.title}</b><span className="mt-0.5 block text-[14px] text-muted">{l.body}</span></span>
             </li>
           ))}
         </ul>
@@ -168,7 +168,7 @@ function Gain({ icon, title, body, on }: { icon: string; title: string; body: st
   return (
     <li className="flex gap-3 fig-card p-4">
       <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-[20px]">{icon}</span>
-      <span className="min-w-0"><b className="block text-[15px]">{title}{on && <span className="ml-1.5 text-[12px] font-bold text-good">받는 중</span>}</b><span className="mt-0.5 block text-[13px] text-muted">{body}</span></span>
+      <span className="min-w-0"><b className="block text-[15px]">{title}{on && <span className="ml-1.5 text-[13px] font-bold text-good">받는 중</span>}</b><span className="mt-0.5 block text-[14px] text-muted">{body}</span></span>
     </li>
   );
 }
@@ -187,7 +187,7 @@ export function NotifyBanner({ from }: { from: string }) {
   return (
     <Link href={`/notify?next=${encodeURIComponent(from)}`} className="press flex items-center gap-3 rounded-2xl bg-sign p-4 text-white shadow-sm">
       <span aria-hidden className="text-[22px]">🔔</span>
-      <span className="min-w-0 flex-1"><b className="block text-[15px]">알림이 꺼져 있어요</b><span className="block text-[13px] text-white/75">켜면 가격이 크게 바뀔 때 먼저 알려드려요</span></span>
+      <span className="min-w-0 flex-1"><b className="block text-[15px]">알림이 꺼져 있어요</b><span className="block text-[14px] text-white/75">켜면 가격이 크게 바뀔 때 먼저 알려드려요</span></span>
       <span aria-hidden className="text-[20px] text-white/80">›</span>
     </Link>
   );

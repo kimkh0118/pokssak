@@ -19,13 +19,13 @@ export function Verdict({ data }: { data: Analysis }) {
   if (r.status !== "hold") {
     return (
       <section className={`fig-card p-5`} aria-labelledby="status">
-        <p className="text-[13px] font-bold"><span className="rounded-full bg-fill px-2.5 py-1">{STATUS_LABEL[r.status]}</span></p>
+        <p className="text-[14px] font-bold"><span className="rounded-full bg-fill px-2.5 py-1">{STATUS_LABEL[r.status]}</span></p>
         <h2 id="status" className="mt-3 text-[24px] font-extrabold leading-snug">
           {r.status === "conditional" ? `${OPTION_LABEL[r.executionRecommendation!]}이 더 남아요` : "두 방법의 차이가 작아서 아직 한쪽을 고르기 어려워요"}
         </h2>
         {b && <Numbers b={b} demolitionKnown={!!r.calc?.demolitionKnown} />}
         <p className="mt-3 text-[15px] text-muted">{data.explanation.summary}</p>
-        <p className="mt-4 text-[12px] text-subtle">예상값으로 계산한 비교 결과이며 실제 판매가격·거래 성사·지원금 수령을 보장하지 않아요.</p>
+        <p className="mt-4 text-[13px] text-subtle">예상값으로 계산한 비교 결과이며 실제 판매가격·거래 성사·지원금 수령을 보장하지 않아요.</p>
       </section>
     );
   }
@@ -34,7 +34,7 @@ export function Verdict({ data }: { data: Analysis }) {
   if (legal.length > 0) {
     return (
       <section className="fig-card p-5" aria-labelledby="status">
-        <p className="text-[13px] font-bold"><span className="rounded-full bg-fill px-2.5 py-1">금액 비교 불가</span></p>
+        <p className="text-[14px] font-bold"><span className="rounded-full bg-fill px-2.5 py-1">금액 비교 불가</span></p>
         <h2 id="status" className="mt-3 text-[24px] font-extrabold leading-snug">이 집은 먼저 권리·대상 문제를 정리해야 해요</h2>
         <p className="mt-2 text-[15px] text-muted">아래 문제가 있으면 누가 얼마를 받을지 정할 수 없어서 금액을 계산하지 않아요. 답을 잘못 고른 거라면 &lsquo;질문 답 수정&rsquo;에서 바꾸면 바로 계산돼요.</p>
         <ul className="mt-4 space-y-2 border-t border-line pt-4 text-[15px]">
@@ -50,26 +50,26 @@ export function Verdict({ data }: { data: Analysis }) {
 
   // 예상 가격(중개사 방식) · 예상 철거비로 계산한 결과
   const better = b ? (b.delta > 0 ? "demolish" : b.delta < 0 ? "sell_as_is" : "tie") : null;
+  const close = !!b && Math.abs(b.delta) < 0.03 * Math.max(Math.abs(b.N_H), Math.abs(b.N_L), 1); // 3% 안이면 한쪽을 권하지 않는다
   return (
     <section className="fig-card p-5" aria-labelledby="status">
-      <p className="text-[13px] font-medium text-subtle">🌱 폭싹의 추천</p>
+      <p className="text-[14px] font-medium text-subtle">🌱 폭싹의 추천</p>
       {b ? (
         <>
           <h2 id="status" className="mt-1 text-[21px] font-bold leading-snug">
             {!r.calc?.demolitionKnown
               ? `철거비가 ${formatWon(Math.max(0, b.D_star))}보다 적게 나오면 철거 후 판매가 더 남아요`
-              : better === "tie" ? "두 방법의 남는 돈이 거의 같아요"
-              : `${OPTION_LABEL[better!]}가 약 ${formatWon(Math.abs(b.delta))} 더 남을 것으로 보여요`}
+              : close ? <>두 방법이 비슷해요<span className="mt-1 block text-[15px] font-medium text-muted">차이 약 <span className="whitespace-nowrap">{formatWon(Math.abs(b.delta))}</span> · 중개사와 철거 견적을 받아 보고 정하세요</span></>
+              : <>{better === "demolish" ? "철거 후 판매" : "그대로 판매"}가 <span className="whitespace-nowrap">약 {formatWon(Math.abs(b.delta))}</span> 더 남아요</>}
           </h2>
           <Numbers b={b} demolitionKnown={!!r.calc?.demolitionKnown} />
           {r.calc?.demolitionKnown && <Gauge label="수익" left="그대로" right="철거" pos={50 + 50 * Math.max(-1, Math.min(1, b.delta / Math.max(Math.abs(b.N_H), Math.abs(b.N_L), 1)))} />}
-          <Gauge label="우선순위" left="속도" right="수익" pos={{ fast: 12, undecided: 50, recovery: 88 }[data.answers.direction] ?? 50} />
 
         </>
       ) : (
         <h2 id="status" className="mt-1 text-[21px] font-bold leading-snug">주변 거래가 없어서 아직 금액을 계산할 수 없어요</h2>
       )}
-      <p className="mt-4 text-[12px] leading-relaxed text-subtle">중개보수를 뺀 예상값이에요(세금 제외). 실제 금액은 중개사 상담·철거 견적으로 확인하세요.</p>
+      <p className="mt-4 text-[13px] leading-relaxed text-subtle">중개보수를 뺀 예상값이에요(세금 제외). 실제 금액은 중개사 상담·철거 견적으로 확인하세요.</p>
     </section>
   );
 }
@@ -79,17 +79,17 @@ function Numbers({ b, demolitionKnown }: { b: NonNullable<Analysis["result"]["ca
   return (
     <div className="mt-4 grid gap-2 sm:grid-cols-2">
       <div className="rounded-[9px] bg-fill p-3.5">
-        <p className="text-[13px] text-subtle">그대로 팔면 남는 돈</p>
+        <p className="text-[14px] text-subtle">그대로 팔면 남는 돈</p>
         <p className="num-in tabular mt-1 text-[24px] font-extrabold">약 {formatWon(b.N_H)}</p>
       </div>
       <div className="rounded-[9px] bg-fill p-3.5">
-        <p className="text-[13px] text-subtle">철거하고 땅으로 팔면 남는 돈</p>
+        <p className="text-[14px] text-subtle">철거하고 땅으로 팔면 남는 돈</p>
         {demolitionKnown ? (
           <p className="num-in tabular mt-1 text-[24px] font-extrabold">약 {formatWon(b.N_L)}</p>
         ) : (
           <>
             <p className="num-in tabular mt-1 text-[24px] font-extrabold">약 {formatWon(beforeDemolition)} − 철거비</p>
-            <p className="text-[12px] text-subtle">건물 면적을 몰라 예상 철거비를 계산하지 못했어요</p>
+            <p className="text-[13px] text-subtle">건물 면적을 몰라 예상 철거비를 계산하지 못했어요</p>
           </>
         )}
       </div>
@@ -100,7 +100,7 @@ function Numbers({ b, demolitionKnown }: { b: NonNullable<Analysis["result"]["ca
 // 피그마 '폭싹의 추천' 막대: 실제 계산값(수익)과 질문 답(우선순위)만 그린다
 function Gauge({ label, left, right, pos }: { label: string; left: string; right: string; pos: number }) {
   return (
-    <div className="mt-2.5 flex items-center gap-2 text-[12px]">
+    <div className="mt-2.5 flex items-center gap-2 text-[13px]">
       <span className="w-14 shrink-0 font-medium">{label}:</span>
       <span className="w-9 shrink-0 text-right text-subtle">{left}</span>
       <span className="relative h-2.5 flex-1 rounded-full bg-[#d9d9d9]" role="img" aria-label={`${label} ${left}에서 ${right} 쪽으로 ${Math.round(pos)}%`}>

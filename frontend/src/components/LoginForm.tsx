@@ -43,7 +43,7 @@ export function LoginForm() {
         <p className="mt-2 text-[15px] text-muted">내 자산을 저장하고 가격이 바뀌면 알림을 받을 수 있어요.</p>
       </div>
 
-      {error && <Notice tone="bad">{error}</Notice>}
+      {error && <Notice tone={params.get("error") === "guest_limit" ? "info" : "bad"}>{error}</Notice>}
 
       <a
         href={google ? `/api/auth/google/start?next=${encodeURIComponent(next)}` : undefined}
@@ -58,7 +58,7 @@ export function LoginForm() {
         </svg>
         Google로 계속하기
       </a>
-      {google === false && <p className="text-[12px] text-subtle">구글 로그인은 서버 설정 후 사용할 수 있어요.</p>}
+      {google === false && <p className="text-[13px] text-subtle">구글 로그인은 서버 설정 후 사용할 수 있어요.</p>}
 
       </div>
       </div>

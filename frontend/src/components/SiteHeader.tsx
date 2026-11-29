@@ -35,7 +35,7 @@ export function SiteHeader() {
   }
 
   return (
-    <header className="sticky top-0 z-30 bg-[#ecf4f5]/90 pt-[env(safe-area-inset-top)] backdrop-blur">
+    <header className="sticky top-[-45px] z-30 bg-[#ecf4f5]/90 pt-[env(safe-area-inset-top)] backdrop-blur">
       <div className="brick-strip" aria-hidden />
       <div className="mx-auto flex h-12 max-w-3xl items-center justify-between gap-3 px-4">
         {sub && (
@@ -52,7 +52,7 @@ export function SiteHeader() {
             <Link key={t.href} href={t.href} aria-current={t.match(path) ? "page" : undefined}
               className={`relative rounded-lg px-3 py-2 text-[15px] font-bold ${t.match(path) ? "text-ink" : "text-muted hover:text-ink"}`}>
               {t.label}
-              {t.href === "/notifications" && unread > 0 && <span className="ml-1 rounded-full bg-brand px-1.5 text-[11px] text-white">{unread}</span>}
+              {t.href === "/notifications" && unread > 0 && <span className="ml-1 rounded-full bg-brand px-1.5 text-[12px] text-white">{unread}</span>}
             </Link>
           ))}
         </nav>

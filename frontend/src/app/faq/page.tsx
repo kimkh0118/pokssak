@@ -16,7 +16,7 @@ export default function FaqPage() {
   return (
     <div className="mx-auto max-w-3xl">
       <PageHead eyebrow="자주 묻는 질문" title="궁금한 점을 모았어요" />
-      <div className="divide-y divide-line border-y border-line">
+      <div className="fig-card divide-y divide-line px-5">
         {QA.map(({ q, a }) => (
           <details key={q} className="group py-1">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 text-[17px] font-bold">

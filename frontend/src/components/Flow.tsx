@@ -15,7 +15,7 @@ type Step = "address" | "target" | "q1" | "q2" | "q3" | "q4" | "notes";
 const STEP_LABEL: Record<Step, string> = { address: "주소", target: "정보 제공", q1: "질문 1", q2: "질문 2", q3: "질문 3", q4: "질문 4", notes: "집 상태" };
 const ORDER: Step[] = ["address", "target", "q1", "q2", "q3", "q4", "notes"];
 const mode = "live";
-const NOTE_HINTS = ["비 오면 물이 새요", "지붕이 슬레이트예요", "작년에 수리했어요", "차가 못 들어가요", "짐이 많이 남아 있어요", "형제 공동명의예요", "남향이라 햇볕이 잘 들어요"];
+const NOTE_HINTS = ["차가 못 들어가요", "짐이 많이 남아 있어요", "형제 공동명의예요"];
 
 // 진행 표시는 사용자가 이해하는 세 덩어리로(주소 → 정보 확인 → 질문)
 const GROUPS = [{ label: "주소", first: 0, last: 0 }, { label: "정보 확인", first: 1, last: 1 }, { label: "질문", first: 2, last: 6 }];
@@ -123,7 +123,7 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
           return (
             <li key={g.label} className="flex-1">
               <span className={`block h-1.5 rounded-full ${state === "todo" ? "bg-line" : state === "now" ? "bg-sign" : "bg-sign/40"}`} />
-              <span className={`mt-1.5 block text-[12px] font-bold ${state === "now" ? "text-sign" : "text-subtle"}`}>{g.label}</span>
+              <span className={`mt-1.5 block text-[13px] font-bold ${state === "now" ? "text-sign" : "text-subtle"}`}>{g.label}</span>
             </li>
           );
         })}
@@ -139,13 +139,13 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
             <section aria-label="주소 후보">
               {found.meta.note && <Notice tone="warn">{found.meta.note}</Notice>}
               {found.data.length === 0 && <Notice>검색 결과가 없어요. 도로명과 건물번호를 함께 입력해 보세요.</Notice>}
-              {found.data.length > 0 && !busy && <p className="mb-2 text-[13px] text-subtle">{found.data.length}개의 검색 결과가 있어요</p>}
+              {found.data.length > 0 && !busy && <p className="mb-2 text-[14px] text-subtle">{found.data.length}개의 검색 결과가 있어요</p>}
               {!busy && <ul className="space-y-2">
                 {found.data.map((ad) => (
                   <li key={ad.id}>
                     <button type="button" disabled={busy} onClick={() => choose(ad)} className="press fig-pick flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left disabled:opacity-60">
                       <span>
-                        <span className="block text-[12px] font-semibold">{ad.roadAddr}</span>
+                        <span className="block text-[13px] font-semibold">{ad.roadAddr}</span>
                         <span className="flex flex-wrap items-center gap-1.5 text-[17px] font-extrabold">
                           {plateTitle(ad.jibunAddr, ad.roadAddr)} {ad.bdKdcd === "1" && <Pill tone="red">공동주택</Pill>}
                         </span>
@@ -213,7 +213,7 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
             <legend className="sr-only">추가 확인</legend>
             <label className="flex items-center gap-2"><input type="checkbox" className="h-4 w-4" checked={!!a.corporate} onChange={(e) => set("corporate", e.target.checked)} />법인 명의예요</label>
             <label className="flex items-center gap-2"><input type="checkbox" className="h-4 w-4" checked={!!a.ownerMismatch} onChange={(e) => set("ownerMismatch", e.target.checked)} />건물과 토지의 소유자가 달라요</label>
-            <p className="text-[12px] text-subtle">상속으로 받은 집도 단독소유라면 분석할 수 있어요. 응답은 공적 인증이 아니에요.</p>
+            <p className="text-[13px] text-subtle">상속으로 받은 집도 단독소유라면 분석할 수 있어요. 응답은 공적 인증이 아니에요.</p>
           </fieldset>
           <Nav back={() => setStep("target")} next={() => setStep("q2")} disabled={!a.ownership} />
         </div>
@@ -231,7 +231,7 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
                 onChange={(v) => set("storageFollowup", { ...a.storageFollowup, inUse: { yes: "no", no: "yes", unknown: "unknown" }[v] })} />
               <YesNo label="짐 정리 범위와 비용을 알고 있나요?" value={a.storageFollowup?.cleanupKnown}
                 onChange={(v) => set("storageFollowup", { ...a.storageFollowup, cleanupKnown: v })} />
-              <p className="text-[12px] text-subtle">짐을 보관 중이면 자동으로 &lsquo;미사용&rsquo;으로 보지 않아요. 정리비는 결과 화면에서 입력해요.</p>
+              <p className="text-[13px] text-subtle">짐을 보관 중이면 자동으로 &lsquo;미사용&rsquo;으로 보지 않아요. 정리비는 결과 화면에서 입력해요.</p>
             </fieldset>
           )}
           <ChoiceGroup name="direction" legend={QUESTIONS.direction.title} columns={2} value={a.direction ?? null} onChange={(v) => set("direction", v)}
@@ -240,7 +240,7 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
             비어 있던 기간(개월, 아는 경우)
             <input type="number" min={0} inputMode="numeric" value={a.vacancyMonths ?? ""} onChange={(e) => set("vacancyMonths", e.target.value === "" ? null : Number(e.target.value))}
               className="mt-2 block h-12 w-40 rounded-xl bg-fill px-4 text-[17px] font-bold outline-none focus:ring-2 focus:ring-brand" />
-            <span className="mt-1 block text-[12px] font-normal text-subtle">빈집 철거 지원 조건(보통 1년 이상 비어 있음) 확인에 참고해요. 모르면 비워 두세요.</span>
+            <span className="mt-1 block text-[13px] font-normal text-subtle">빈집 철거 지원 조건(보통 1년 이상 비어 있음) 확인에 참고해요. 모르면 비워 두세요.</span>
           </label>
           <Nav back={() => setStep("q1")} next={() => setStep("q3")} disabled={!a.usage || !a.direction} />
         </div>
@@ -267,7 +267,7 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
       {step === "notes" && (
         <div className="space-y-5 fig-card p-5 sm:p-6">
           <div>
-            <p className="text-[13px] font-bold text-brand-strong">마지막 · 선택</p>
+            <p className="text-[14px] font-bold text-brand-strong">마지막 · 선택</p>
             <h2 className="mt-1 text-[22px] font-extrabold leading-snug">집 상태를 골라 주세요</h2>
             <p className="mt-1.5 text-[14px] text-muted">아는 것만 고르면 돼요. 고른 답이 바로 점수가 돼요.</p>
           </div>
@@ -276,7 +276,7 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
           <div className="flex flex-wrap gap-1.5" aria-label="예시 문장 넣기">
             {NOTE_HINTS.map((h) => (
               <button key={h} type="button" onClick={() => set("notes", `${a.notes ? `${a.notes.trim()} ` : ""}${h}`)}
-                className="press rounded-full bg-fill px-3 py-1.5 text-[13px] font-semibold text-muted">＋ {h}</button>
+                className="press rounded-full bg-fill px-3 py-1.5 text-[14px] font-semibold text-muted">＋ {h}</button>
             ))}
           </div>
           <label className="block">
@@ -284,9 +284,9 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
             <textarea value={a.notes ?? ""} onChange={(e) => set("notes", e.target.value)} rows={5} maxLength={2000}
               placeholder="예: 15년 비어 있었고 지붕이 슬레이트예요. 비 오면 안방에 물이 새요. 차는 골목 입구까지만 들어와요."
               className="block w-full resize-none rounded-xl bg-fill p-3.5 text-[15px] leading-relaxed outline-none focus:ring-2 focus:ring-brand" />
-            <span className="mt-1 block text-right text-[12px] text-subtle tabular">{(a.notes ?? "").length} / 2000</span>
+            <span className="mt-1 block text-right text-[13px] text-subtle tabular">{(a.notes ?? "").length} / 2000</span>
           </label>
-          <p className="text-[12px] text-subtle">이름·전화번호 같은 개인정보는 쓰지 마세요. 적은 내용은 AI(Google Gemini 또는 Anthropic Claude)나 키워드로 상태 점수를 매기는 데 써요.</p>
+          <p className="text-[13px] text-subtle">이름·전화번호 같은 개인정보는 쓰지 마세요. 적은 내용은 AI(Google Gemini 또는 Anthropic Claude)나 키워드로 상태 점수를 매기는 데 써요.</p>
           <Nav back={() => setStep("q4")} next={submit} disabled={busy}
             label={busy ? "가격을 계산하고 있어요…" : (a.notes ?? "").trim() || Object.values(a.checks ?? {}).some(Boolean) ? "점수 매기고 결과 보기" : "건너뛰고 결과 보기"} />
         </div>
@@ -298,7 +298,7 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
 function QTitle({ n, text, hint }: { n: number; text: string; hint?: string }) {
   return (
     <div>
-      <p className="flex justify-between text-[12px] font-bold text-subtle"><span className="text-brand-strong">질문</span><span>{n}/4</span></p>
+      <p className="flex justify-between text-[13px] font-bold text-subtle"><span className="ml-auto">{n}/4</span></p>
       <h2 className="mt-1 text-[22px] font-extrabold leading-tight tracking-tight">Q{n}. {text}</h2>
       {hint && <p className="mt-2 text-[14px] text-subtle">{hint}</p>}
     </div>
@@ -338,11 +338,11 @@ function LookupProgress() {
   return (
     <div role="status" aria-live="polite" className="mt-4 fig-card p-5">
       <p className="text-[16px] font-extrabold">공공자료 6종을 확인하고 있어요</p>
-      <p className="mt-0.5 text-[13px] text-subtle">기관 서버 상태에 따라 5~15초 걸려요.</p>
+      <p className="mt-0.5 text-[14px] text-subtle">기관 서버 상태에 따라 5~15초 걸려요.</p>
       <ul className="mt-3 space-y-1.5 text-[14px]">
         {LOOKUP_STEPS.map((label, i) => (
           <li key={label} className={`flex items-center gap-2 ${i > n ? "text-subtle" : "text-ink"}`}>
-            <span aria-hidden className={`grid h-5 w-5 place-items-center rounded-full text-[11px] font-bold ${i < n ? "bg-sign text-white" : i === n ? "border-2 border-sign border-t-transparent animate-spin motion-reduce:animate-none" : "bg-fill"}`}>{i < n ? "✓" : ""}</span>
+            <span aria-hidden className={`grid h-5 w-5 place-items-center rounded-full text-[12px] font-bold ${i < n ? "bg-sign text-white" : i === n ? "border-2 border-sign border-t-transparent animate-spin motion-reduce:animate-none" : "bg-fill"}`}>{i < n ? "✓" : ""}</span>
             {label}
           </li>
         ))}

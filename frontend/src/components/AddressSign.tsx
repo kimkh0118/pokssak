@@ -15,7 +15,7 @@ export function AddressPlate({ title, sub = "Enter the address", big }: { title:
     <div className={big ? "" : "inline-block max-w-full"}>
       <Plate size={big ? "lg" : "md"}>
         <p className={`truncate font-medium leading-tight text-white ${big ? (title.length > 13 ? "text-[26px]" : "text-[33px]") : "text-[25px]"}`}>{title}</p>
-        <p className={`font-medium text-white ${big ? "text-[14px]" : "text-[11px]"}`}>{sub}</p>
+        <p className={`font-medium text-white ${big ? "text-[14px]" : "text-[12px]"}`}>{sub}</p>
       </Plate>
     </div>
   );
@@ -66,7 +66,7 @@ export function AddressSign({
           onKeyDown={(e) => { if (e.key === "Enter" && e.nativeEvent.isComposing) e.preventDefault(); }}
           className={`w-full bg-transparent ${value.length > 11 ? "text-[22px]" : "text-[32px]"} font-medium leading-tight text-white caret-white outline-none placeholder:text-white`}
         />
-        <p className="text-[14px] font-medium text-white">Enter the address</p>
+        <p className="text-[14px] font-medium text-white">예: 해운대로 570 또는 우동 655-1</p>
       </Plate>
       <button
         type="submit"

@@ -33,7 +33,7 @@ export function MyAssets() {
   if (!user) return (
     <div className="mx-auto max-w-md fig-card p-6 text-center">
       <p className="text-[17px] font-extrabold">내 자산은 로그인한 뒤 볼 수 있어요</p>
-      <p className="mt-1 text-[13px] text-subtle">저장한 집의 예상 가격이 바뀌면 알림으로 알려드려요.</p>
+      <p className="mt-1 text-[14px] text-subtle">저장한 집의 예상 가격이 바뀌면 알림으로 알려드려요.</p>
       <Link className="mt-4 inline-flex h-11 items-center  fig-cta px-6" href="/login?next=/my">로그인</Link>
     </div>
   );
@@ -46,7 +46,7 @@ export function MyAssets() {
       {assets?.length === 0 && (
         <div className="fig-card p-6 text-center">
           <p className="font-bold">아직 저장한 집이 없어요</p>
-          <p className="mt-1 text-[13px] text-subtle">집을 조회하면 자동으로 여기에 저장돼요.</p>
+          <p className="mt-1 text-[14px] text-subtle">집을 조회하면 자동으로 여기에 저장돼요.</p>
           <Link className="mt-4 inline-flex h-11 items-center  fig-cta px-5" href="/analyze">집 조회하기</Link>
         </div>
       )}
@@ -57,16 +57,16 @@ export function MyAssets() {
             <li key={a.id} className="flex items-center gap-1 fig-card">
               <Link href={`/analyses/${a.analysis_id}`} className="min-w-0 flex-1 p-4 active:opacity-70">
                 <span className="block truncate text-[15px] font-bold">{a.road_addr}</span>
-                <span className="block truncate text-[12px] text-subtle">{a.jibun_addr}</span>
+                <span className="block truncate text-[13px] text-subtle">{a.jibun_addr}</span>
                 {a.price?.house_value ? (
                   <span className="mt-2 flex items-baseline gap-2">
                     <b className="tabular text-[17px]">{formatWon(a.price.house_value)}</b>
-                    {ch && <span className={`text-[12px] font-bold ${ch.startsWith("▲") ? "text-bad" : ch.startsWith("▼") ? "text-sign" : "text-subtle"}`}>{ch}</span>}
+                    {ch && <span className={`text-[13px] font-bold ${ch.startsWith("▲") ? "text-bad" : ch.startsWith("▼") ? "text-sign" : "text-subtle"}`}>{ch}</span>}
                   </span>
-                ) : <span className="mt-2 block text-[12px] text-subtle">예상 가격 계산 전</span>}
-                {a.price && <span className="block text-[11px] text-subtle">확인 {new Date(a.price.checked_at).toLocaleDateString("ko-KR")}</span>}
+                ) : <span className="mt-2 block text-[13px] text-subtle">예상 가격 계산 전</span>}
+                {a.price && <span className="block text-[12px] text-subtle">확인 {new Date(a.price.checked_at).toLocaleDateString("ko-KR")}</span>}
               </Link>
-              <button aria-label={`${a.road_addr} 내 자산에서 삭제`} className="mr-2 h-10 rounded-lg px-3 text-[13px] font-bold text-subtle hover:text-bad"
+              <button aria-label={`${a.road_addr} 내 자산에서 삭제`} className="mr-2 h-10 rounded-lg px-3 text-[14px] font-bold text-subtle hover:text-bad"
                 onClick={async () => {
                   const before = assets;
                   setAssets((s) => s?.filter((x) => x.id !== a.id) ?? null);  // 먼저 화면에서 빼고(바로 반응)

@@ -16,7 +16,7 @@ export function HomeSign() {
   return (
     <div>
       <AddressSign value={q} onChange={(v) => { setQ(v); setError(null); }} onSubmit={go} />
-      {error && <p role="alert" className="mt-2 text-[13px] font-bold text-bad">{error}</p>}
+      {error && <p role="alert" className="mt-2 text-[14px] font-bold text-bad">{error}</p>}
     </div>
   );
 }

@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 
-export function PageHead({ eyebrow, title, lead }: { eyebrow?: string; title: ReactNode; lead?: ReactNode }) {
+export function PageHead({ title, lead }: { eyebrow?: string; title: ReactNode; lead?: ReactNode }) {
   return (
-    <header className="mb-8">
-      {eyebrow && <p className="text-[14px] font-extrabold text-brand-strong">{eyebrow}</p>}
+    <header className="mb-5">
+      
       <h1 className="mt-1 text-[28px] font-extrabold leading-tight tracking-tight sm:text-[34px]">{title}</h1>
       {lead && <p className="mt-3 text-[16px] leading-relaxed text-muted">{lead}</p>}
     </header>
@@ -12,7 +12,7 @@ export function PageHead({ eyebrow, title, lead }: { eyebrow?: string; title: Re
 
 export function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="border-t border-line py-7">
+    <section className="fig-card mb-4 p-5">
       <h2 className="text-[20px] font-extrabold tracking-tight">{title}</h2>
       <div className="mt-3 space-y-3 text-[15px] leading-relaxed text-muted [&_li]:ml-5 [&_li]:list-disc [&_strong]:text-ink">{children}</div>
     </section>

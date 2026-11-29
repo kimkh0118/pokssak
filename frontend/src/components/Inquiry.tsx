@@ -18,7 +18,7 @@ export const fmtDate = (s: string) => new Date(s).toLocaleString("ko-KR", { mont
 
 export function StatusPill({ answered }: { answered: boolean }) {
   return (
-    <span className={`shrink-0 rounded-full px-2.5 py-1 text-[12px] font-bold ${answered ? "bg-[#e7f6ee] text-good" : "bg-fill text-muted"}`}>
+    <span className={`shrink-0 rounded-full px-2.5 py-1 text-[13px] font-bold ${answered ? "bg-[#e7f6ee] text-good" : "bg-fill text-muted"}`}>
       {answered ? "답변 완료" : "답변 대기"}
     </span>
   );
@@ -38,7 +38,7 @@ export function TypeChips({ value, onChange, items }: { value: string; onChange:
         return (
           <button key={t} type="button" aria-pressed={value === t}
             onClick={(e) => { onChange(t); e.currentTarget.scrollIntoView({ behavior: "smooth", inline: "nearest", block: "nearest" }); }}
-            className={`press shrink-0 rounded-full px-3.5 py-1.5 text-[13px] font-bold ring-1 transition-colors duration-150 ${value === t ? "bg-sign text-white ring-sign" : "bg-surface text-muted ring-line"}`}>
+            className={`press shrink-0 rounded-full px-3.5 py-1.5 text-[14px] font-bold ring-1 transition-colors duration-150 ${value === t ? "bg-sign text-white ring-sign" : "bg-surface text-muted ring-line"}`}>
             {t}{items && n > 0 ? <span className={`ml-1 tabular ${value === t ? "text-white/80" : "text-subtle"}`}>{n}</span> : null}
           </button>
         );
@@ -56,7 +56,7 @@ export function InquiryRow({ q, showEmail }: { q: InquiryItem; showEmail?: boole
           <p className="min-w-0 truncate text-[16px] font-bold">{q.title}</p>
           <StatusPill answered={!!q.reply} />
         </div>
-        <p className="mt-1 truncate text-[13px] text-subtle">
+        <p className="mt-1 truncate text-[14px] text-subtle">
           {q.category} · {fmtDate(q.createdAt)}{showEmail ? ` · ${q.email}` : ""}
         </p>
       </Link>
@@ -136,7 +136,7 @@ export function InquiryNew() {
           ))}
         </div>
         {cat === "기타" && (
-          <label className="mt-3 block text-[13px] font-bold text-muted">어떤 문의인가요?
+          <label className="mt-3 block text-[14px] font-bold text-muted">어떤 문의인가요?
             <input value={custom} onChange={(e) => setCustom(e.target.value)} maxLength={20} autoFocus placeholder="예: 제휴 제안, 자료 정정 요청"
               className={`${input} h-11`} />
           </label>
@@ -149,7 +149,7 @@ export function InquiryNew() {
         <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={7} maxLength={2000}
           placeholder="언제, 어떤 화면에서, 무엇이 문제였는지 적어 주면 빨리 도와드릴 수 있어요."
           className={`${input} resize-none py-3 leading-relaxed`} />
-        <span className="mt-1 block text-right text-[12px] font-normal text-subtle tabular">{body.length} / 2000</span>
+        <span className="mt-1 block text-right text-[13px] font-normal text-subtle tabular">{body.length} / 2000</span>
       </label>
       {err && <Notice tone="bad">{err}</Notice>}
       <button type="submit" disabled={!ready || busy}
@@ -176,24 +176,24 @@ export function InquiryDetail({ id }: { id: string; sent?: boolean }) {
   return (
     <div className="mx-auto max-w-md space-y-5">
       <div>
-        <div className="flex items-center gap-2"><span className="text-[13px] font-bold text-subtle">{q.category}</span><StatusPill answered={!!q.reply} /></div>
+        <div className="flex items-center gap-2"><span className="text-[14px] font-bold text-subtle">{q.category}</span><StatusPill answered={!!q.reply} /></div>
         <h1 className="mt-1.5 text-[22px] font-extrabold leading-snug">{q.title}</h1>
-        {admin && <p className="mt-1 text-[13px] text-subtle">보낸 사람 {q.email}</p>}
+        {admin && <p className="mt-1 text-[14px] text-subtle">보낸 사람 {q.email}</p>}
       </div>
 
       <div className="space-y-3">
         <div className="ml-8 rounded-2xl rounded-tr-md bg-sign p-4 text-white">
           <p className="whitespace-pre-wrap text-[15px] leading-relaxed">{q.body}</p>
-          <p className="mt-2 text-right text-[11px] text-white/70">{admin ? "문의" : "나"} · {fmtDate(q.createdAt)}</p>
+          <p className="mt-2 text-right text-[12px] text-white/70">{admin ? "문의" : "나"} · {fmtDate(q.createdAt)}</p>
         </div>
         {q.reply ? (
           <div className="mr-8 rounded-2xl rounded-tl-md bg-surface p-4 shadow-sm ring-1 ring-line">
-            <p className="text-[12px] font-extrabold text-brand-strong">폭싹 운영자</p>
+            <p className="text-[13px] font-extrabold text-brand-strong">폭싹 운영자</p>
             <p className="mt-1 whitespace-pre-wrap text-[15px] leading-relaxed">{q.reply}</p>
-            <p className="mt-2 text-[11px] text-subtle">{fmtDate(q.repliedAt!)}</p>
+            <p className="mt-2 text-[12px] text-subtle">{fmtDate(q.repliedAt!)}</p>
           </div>
         ) : !admin && (
-          <p className="text-center text-[13px] text-subtle">운영자가 확인하고 있어요. 답장이 오면 알려드릴게요.</p>
+          <p className="text-center text-[14px] text-subtle">운영자가 확인하고 있어요. 답장이 오면 알려드릴게요.</p>
         )}
       </div>
 
@@ -224,10 +224,10 @@ function ReplyBox({ q, onDone }: { q: InquiryItem; onDone: (q: InquiryItem) => v
       <label className="text-[14px] font-bold" htmlFor="reply">{q.reply ? "답장 고치기" : "답장 쓰기"}</label>
       <textarea id="reply" value={text} onChange={(e) => setText(e.target.value)} rows={5} maxLength={2000} placeholder="답장을 적어 주세요"
         className="block w-full resize-none rounded-xl bg-white shadow-[2px_2px_10px_rgba(0,0,0,.15)] p-3 text-[15px] leading-relaxed outline-none focus:ring-2 focus:ring-brand" />
-      {err && <p role="alert" className="text-[13px] font-bold text-bad">{err}</p>}
+      {err && <p role="alert" className="text-[14px] font-bold text-bad">{err}</p>}
       <button type="submit" disabled={busy || text.trim().length < 2}
         className="press h-12 w-full  fig-cta text-[15px] disabled:opacity-40">{busy ? "보내는 중…" : "답장 보내기"}</button>
-      <p className="text-[12px] text-subtle">보내면 문의한 사람에게 ‘{q.title}’ 문의 답장 알림이 가요.</p>
+      <p className="text-[13px] text-subtle">보내면 문의한 사람에게 ‘{q.title}’ 문의 답장 알림이 가요.</p>
     </form>
   );
 }

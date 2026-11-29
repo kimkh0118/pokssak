@@ -62,7 +62,7 @@ export function ConsentForm() {
         <button type="button" onClick={() => setC(all ? NONE : { age14: true, terms: true, privacy: true, notify: true })} aria-pressed={all}
           className="press mt-6 flex w-full items-center gap-3 fig-card p-4 text-left">
           <Check on={all} big />
-          <span><b className="block text-[17px]">전체 동의하기</b><span className="text-[13px] text-subtle">선택 항목(가격 알림)도 함께 동의해요</span></span>
+          <span><b className="block text-[17px]">전체 동의하기</b><span className="text-[14px] text-subtle">선택 항목(가격 알림)도 함께 동의해요</span></span>
         </button>
 
         <ul className="mt-3 divide-y divide-line fig-card">
@@ -75,12 +75,12 @@ export function ConsentForm() {
                   <span className={it.required ? "text-brand-strong" : "text-subtle"}>[{it.required ? "필수" : "선택"}]</span> {it.label}
                 </span>
               </button>
-              {it.doc === "terms" && <Link href="/terms" className="px-4 py-3 text-[13px] font-bold text-subtle underline underline-offset-2">보기</Link>}
-              {it.doc === "privacy" && <button type="button" onClick={() => setOpen("privacy")} className="px-4 py-3 text-[13px] font-bold text-subtle underline underline-offset-2">보기</button>}
+              {it.doc === "terms" && <Link href="/terms" className="px-4 py-3 text-[14px] font-bold text-subtle underline underline-offset-2">보기</Link>}
+              {it.doc === "privacy" && <button type="button" onClick={() => setOpen("privacy")} className="px-4 py-3 text-[14px] font-bold text-subtle underline underline-offset-2">보기</button>}
             </li>
           ))}
         </ul>
-        <p className="mt-3 px-1 text-[12px] leading-relaxed text-subtle">
+        <p className="mt-3 px-1 text-[13px] leading-relaxed text-subtle">
           선택 항목은 동의하지 않아도 서비스를 쓸 수 있고, 알림은 더보기에서 언제든 끄고 켤 수 있어요. 동의는 회원 탈퇴로 철회할 수 있어요.
         </p>
         {err && <p role="alert" className="mt-3 text-[14px] font-bold text-bad">{err}</p>}
@@ -101,12 +101,12 @@ export function ConsentForm() {
             <dl className="mt-4 space-y-3">
               {PRIVACY_SUMMARY.map((r) => (
                 <div key={r.title} className="rounded-xl bg-fill p-3.5">
-                  <dt className="text-[13px] font-extrabold text-muted">{r.title}</dt>
+                  <dt className="text-[14px] font-extrabold text-muted">{r.title}</dt>
                   <dd className="mt-1 text-[14px] leading-relaxed">{r.body}</dd>
                 </div>
               ))}
             </dl>
-            <Link href="/privacy" className="mt-3 inline-block text-[13px] font-bold text-subtle underline underline-offset-2">개인정보처리방침 전문 보기</Link>
+            <Link href="/privacy" className="mt-3 inline-block text-[14px] font-bold text-subtle underline underline-offset-2">개인정보처리방침 전문 보기</Link>
             <button type="button" onClick={() => { setC({ ...c, privacy: true }); setOpen(null); }}
               className="press mt-4 h-13 w-full  fig-cta py-4 text-[16px]">동의하고 닫기</button>
           </div>

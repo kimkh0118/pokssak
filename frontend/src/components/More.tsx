@@ -41,8 +41,8 @@ export function More() {
         {user === undefined ? <div className="h-12 animate-pulse rounded-xl bg-fill" /> : user ? (
           <div className="flex items-center gap-3">
             <span className="grid h-11 w-11 place-items-center rounded-full bg-sign text-[17px] font-extrabold text-white">{user.email[0]?.toUpperCase()}</span>
-            <span className="min-w-0 flex-1"><b className="block truncate">{user.email}</b><span className="text-[13px] text-subtle">로그인됨</span></span>
-            <button className="rounded-lg bg-fill px-3 py-2 text-[13px] font-bold"
+            <span className="min-w-0 flex-1"><b className="block truncate">{user.email}</b><span className="text-[14px] text-subtle">로그인됨</span></span>
+            <button className="rounded-lg bg-fill px-3 py-2 text-[14px] font-bold"
               onClick={async () => { await api("/api/auth/logout", { method: "POST" }); toast("로그아웃했어요"); router.replace("/welcome"); }}>로그아웃</button>
           </div>
         ) : (
@@ -57,7 +57,7 @@ export function More() {
       {!standalone && (
         <details className="group fig-card p-4">
           <summary className="flex cursor-pointer list-none items-center justify-between">
-            <span><b className="block text-[16px]">앱으로 설치하기</b><span className="text-[13px] text-subtle">홈 화면에서 바로 열고 가격 알림도 받아요</span></span>
+            <span><b className="block text-[16px]">앱으로 설치하기</b><span className="text-[14px] text-subtle">홈 화면에서 바로 열고 가격 알림도 받아요</span></span>
             <span aria-hidden className="text-[20px] text-subtle transition-transform group-open:rotate-90">›</span>
           </summary>
           {install && (
@@ -78,7 +78,7 @@ export function More() {
       </section>
 
       {user && (
-        <button type="button" className="px-1 text-[13px] font-bold text-subtle underline underline-offset-2"
+        <button type="button" className="px-1 text-[14px] font-bold text-subtle underline underline-offset-2"
           onClick={async () => {
             if (!window.confirm("탈퇴하면 내 자산·분석 기록·알림·동의 기록이 모두 바로 지워지고 되돌릴 수 없어요. 탈퇴할까요?")) return;
             await api("/api/auth/delete", { method: "POST" });
@@ -86,7 +86,7 @@ export function More() {
           }}>회원 탈퇴</button>
       )}
 
-      <p className="px-1 text-[12px] leading-relaxed text-subtle">
+      <p className="px-1 text-[13px] leading-relaxed text-subtle">
         자료: 행정안전부 도로명주소, 국토교통부 건축물대장·실거래가(공공데이터포털), 브이월드 토지특성·개별주택가격·부동산중개업 정보.
         계산 결과는 공개 자료와 가정에 기반한 예상값이며 세금·법률·감정평가를 대신하지 않아요.
       </p>

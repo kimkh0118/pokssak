@@ -57,7 +57,7 @@ export function ResultView({ id }: { id: string }) {
             {cmp ? <CompareTable data={data} cmp={cmp} /> : <Notice>주변 거래 자료가 없어 비교할 수 없어요.</Notice>}
           </section>}
           {!blocked && cmp && <Breakeven cmp={cmp} known={!!r.calc?.demolitionKnown} costsComplete={!!r.calc?.costsComplete} />}
-          {!blocked && <NextSteps go={setTab} better={cmp && r.calc?.demolitionKnown ? (cmp.base.delta > 0 ? "demolish" : cmp.base.delta < 0 ? "broker" : null) : null} />}
+          {!blocked && <NextSteps go={setTab} better={cmp && r.calc?.demolitionKnown && Math.abs(cmp.base.delta) >= 0.03 * Math.max(Math.abs(cmp.base.N_H), Math.abs(cmp.base.N_L), 1) ? (cmp.base.delta > 0 ? "demolish" : cmp.base.delta < 0 ? "broker" : null) : null} />}
           {(data.answers as { draft?: boolean }).draft && (
             <Notice tone="warn">아직 질문 4개에 답하지 않아 모르는 값으로 계산했어요. 아래에서 답하면 결과가 더 정확해져요.</Notice>
           )}
@@ -74,7 +74,7 @@ export function ResultView({ id }: { id: string }) {
         <div className="space-y-4">
           <section aria-labelledby="ref" className="panel">
             <h2 id="ref" className="text-[18px] font-extrabold">예상 집값·땅값</h2>
-            <p className="mt-1 text-[13px] text-subtle">공인중개사가 쓰는 방법으로 계산한 예상값이에요(감정평가 아님).</p>
+            <p className="mt-1 text-[14px] text-subtle">공인중개사가 쓰는 방법으로 계산한 예상값이에요(감정평가 아님).</p>
             <div className="mt-3 space-y-3">
               <RefCard r={data.reference.house} title="그대로 팔 때 예상가" />
               <RefCard r={data.reference.land} title="철거 후 땅 예상가" />
@@ -100,7 +100,7 @@ export function ResultView({ id }: { id: string }) {
           <div>
             <h3 className="font-bold">팔기 전에 확인할 것</h3>
             <ul className="mt-1 list-disc pl-5 text-[14px] text-muted">{data.eligibility.confirmations.map((c) => <li key={c}>{c}</li>)}</ul>
-            <p className="mt-2 text-[12px] text-subtle">{new Date(data.updatedAt).toLocaleDateString("ko-KR")} 기준으로 계산했어요.</p>
+            <p className="mt-2 text-[13px] text-subtle">{new Date(data.updatedAt).toLocaleDateString("ko-KR")} 기준으로 계산했어요.</p>
           </div>
         </section>
       )}
@@ -115,7 +115,7 @@ type Tab = (typeof TAB_LIST)[number][0];
 function ResultTabs({ tab, setTab, blocked }: { tab: Tab; setTab: (t: Tab) => void; blocked: boolean }) {
   const list = blocked ? TAB_LIST.filter(([k]) => k !== "price") : TAB_LIST;
   return (
-    <div role="tablist" aria-label="결과 보기" className="sticky top-[calc(93px+env(safe-area-inset-top))] z-20 -mx-4 bg-[#ecf4f5]/95 px-4 py-2 backdrop-blur">
+    <div role="tablist" aria-label="결과 보기" className="sticky top-[calc(48px+env(safe-area-inset-top))] z-20 -mx-4 bg-[#ecf4f5]/95 px-4 py-2 backdrop-blur">
       <div className="grid rounded-xl bg-fill-strong p-1" style={{ gridTemplateColumns: `repeat(${list.length}, minmax(0, 1fr))` }}>
         {list.map(([k, label]) => (
           <button key={k} role="tab" aria-selected={tab === k} onClick={() => { setTab(k); window.scrollTo({ top: Math.min(window.scrollY, 380), behavior: "smooth" }); }}
@@ -137,7 +137,7 @@ function WatchCta({ data, user, saved, onSaved }: { data: Analysis; user: User |
   if (!user) {
     return (
       <Link href={`/login?next=/analyses/${data.id}`} className="flex items-center justify-between fig-card p-4">
-        <span><b className="block text-[15px]">가격이 바뀌면 알려드릴까요?</b><span className="text-[13px] text-subtle">로그인하면 내 자산으로 저장하고 알림을 받아요</span></span>
+        <span><b className="block text-[15px]">가격이 바뀌면 알려드릴까요?</b><span className="text-[14px] text-subtle">로그인하면 내 자산으로 저장하고 알림을 받아요</span></span>
         <span className="shrink-0 rounded-lg bg-brand px-3 py-2 text-[14px] font-bold text-white">로그인</span>
       </Link>
     );
@@ -145,7 +145,7 @@ function WatchCta({ data, user, saved, onSaved }: { data: Analysis; user: User |
   if (isSaved === false) {
     return (
       <div className="flex items-center justify-between gap-3 fig-card p-4">
-        <span><b className="block text-[15px]">내 자산으로 저장할까요?</b><span className="text-[13px] text-subtle">저장하면 예상 가격이 바뀔 때 알려드려요</span></span>
+        <span><b className="block text-[15px]">내 자산으로 저장할까요?</b><span className="text-[14px] text-subtle">저장하면 예상 가격이 바뀔 때 알려드려요</span></span>
         <Button disabled={busy} onClick={async () => { setBusy(true); try { await api(`/api/analyses/${data.id}/save`, { method: "POST" }); setIsSaved(true); onSaved(); } finally { setBusy(false); } }}>저장</Button>
       </div>
     );
@@ -153,8 +153,8 @@ function WatchCta({ data, user, saved, onSaved }: { data: Analysis; user: User |
   if (!isSaved) return null;
   return (
     <div className="flex items-center justify-between gap-3 fig-card p-4">
-      <span className="min-w-0"><b className="block text-[15px]">✓ 내 자산으로 저장됐어요</b><span className="text-[13px] text-subtle">예상 가격이 3% 넘게 바뀌면 알림</span></span>
-      <Link href={`/notify?next=/analyses/${data.id}`} className="shrink-0 rounded-lg bg-fill px-3 py-2 text-[13px] font-bold">알림 설정</Link>
+      <span className="min-w-0"><b className="block text-[15px]">✓ 내 자산으로 저장됐어요</b><span className="text-[14px] text-subtle">예상 가격이 3% 넘게 바뀌면 알림</span></span>
+      <Link href={`/notify?next=/analyses/${data.id}`} className="shrink-0 rounded-lg bg-fill px-3 py-2 text-[14px] font-bold">알림 설정</Link>
     </div>
   );
 }
@@ -162,7 +162,7 @@ function WatchCta({ data, user, saved, onSaved }: { data: Analysis; user: User |
 // 위에 붙어 따라오는 구역 이동 탭. 지금 보이는 구역을 표시한다.
 function Explain({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <details className="group mt-2 text-[13px]">
+    <details className="group mt-2 text-[14px]">
       <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded-full bg-fill px-2.5 py-1 font-bold text-muted">ⓘ {title}</summary>
       <div className="mt-2 space-y-1 rounded-xl bg-fill p-3 text-muted">{children}</div>
     </details>
@@ -180,11 +180,11 @@ function CompareTable({ data, cmp }: { data: Analysis; cmp: Compare }) {
   const better = known ? (b.delta > 0 ? "L" : b.delta < 0 ? "H" : null) : null;
   return (
     <div className="mt-3">
-      <table className="tabular w-full table-fixed text-[13px] sm:text-[14px]">
+      <table className="tabular w-full table-fixed text-[14px] sm:text-[14px]">
         <caption className="sr-only">그대로 팔 때와 철거 후 땅으로 팔 때 비교</caption>
         <colgroup><col className="w-[30%]" /><col /><col /></colgroup>
         <thead>
-          <tr className="text-left text-[12px] text-subtle">
+          <tr className="text-left text-[13px] text-subtle">
             <th className="pb-2 font-semibold"></th>
             <th className="pb-2 font-bold">그대로 팔 때</th>
             <th className="pb-2 font-bold">철거 후 땅</th>
@@ -205,7 +205,7 @@ function CompareTable({ data, cmp }: { data: Analysis; cmp: Compare }) {
           </tr>
         </tbody>
       </table>
-      {known && cmp.overlap && <p className="mt-1 text-[12px] text-warn">예상 범위가 겹쳐서 실제로는 결과가 반대가 될 수도 있어요.</p>}
+      {known && cmp.overlap && <p className="mt-1 text-[13px] text-warn">예상 범위가 겹쳐서 실제로는 결과가 반대가 될 수도 있어요.</p>}
       <div className="mt-2">
         <Explain title="계산식·범위·빠진 비용">
           <p>그대로 팔 때 = 예상 판매가 − 중개보수 (범위 {pair(cmp.ranges.N_H)})</p>
@@ -223,7 +223,7 @@ function Breakeven({ cmp, known }: { cmp: Compare; known: boolean; costsComplete
   const b = cmp.base;
   return (
     <section className="panel" aria-labelledby="be">
-      <p id="be" className="text-[13px] font-bold text-subtle">철거비가 이 금액보다 적으면 철거가 이득이에요</p>
+      <p id="be" className="text-[14px] font-bold text-subtle">철거비가 이 금액보다 적으면 철거가 이득이에요</p>
       {b.D_star <= 0 ? (
         <p className="mt-1 text-[15px] font-bold">이 가격대에서는 철거비가 0원이어도 그대로 파는 쪽이 더 남아요.</p>
       ) : (
@@ -253,10 +253,10 @@ function NextSteps({ go, better }: { go: (t: Tab) => void; better: "broker" | "d
           <li key={t}>
             <button type="button" onClick={() => { go(tab); window.scrollTo({ top: 380, behavior: "smooth" }); }}
               className="press fig-pick relative block w-full px-5 py-3.5 text-left">
-              <span className="block text-[12px] font-semibold">{k}</span>
+              <span className="block text-[13px] font-semibold">{k}</span>
               <span className="block text-[17px] font-semibold">{t}</span>
               {better === tab && (
-                <span className="absolute right-5 top-0 h-[34px] w-[30px] bg-[url(/design/ribbon.svg)] bg-[length:100%_100%] pt-1 text-center text-[10px] font-semibold text-white">추천</span>
+                <span className="absolute right-5 top-0 h-[34px] w-[30px] bg-[url(/design/ribbon.svg)] bg-[length:100%_100%] pt-1 text-center text-[12px] font-semibold text-white">추천</span>
               )}
             </button>
           </li>
@@ -280,10 +280,10 @@ function ScoreBar({ lo, hi, base, score }: { lo: number; hi: number; base: numbe
         <span className="absolute top-1/2 h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand-strong shadow ring-2 ring-white transition-[left] duration-500"
           style={{ left: `${Math.max(0, Math.min(100, score))}%` }} aria-hidden />
       </div>
-      <div className="tabular mt-1.5 grid grid-cols-3 text-[11px] text-subtle">
-        <span>0점<br />{formatWon(lo)}</span>
-        <span className="text-center">50점(기본)<br />{formatWon(base)}</span>
-        <span className="text-right">100점<br />{formatWon(hi)}</span>
+      <div className="tabular mt-1.5 grid grid-cols-3 text-[12px] text-subtle">
+        <span>0점<br />{won1(lo)}</span>
+        <span className="text-center">50점(기본)<br />{won1(base)}</span>
+        <span className="text-right">100점<br />{won1(hi)}</span>
       </div>
     </div>
   );
@@ -294,29 +294,29 @@ function ConditionBreakdown({ base, final, c, range }: { base: number; final: nu
   const pts = (i: ConditionAssessment["items"][number]) => i.points ?? i.score;
   return (
     <div className="mt-3 rounded-xl bg-fill p-3.5">
-      <p className="whitespace-nowrap text-[14px] font-extrabold">집 상태 점수 {c.score != null && <span className="tabular text-[18px] text-brand-strong">{c.score}점</span>}<span className="text-[12px] font-bold text-subtle"> / 100</span></p>
-      <p className="text-[11px] font-bold text-subtle">{SOURCE[c.source]}</p>
+      <p className="whitespace-nowrap text-[14px] font-extrabold">집 상태 점수 {c.score != null && <span className="tabular text-[18px] text-brand-strong">{c.score}점</span>}<span className="text-[13px] font-bold text-subtle"> / 100</span></p>
+      <p className="text-[12px] font-bold text-subtle">{SOURCE[c.source]}</p>
       {range && c.score != null && <ScoreBar lo={range.min} hi={range.max} base={base} score={c.score} />}
-      <ul className="mt-3 space-y-1.5 border-t border-line pt-2.5 text-[13px]">
+      <ul className="mt-3 space-y-1.5 border-t border-line pt-2.5 text-[14px]">
         <li className="flex justify-between text-muted"><span>기본 점수</span><span className="tabular font-semibold">50점</span></li>
         {c.items.map((i) => (
           <li key={i.key} className="flex items-baseline justify-between gap-3">
-            <span className="min-w-0"><span className="font-semibold">{i.label}</span> <span className="text-[12px] text-subtle">{i.evidence}</span></span>
+            <span className="min-w-0"><span className="font-semibold">{i.label}</span> <span className="text-[13px] text-subtle">{i.evidence}</span></span>
             <span className={`tabular shrink-0 font-bold ${pts(i) > 0 ? "text-good" : "text-bad"}`}>{pts(i) > 0 ? "+" : ""}{pts(i)}점</span>
           </li>
         ))}
-        {c.items.length === 0 && <li className="text-[12px] text-subtle">가격에 영향을 줄 상태가 없었어요.</li>}
+        {c.items.length === 0 && <li className="text-[13px] text-subtle">가격에 영향을 줄 상태가 없었어요.</li>}
         {c.score != null && <li className="flex justify-between border-t border-line pt-1.5 font-extrabold"><span>합계</span><span className="tabular">{c.score}점</span></li>}
       </ul>
-      <div className="mt-3 rounded-lg bg-surface px-3 py-2.5 text-[13px]">
+      <div className="mt-3 rounded-lg bg-surface px-3 py-2.5 text-[14px]">
         <p className="flex justify-between text-muted"><span>공공자료 기본 예상가</span><span className="tabular">{formatWon(base)}</span></p>
         <p className="mt-1 flex items-baseline justify-between text-[15px] font-extrabold">
-          <span>확정 예상가 <span className={`tabular text-[12px] ${pct > 0 ? "text-good" : pct < 0 ? "text-bad" : "text-subtle"}`}>{pct > 0 ? "+" : ""}{pct}%</span></span>
+          <span>확정 예상가 <span className={`tabular text-[13px] ${pct > 0 ? "text-good" : pct < 0 ? "text-bad" : "text-subtle"}`}>{pct > 0 ? "+" : ""}{pct}%</span></span>
           <span className="tabular">{formatWon(final)}</span>
         </p>
       </div>
-      <p className="mt-2 text-[11px] text-subtle">50점이 공공자료 그대로의 값이에요. 1점 내려갈 때마다 0.5%, 올라갈 때마다 0.24% 바뀌어요(최저 −25%, 최고 +12%).</p>
-      {!c.notes && <p className="mt-1 text-[12px] text-subtle">아래 ‘질문 답 바꾸기’에서 집 상태를 글로 적으면 더 정확해져요.</p>}
+      <p className="mt-2 text-[12px] text-subtle">50점이 공공자료 그대로의 값이에요. 1점 내려갈 때마다 0.5%, 올라갈 때마다 0.24% 바뀌어요(최저 −25%, 최고 +12%).</p>
+      {!c.notes && <p className="mt-1 text-[13px] text-subtle">아래 ‘질문 답 바꾸기’에서 집 상태를 글로 적으면 더 정확해져요.</p>}
     </div>
   );
 }
@@ -326,42 +326,42 @@ function RefCard({ r, title }: { r: Reference; title: string }) {
   const est = r.estimated && v?.value != null;
   return (
     <Card>
-      <p className="text-[13px] font-bold text-subtle">{title}</p>
+      <p className="text-[14px] font-bold text-subtle">{title}</p>
       <p className="num-in tabular mt-1 text-[22px] font-extrabold">{r.value == null ? "산정 보류" : formatWon(r.value)}</p>
       {r.condition && r.baseValue != null && <ConditionBreakdown base={r.baseValue} final={r.value!} c={r.condition} range={r.baseRange} />}
       {r.condition && r.baseRange ? null : r.condition && r.range ? (
-        <p className="text-[12px] text-subtle">상태 반영 범위 {formatWon(r.range.min)} ~ {formatWon(r.range.max)}</p>
+        <p className="text-[13px] text-subtle">상태 반영 범위 {formatWon(r.range.min)} ~ {formatWon(r.range.max)}</p>
       ) : est && v?.range ? (
-        <p className="text-[12px] text-subtle">추정 범위 {formatWon(v.range.min)} ~ {formatWon(v.range.max)}
+        <p className="text-[13px] text-subtle">추정 범위 {formatWon(v.range.min)} ~ {formatWon(v.range.max)}
           {v.agreement && <span className={v.agreement === "check" ? " font-bold text-warn" : ""}> · {AGREE[v.agreement]}</span>}</p>
       ) : (
-        <p className="text-[12px] text-subtle">{r.status === "median" ? `${r.sampleSize}건 단가 중앙값` : r.status === "single" ? "단일 사례 환산값" : "자료 부족"}
+        <p className="text-[13px] text-subtle">{r.status === "median" ? `${r.sampleSize}건 단가 중앙값` : r.status === "single" ? "단일 사례 환산값" : "자료 부족"}
           {r.range && ` · 관측 범위 ${formatWon(r.range.min)} ~ ${formatWon(r.range.max)}`}</p>
       )}
       {est && v && (
         <details className="group mt-3 rounded-xl bg-fill px-3.5 py-3">
-          <summary className="flex cursor-pointer list-none items-center justify-between text-[13px] font-bold text-muted">
+          <summary className="flex cursor-pointer list-none items-center justify-between text-[14px] font-bold text-muted">
             어떻게 계산했나요? <span aria-hidden className="transition-transform group-open:rotate-90">›</span>
           </summary>
         <div className="mt-2 space-y-2">
-          <ul className="space-y-1.5 text-[13px]">
+          <ul className="space-y-1.5 text-[14px]">
             {v.methods.filter((m) => m.value).map((m) => (
               <li key={m.key} className="rounded-lg bg-fill px-3 py-2">
                 <span className="flex items-baseline justify-between gap-2">
                   <b>{m.name}</b>
-                  <span className="tabular font-bold">{formatWon(m.value!)}{m.share != null && <span className="ml-1 text-[11px] font-normal text-subtle">반영 {Math.round(m.share * 100)}%</span>}</span>
+                  <span className="tabular font-bold">{formatWon(m.value!)}{m.share != null && <span className="ml-1 text-[12px] font-normal text-subtle">반영 {Math.round(m.share * 100)}%</span>}</span>
                 </span>
-                <span className="block text-[12px] text-muted">{m.detail}</span>
+                <span className="block text-[13px] text-muted">{m.detail}</span>
               </li>
             ))}
           </ul>
-          <p className="text-[12px] text-muted">이 땅의 보정: {v.factors.map((f) => `${f.label} ${f.factor === 1 ? "±0%" : `${f.factor > 1 ? "+" : ""}${Math.round((f.factor - 1) * 100)}%`}`).join(", ")}</p>
-          {r.notes.map((n) => <p key={n} className="text-[12px] text-warn">{n}</p>)}
-          {r.extended && <p className="text-[12px] text-muted">{r.extended.note}: {r.extended.sampleSize}건 · {formatWon(r.extended.value)}</p>}
+          <p className="text-[13px] text-muted">이 땅의 보정: {v.factors.map((f) => `${f.label} ${f.factor === 1 ? "±0%" : `${f.factor > 1 ? "+" : ""}${Math.round((f.factor - 1) * 100)}%`}`).join(", ")}</p>
+          {r.notes.map((n) => <p key={n} className="text-[13px] text-warn">{n}</p>)}
+          {r.extended && <p className="text-[13px] text-muted">{r.extended.note}: {r.extended.sampleSize}건 · {formatWon(r.extended.value)}</p>}
         </div>
         </details>
       )}
-      {!est && r.notes.map((n) => <p key={n} className="mt-1 text-[12px] text-warn">{n}</p>)}
+      {!est && r.notes.map((n) => <p key={n} className="mt-1 text-[13px] text-warn">{n}</p>)}
       {r.decisions.some((d) => d.included) && (
         <Explain title={`참고한 주변 거래 ${r.decisions.filter((d) => d.included).length}건 보기`}>
           <ul className="space-y-1">{r.decisions.map((d, i) => (
@@ -392,7 +392,7 @@ function BinzibeLink() {
         className="press flex h-12 items-center justify-center  fig-cta text-[15px]">빈집애에서 신청</a>
       <a href="https://www.binzibe.kr/main/html/maintenance5.html" target="_blank" rel="noopener noreferrer"
         className="press flex h-12 items-center justify-center rounded-xl bg-fill-strong text-[15px] font-bold">구청 담당 찾기</a>
-      <p className="col-span-2 text-[12px] text-subtle">빈집애는 정부의 빈집 철거 지원 통합 창구예요. 심사·지원은 구·군청이 해요.</p>
+      <p className="col-span-2 text-[13px] text-subtle">빈집애는 정부의 빈집 철거 지원 통합 창구예요. 심사·지원은 구·군청이 해요.</p>
     </div>
   );
 }
@@ -421,7 +421,7 @@ function PriceTrend({ data }: { data: Analysis }) {
     <section aria-labelledby="trend" className="panel space-y-6">
       <div>
         <h2 id="trend" className="text-[18px] font-extrabold">가격 변동</h2>
-        <p className="mt-1 text-[13px] text-subtle">지금까지의 기록이에요. 앞으로의 가격을 예측한 값이 아니에요.{summary && <> 최근 5년: <b className="text-ink">{summary}</b></>}</p>
+        <p className="mt-1 text-[14px] text-subtle">지금까지의 기록이에요. 앞으로의 가격을 예측한 값이 아니에요.{summary && <> 최근 5년: <b className="text-ink">{summary}</b></>}</p>
       </div>
       {off.length > 0 && (
         <LineChart title="공식 가격(연도별)" labels={off.map((p) => String(p.year))}
@@ -453,11 +453,11 @@ function DemolitionEstimate({ data }: { data: Analysis }) {
     <section aria-labelledby="demo-est" className="panel">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="demo-est" className="text-[18px] font-extrabold">예상 철거비</h2>
-        <span className="text-[12px] font-bold text-subtle">견적 아님 · 개략 범위</span>
+        <span className="text-[13px] font-bold text-subtle">견적 아님 · 개략 범위</span>
       </div>
       <p className="num-in tabular mt-1 text-[24px] font-extrabold">{formatWon(e.min)} ~ {formatWon(e.max)}</p>
-      <p className="mt-1 text-[13px] text-muted">결과는 가운데 값 {formatWon(e.mid)}으로 계산했어요. 실제 금액은 현장 견적으로 정해져요.</p>
-      <ul className="mt-3 space-y-1 text-[13px]">
+      <p className="mt-1 text-[14px] text-muted">결과는 가운데 값 {formatWon(e.mid)}으로 계산했어요. 실제 금액은 현장 견적으로 정해져요.</p>
+      <ul className="mt-3 space-y-1 text-[14px]">
         {e.items.map((i) => (
           <li key={i.label} className="flex flex-wrap items-baseline justify-between gap-x-3 border-t border-line pt-1.5 first:border-t-0">
             <span><b>{i.label}</b> <span className="text-subtle">{i.note}</span></span>
@@ -465,7 +465,7 @@ function DemolitionEstimate({ data }: { data: Analysis }) {
           </li>
         ))}
       </ul>
-      {e.notes.map((n) => <p key={n} className="mt-2 text-[12px] text-subtle">{n}</p>)}
+      {e.notes.map((n) => <p key={n} className="mt-2 text-[13px] text-subtle">{n}</p>)}
     </section>
   );
 }
@@ -512,15 +512,15 @@ function BrokerConnect({ data, user }: { data: Analysis; user: User | null }) {
     <li className="flex flex-wrap items-center justify-between gap-2 border-t border-line py-2.5 first:border-t-0">
       <span className="min-w-0">
         <b className="text-[15px]">{o.name}</b>
-        {o.phone && <a href={`tel:${o.phone.replace(/[^0-9]/g, "")}`} className="tabular ml-2 text-[12px] text-muted underline-offset-2 hover:underline">{o.phone}</a>}
-        <span className="block text-[12px] text-subtle">
+        {o.phone && <a href={`tel:${o.phone.replace(/[^0-9]/g, "")}`} className="tabular ml-2 text-[13px] text-muted underline-offset-2 hover:underline">{o.phone}</a>}
+        <span className="block text-[13px] text-subtle">
           {o.distanceM != null && <span className="font-bold text-ink">집에서 {distText(o.distanceM)} · </span>}
           {o.roadAddr || o.jibunAddr}
         </span>
       </span>
       <span className="flex shrink-0 gap-1.5">
         {mapLinks(o).map(([label, href]) => (
-          <a key={label} href={href} target="_blank" rel="noopener noreferrer" className="rounded-lg bg-fill px-3 py-1.5 text-[13px] font-bold hover:bg-fill-strong">{label}</a>
+          <a key={label} href={href} target="_blank" rel="noopener noreferrer" className="rounded-lg bg-fill px-3 py-1.5 text-[14px] font-bold hover:bg-fill-strong">{label}</a>
         ))}
       </span>
     </li>
@@ -552,7 +552,7 @@ function BrokerConnect({ data, user }: { data: Analysis; user: User | null }) {
           </div>
           {list.sameDong.length > 0 && (
             <div>
-              <p className="text-[14px] font-extrabold">{list.dong} 사무소 {list.sameDong.length}곳{list.sortedBy === "distance" && <span className="ml-1 text-[12px] font-bold text-subtle">가까운 순</span>}</p>
+              <p className="text-[14px] font-extrabold">{list.dong} 사무소 {list.sameDong.length}곳{list.sortedBy === "distance" && <span className="ml-1 text-[13px] font-bold text-subtle">가까운 순</span>}</p>
               <ul className="mt-1">{list.sameDong.map((o) => <Row key={o.regNo + o.name} o={o} />)}</ul>
             </div>
           )}
@@ -563,9 +563,8 @@ function BrokerConnect({ data, user }: { data: Analysis; user: User | null }) {
             </details>
           )}
           {list.total === 0 && <Notice>이 지역에 등록된 영업 중인 중개사무소 정보가 없어요.</Notice>}
-          <p className="text-[12px] text-subtle">
+          <p className="text-[13px] text-subtle">
             자료: {list.source}{list.sortedBy === "distance" ? " · 전화번호·위치: 카카오 로컬. 집에서 가까운 순이에요" : ""}. 특정 사무소를 추천하는 것이 아니에요.
-            {list.localNote && <span className="block text-warn">{list.localNote}</span>}
           </p>
         </div>
       )}

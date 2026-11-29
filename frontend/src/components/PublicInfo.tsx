@@ -27,7 +27,7 @@ export function Checks({ checks }: { checks: Check[] }) {
           <p className={`text-[14px] font-bold ${c.status === "fail" && c.key !== "consistency" ? "text-bad" : "text-warn"}`}>
             {ISSUE_TITLE[c.key]?.[c.status as "fail" | "unknown"] ?? `${c.label}: ${c.status === "fail" ? "해당하지 않아요" : "확인이 필요해요"}`}
           </p>
-          {c.detail && <p className="mt-1 text-[13px] text-muted">{c.detail}</p>}
+          {c.detail && <p className="mt-1 text-[14px] text-muted">{c.detail}</p>}
         </li>
       ))}
     </ul>
@@ -37,7 +37,7 @@ export function Checks({ checks }: { checks: Check[] }) {
 function Row({ k, v }: { k: string; v: React.ReactNode }) {
   return (
     <div className="py-1 text-[18px] leading-snug">
-      <span className="text-[13px] font-medium">{k} · </span>
+      <span className="text-[14px] font-medium">{k} · </span>
       <span className="font-semibold">{v ?? <span className="text-subtle">확인 안 됨</span>}</span>
     </div>
   );
@@ -78,7 +78,7 @@ export function PublicInfo({ lookup, compact, onWall }: { lookup: Info; compact?
       )}
       <Checks checks={lookup.checks} />
       {b.ok ? (
-        <div className={onWall ? "space-y-1" : "space-y-0.5"}>
+        <div className={onWall ? "fig-card px-5 py-3" : "space-y-0.5"}>
           <Row k="건물 종류" v={[...new Set(b.data.map((x) => x.mainPurpsCdNm))].join(", ")} />
           <Row k="지은 해" v={approval(main?.useAprDay)} />
           <Row k="구조·층수" v={[main?.strctCdNm, main?.grndFlrCnt != null ? `${main.grndFlrCnt}층` : null].filter(Boolean).join(" · ") || null} />
@@ -106,7 +106,7 @@ export function PublicInfo({ lookup, compact, onWall }: { lookup: Info; compact?
         {!lookup.landUse.ok && <div className="mt-2"><ProviderErrorBox error={lookup.landUse.error} title="토지이용계획" /></div>}
         <TradeStatus label="주변 주택 거래" t={lookup.houseTrades} />
         <TradeStatus label="주변 토지 거래" t={lookup.landTrades} />
-        <p className="mt-2 text-[12px] text-subtle">모두 정부 공공자료(건축물대장·토지특성·실거래가)예요. 공시지가는 참고용이며 판매가격이 아니에요.</p>
+        <p className="mt-2 text-[13px] text-subtle">모두 정부 공공자료(건축물대장·토지특성·실거래가)예요. 공시지가는 참고용이며 판매가격이 아니에요.</p>
       </details>
     </section>
   );
@@ -117,7 +117,7 @@ function TradeStatus({ label, t }: { label: string; t?: Info["houseTrades"] }) {
   if (!t.ok) return "error" in t ? <div className="mt-2"><ProviderErrorBox error={t.error} title={label} /></div> : null;
   const failed = t.failedMonths ?? [];
   return (
-    <p className="mt-2 text-[12px] text-subtle">
+    <p className="mt-2 text-[13px] text-subtle">
       {label}: {"data" in t ? `같은 구 최근 2년 ${t.data.length}건` : "조회됨"}
       {failed.length > 0 && <span className="text-warn"> · 못 받은 달 {failed.join(", ")}</span>}
     </p>

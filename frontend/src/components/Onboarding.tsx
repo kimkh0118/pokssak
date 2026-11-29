@@ -28,7 +28,7 @@ function Art({ kind }: { kind: (typeof SLIDES)[number]["art"] }) {
           <div key={b.l} className="flex flex-col items-center gap-2">
             <span className="text-[15px] font-extrabold tabular">{b.v}</span>
             <span className={`onb-bar w-20 rounded-t-xl ${b.c}`} style={{ height: b.h, animationDelay: `${0.1 + i * 0.12}s` }} />
-            <span className="text-[13px] font-bold text-muted">{b.l}</span>
+            <span className="text-[14px] font-bold text-muted">{b.l}</span>
           </div>
         ))}
       </div>
@@ -38,7 +38,7 @@ function Art({ kind }: { kind: (typeof SLIDES)[number]["art"] }) {
       <svg width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="#90302f" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className="onb-ring">
         <path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
       </svg>
-      <span className="absolute -right-3 -top-3 rounded-full bg-bad px-2.5 py-1 text-[13px] font-extrabold text-white shadow">+3.4%</span>
+      <span className="absolute -right-3 -top-3 rounded-full bg-bad px-2.5 py-1 text-[14px] font-extrabold text-white shadow">+3.4%</span>
     </div>
   );
 }
@@ -95,7 +95,7 @@ export function Onboarding() {
         ) : (
           <button type="button" onClick={() => go(i + 1)} className="press h-14 w-full  fig-cta text-[17px]">다음</button>
         )}
-        <p className="mt-3 text-center text-[13px] text-subtle">
+        <p className="mt-3 text-center text-[14px] text-subtle">
           이미 계정이 있나요? <Link href={loginHref} className="font-bold text-ink underline underline-offset-2">로그인</Link>
         </p>
       </div>

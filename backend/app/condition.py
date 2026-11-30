@@ -57,11 +57,11 @@ PROMPT_VERSION = "2026-11-29"  # 목록·안내문을 바꾸면 올린다(저장
 
 RULES: list[tuple[str, str]] = [
     ("structural", r"붕괴|기울|금\s*(이|도)?\s*크게|큰\s*금|구조\s*(위험|문제)|기둥.{0,6}(썩|위험)|벽.{0,6}무너"),
-    ("leak", r"누수|새요|샌다|샙니다|새는|새서|새고|균열|금\s*(이\s*)?(가|갔)|곰팡이|습기|결로"),
+    ("leak", r"누수|물이?\s*(떨어|스며|차올)|새요|샌다|샙니다|새는|새서|새고|균열|금\s*(이\s*)?(가|갔)|곰팡이|습기|결로"),
     ("roof_slate", r"슬레이트|석면"),
     ("roof_damage", r"지붕.{0,6}(낡|파손|부서|깨)|기와.{0,6}(깨|파손)"),
     ("repair_full", r"리모델링|전면\s*수리|올\s*수리|새로\s*고쳤"),
-    ("repair_partial", r"(도배|장판|싱크대|보일러|창호|화장실).{0,12}(새로|교체|수리|바꿨|바꾸)|부분\s*수리|수리\s*(를\s*)?(했|함|완료)|고쳤어|손\s*봤"),
+    ("repair_partial", r"(도배|장판|싱크대|보일러|창호|창문|샷시|화장실).{0,12}(새로|교체|수리|바꿨|바꾸|갈았)|부분\s*수리|수리\s*(를\s*)?(했|함|완료)|고쳤|손\s*봤"),
     ("well_kept", r"관리\s*(가|를|도)?\s*잘|깨끗|상태\s*(가\s*)?좋|바로\s*살\s*수"),
     ("worn", r"낡|오래\s*됐|노후|손\s*볼\s*곳"),
     ("ruined", r"폐가|흉가|사람(이)?\s*못\s*살|엉망|방치"),
@@ -76,7 +76,7 @@ RULES: list[tuple[str, str]] = [
     ("env_bad", r"소음|시끄|냄새|공장|무덤|묘지|철탑|고압선|어둡"),
 ]
 NEG_BEFORE = re.compile(r"(안|못)\s*$")
-NEG_AFTER = re.compile(r"^[가-힣\s]{0,7}?(없|않|아니)")
+NEG_AFTER = re.compile(r"^[가-힣\s]{0,7}?(없|않|아니|고쳤|고침|수리했|수리해|해결|잡았)")  # '누수는 다 고쳤어요'처럼 해결된 일도 뺀다
 NOT_HEAD = {"access_none", "access_narrow", "occupied_dispute"}  # 표현 자체에 '안·못'이 들어가는 항목
 # 화면의 예시 문장만 고른 글은 규칙으로 정확히 알 수 있어 AI를 부르지 않는다
 HINTS = ("비 오면 물이 새요", "지붕이 슬레이트예요", "작년에 수리했어요", "차가 못 들어가요", "짐이 많이 남아 있어요",
@@ -93,10 +93,10 @@ def from_choices(answers: dict) -> dict[str, dict]:
     s: dict[str, dict] = {}
     cond = {"usable": 1, "old": -1, "severe": -2}.get(answers.get("condition") or "")
     if cond is not None:
-        s["maintenance"] = {"score": cond, "evidence": "질문: 집 상태"}
+        s["maintenance"] = {"score": cond, "evidence": "질문: 집 상태 " + {1: "괜찮음", -1: "낡음", -2: "아주 심함"}[cond]}
     acc = {"good": 1, "narrow": -1, "none": -2}.get(answers.get("access") or "")
     if acc is not None:
-        s["access"] = {"score": acc, "evidence": "질문: 진입로"}
+        s["access"] = {"score": acc, "evidence": "질문: 진입로 " + {1: "잘 들어옴", -1: "좁음", -2: "못 들어옴"}[acc]}
     if answers.get("usage") in ("occupied", "storage"):
         s["occupancy"] = {"score": -1, "evidence": "질문: 사람이 살거나 짐이 있음"}
     if answers.get("ownership") in ("joint", "other") or answers.get("ownerMismatch"):
@@ -248,12 +248,25 @@ def assess(answers: dict, notes: str | None, who: str | None = None, member: boo
     fixed = from_checks(answers.get("checks")) | {k: v for k, v in choices.items() if k in ("maintenance", "access")}
     scores = {k: v for k, v in choices.items() if k not in fixed}
     source = "choices"
+    heard: list[dict] = []  # 글에서 읽은 내용과 점수에 썼는지(안 썼으면 왜인지)
     notes = (notes or "").strip()
     if notes:
         codes, source = findings_of(notes, who, member)
-        for k, v in scores_of(codes).items():
+        text_scores = scores_of(codes)
+        for k, v in text_scores.items():
             if k not in fixed and (k not in scores or v["score"] < scores[k]["score"]):
                 scores[k] = v | {"fromText": True}
+        for c in FINDINGS:
+            if c not in codes:
+                continue
+            k, name = FINDINGS[c][0], FINDINGS[c][2]
+            if k in fixed or not scores.get(k, {}).get("fromText"):
+                answered = (fixed.get(k) or scores[k])["evidence"]
+                heard.append({"code": c, "label": name, "used": False, "why": f"고른 답을 따랐어요({answered})"})
+            elif name in text_scores[k]["evidence"].split(", "):
+                heard.append({"code": c, "label": name, "used": True, "why": None})
+            else:
+                heard.append({"code": c, "label": name, "used": False, "why": "비슷한 내용은 한 번만 반영했어요"})
     scores |= fixed
     items = []
     total = 0.0
@@ -265,9 +278,10 @@ def assess(answers: dict, notes: str | None, who: str | None = None, member: boo
             continue
         pct = sc * step
         total += pct
-        items.append({"key": key, "label": label, "score": sc, "pct": pct, "evidence": scores[key]["evidence"]})
+        items.append({"key": key, "label": label, "score": sc, "pct": pct, "evidence": scores[key]["evidence"],
+                      "from": "text" if scores[key].get("fromText") else "check" if scores[key]["evidence"].startswith("체크") else "question"})
     pct = max(MIN_PCT, min(MAX_PCT, total))
-    return {"pct": round(pct, 1), "items": items, "source": source, "notes": notes or None,
+    return {"pct": round(pct, 1), "items": items, "source": source, "notes": notes or None, "heard": heard if notes else None,
             "capped": pct != total}
 
 

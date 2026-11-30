@@ -180,3 +180,18 @@ def test_few_nearby_trades_lower_house_score():
     ok = {"ok": True, "data": [{"dealDate": "2026-10-01", "umdNm": "우동", "amountWon": 1, "landArea": 90}]}
     assert comps.market_count(ok, {"umdNm": "우동"}, ["202610"]) == 1
     assert comps.market_count(ok | {"failedMonths": ["202609"]}, {"umdNm": "우동"}, ["202610"]) is None
+
+
+def test_글에서_읽은_내용과_반영_여부를_남긴다():
+    a = condition.assess(BASE | {"checks": {"leak": "none"}}, "비 오면 물이 새요. 지붕이 슬레이트예요.")
+    by = {h["code"]: h for h in a["heard"]}
+    assert by["roof_slate"]["used"] and not by["leak"]["used"] and "체크" in by["leak"]["why"]
+    roof = next(i for i in a["items"] if i["key"] == "roof")
+    assert roof["from"] == "text" and not any(i["key"] == "structure" for i in a["items"])
+    assert condition.assess(BASE, None)["heard"] is None
+    assert condition.assess(BASE, "마당에 감나무가 있어요")["heard"] == []
+
+
+def test_고친_일은_깎지_않는다():
+    assert condition.findings_from_rules("작년에 누수는 다 고쳤고 멀쩡해요") == ["repair_partial"]
+    assert "leak" in condition.findings_from_rules("천장에서 물이 떨어져요")

@@ -56,6 +56,7 @@ export function ResultView({ id }: { id: string }) {
       {tab === "summary" && (
         <div className="space-y-4">
           {!blocked && <Evidence data={data} />}
+          {!blocked && <Heard data={data} />}
           {!blocked && <section aria-labelledby="cmp" className="panel">
             <h2 id="cmp" className="text-[18px] font-extrabold">남는 돈은 이렇게 계산했어요</h2>
             {cmp ? <CompareTable data={data} cmp={cmp} /> : <Notice>주변 거래 자료가 없어 비교할 수 없어요.</Notice>}
@@ -65,7 +66,7 @@ export function ResultView({ id }: { id: string }) {
           {(data.answers as { draft?: boolean }).draft && (
             <Notice tone="warn">질문에 답하면 더 정확해져요.</Notice>
           )}
-          <details className="panel group" open={(data.answers as { draft?: boolean }).draft || undefined}>
+          <details id="answers-box" className="panel group" open={(data.answers as { draft?: boolean }).draft || undefined}>
             <summary className="flex cursor-pointer list-none items-center justify-between text-[16px] font-extrabold">
               질문 답 바꾸기<span aria-hidden className="text-subtle transition group-open:rotate-90">›</span>
             </summary>
@@ -167,6 +168,57 @@ function Evidence({ data }: { data: Analysis }) {
         ))}
       </ul>
       <p className="mt-3 text-[13px] text-subtle">출처 국토교통부{missing > 0 && ", !는 오차가 클 수 있어요"}</p>
+    </section>
+  );
+}
+
+// 내 답변이 집값에 어떻게 들어갔는지: 고른 답과 쓴 글을 나눠 항목마다 점수로 보여준다. 반영하지 않은 내용도 이유와 함께 남긴다.
+function Heard({ data }: { data: Analysis }) {
+  const c = data.reference.house.condition;
+  const { baseValue: base, value } = data.reference.house;
+  if (!c) return null;
+  const answers = c.items.filter((i) => i.key !== "demand");
+  const fromText = (i: (typeof answers)[number]) => (i.from ? i.from === "text" : !/^(질문|체크):/.test(i.evidence));
+  const picked = answers.filter((i) => !fromText(i)), text = answers.filter(fromText);
+  const ignored = c.heard?.filter((h) => !h.used) ?? [];
+  const row = (i: (typeof answers)[number]) => {
+    const p = i.points ?? i.score;
+    return (
+      <li key={i.key} className="flex items-baseline justify-between gap-3 py-2 text-[15px]">
+        <span className="min-w-0"><b className="font-semibold">{i.evidence.replace(/^(질문|체크): ?/, "")}</b> {i.label !== i.evidence && <span className="text-[13px] text-subtle">{i.label}</span>}</span>
+        <span className={`tabular shrink-0 font-bold ${p > 0 ? "text-good" : "text-bad"}`}>{p > 0 ? "+" : ""}{p}점</span>
+      </li>
+    );
+  };
+  return (
+    <section className="panel" aria-labelledby="heard">
+      <h2 id="heard" className="text-[18px] font-extrabold">내 답변이 이렇게 반영됐어요</h2>
+      <h3 className="mt-3 text-[14px] font-bold text-muted">고른 답</h3>
+      {picked.length ? <ul className="divide-y divide-line">{picked.map(row)}</ul> : <p className="py-2 text-[15px] text-muted">집값을 바꾼 답이 없어요</p>}
+      <h3 className="mt-3 text-[14px] font-bold text-muted">쓴 글 {c.notes && <span className="font-normal text-subtle">{c.source === "ai" ? "AI가 읽음" : "AI 없이 키워드로 읽음"}</span>}</h3>
+      {!c.notes ? <p className="py-2 text-[15px] text-muted">적은 글이 없어요</p> : (
+        <>
+          <blockquote className="mt-2 line-clamp-4 whitespace-pre-line rounded-[9px] bg-fill px-4 py-3 text-[15px]">{c.notes}</blockquote>
+          <ul className="divide-y divide-line">
+            {text.map(row)}
+            {ignored.map((h) => (
+              <li key={h.code} className="py-2 text-[15px]">
+                <span className="flex items-baseline justify-between gap-3"><b className="font-semibold">{h.label}</b><span className="shrink-0 text-[14px] text-subtle">따로 반영 안 함</span></span>
+                <span className="block text-[13px] text-subtle">{h.why}</span>
+              </li>
+            ))}
+          </ul>
+          {!text.length && !ignored.length && <p className="py-2 text-[15px] text-muted">글에서 집값에 영향을 줄 내용을 찾지 못했어요</p>}
+          {c.source === "rules" && <p className="text-[13px] text-warn">키워드로 읽어서 놓친 내용이 있을 수 있어요.</p>}
+        </>
+      )}
+      {base != null && value != null && (
+        <p className="tabular mt-3 flex flex-wrap items-baseline justify-between gap-x-3 border-t border-line pt-3 text-[15px]">
+          <span className="text-muted">예상 집값{answers.length < c.items.length && "(주변 거래 감점 포함)"}</span><span>{formatWon(base)} <span aria-label="에서">→</span> <b>{formatWon(value)}</b></span>
+        </p>
+      )}
+      <a href="#answers-box" className="mt-3 inline-flex min-h-10 items-center text-[14px] font-bold text-brand-strong underline underline-offset-4"
+        onClick={() => { const d = document.getElementById("answers-box"); if (d instanceof HTMLDetailsElement) d.open = true; }}>답이 다르면 고치기</a>
     </section>
   );
 }
@@ -333,7 +385,6 @@ function NextSteps({ go, better }: { go: (t: Tab) => void; better: "broker" | "d
 
 const AGREE = { good: "세 방법이 비슷해요", check: "방법별 차이가 커요", single: "한 가지 방법으로만 계산했어요" } as const;
 
-const SOURCE = { ai: "AI가 설명을 읽고 매긴 점수", rules: "설명 속 키워드로 매긴 점수", choices: "질문 답으로 매긴 점수" } as const;
 
 /** 상태 점수: 기본 예상가 → 항목별 +/− → 최종 예상가 */
 function ScoreBar({ lo, hi, base, score }: { lo: number; hi: number; base: number; score: number }) {
@@ -360,8 +411,7 @@ function ConditionBreakdown({ base, final, c, range }: { base: number; final: nu
   return (
     <div className="mt-3">
       <p className="whitespace-nowrap text-[14px] font-extrabold">집 상태 점수 {c.score != null && <span className="tabular text-[18px] text-brand-strong">{c.score}점</span>}<span className="text-[13px] font-bold text-subtle"> / 100</span><Tip title="집 상태 점수"><p>모든 집은 50점에서 시작해요. 50점은 공공자료로 계산한 값 그대로예요.</p><p>1점 내려갈 때마다 0.5% 낮아지고, 1점 올라갈 때마다 0.24% 높아져요. 가장 낮으면 −25%, 가장 높으면 +12%예요.</p><p>주변 집 거래가 최근 2년에 5건 이하면 살 사람이 적다고 보고 점수를 낮춰요(3~5건 −4점, 1~2건 −8점, 없음 −14점). 땅도 잘 안 팔리면 절반만 낮춰요. 그만큼 철거 후 땅으로 파는 쪽이 유리해져요.</p><p>‘질문 답 바꾸기’에서 집 상태를 더 알려 주면 정확해져요.</p></Tip></p>
-      <p className="text-[12px] font-bold text-subtle">{SOURCE[c.source]}</p>
-      {range && c.score != null && <ScoreBar lo={range.min} hi={range.max} base={base} score={c.score} />}
+            {range && c.score != null && <ScoreBar lo={range.min} hi={range.max} base={base} score={c.score} />}
       <details className="group mt-3 rounded-[9px] bg-fill px-4 py-3">
       <summary className="flex cursor-pointer list-none items-center justify-between text-[15px] font-bold">점수 내역 <span aria-hidden className="transition-transform group-open:rotate-90">›</span></summary>
       <ul className="mt-2 space-y-1.5 text-[14px]">
@@ -402,16 +452,19 @@ function Trades({ decisions }: { decisions: Reference["decisions"] }) {
   );
   return (
     <div className="mt-3">
-      <Tip title={`참고한 거래 ${used.length}건`} label={`참고한 주변 거래 ${used.length}건`} row>
+      <details className="group rounded-[9px] bg-fill px-4">
+        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between text-[15px] font-bold">
+          참고한 주변 거래 {used.length}건 <span aria-hidden className="transition-transform group-open:rotate-90">›</span>
+        </summary>
         <ul className="divide-y divide-line">{used.map(row)}</ul>
         {out.length > 0 && (
-          <details className="rounded-[9px] bg-fill px-4">
+          <details className="border-t border-line">
             <summary className="flex min-h-12 cursor-pointer items-center text-[15px] font-bold">계산에서 뺀 거래 {out.length}건</summary>
             <ul className="divide-y divide-line">{out.map(row)}</ul>
           </details>
         )}
-        <p className="text-[13px] text-subtle">번지 일부는 공공자료에서 가려져 있어요.</p>
-      </Tip>
+        <p className="pb-3 text-[13px] text-subtle">번지 일부는 공공자료에서 가려져 있어요.</p>
+      </details>
     </div>
   );
 }

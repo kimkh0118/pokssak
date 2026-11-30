@@ -57,11 +57,11 @@ export function SiteHeader() {
           ))}
         </nav>
         {user === undefined ? <span className="h-8 w-16" aria-hidden /> : user ? (
-          <Link href="/more" className="grid h-9 w-9 place-items-center rounded-full bg-sign text-[14px] font-extrabold text-white md:hidden" aria-label={`내 계정 ${user.email}`}>
+          <Link href="/more" className="grid h-9 w-9 place-items-center rounded-full bg-sign text-[14px] font-extrabold text-white" aria-label={`내 계정 ${user.email}`}>
             {user.email[0]?.toUpperCase()}
           </Link>
         ) : (
-          <Link href="/login" className="rounded-full bg-white px-3.5 py-1.5 shadow-[1px_1px_5px_rgba(0,0,0,.15)] text-[14px] font-bold md:hidden">로그인</Link>
+          <Link href="/login" className="press grid h-9 place-items-center rounded-full bg-brand px-4 text-[14px] font-bold text-white">로그인</Link>
         )}
       </div>
     </header>

@@ -47,6 +47,18 @@ export const isPublicPath = (p: string) => PUBLIC_PATHS.some((x) => p === x || p
 export const MEMBER_PATHS = ["/my", "/notifications", "/notify", "/inquiry", "/admin"];
 export const isMemberPath = (p: string) => MEMBER_PATHS.some((x) => p === x || p.startsWith(x + "/"));
 
+const GUEST = "guest-entry";
+/** 이번 방문은 게스트로 쓴다(앱을 다시 열면 로그인을 다시 물어본다) */
+export function enterAsGuest() {
+  try { sessionStorage.setItem(GUEST, "1"); } catch {}
+}
+/** 저장소를 못 쓰는 브라우저에서는 로그인 화면에 갇히지 않게 통과시킨다 */
+export function isGuestEntry() {
+  try { return sessionStorage.getItem(GUEST) === "1"; } catch { return true; }
+}
+/** 앱 첫 진입 화면: 로그인 또는 게스트를 먼저 고른다 */
+export const isEntryPath = (p: string) => p === "/" || p.startsWith("/analyze");
+
 /** 처음 가입·동의를 마친 직후 한 번은 알림 안내 화면을 거친다(이미 '다음에'를 눌렀거나 봤으면 바로 이동) */
 export function afterConsent(next: string) {
   try {

@@ -48,6 +48,7 @@ export function ResultView({ id }: { id: string }) {
 
       <DataIssue data={data} onDone={setData} />
       <Verdict data={data} />
+      {!blocked && <Evidence data={data} />}
       <WatchCta data={data} user={user} saved={saveState} onSaved={() => setSaveState("new")} />
 
       <ResultTabs tab={tab} setTab={setTab} blocked={blocked} />
@@ -124,6 +125,43 @@ function ResultTabs({ tab, setTab, blocked }: { tab: Tab; setTab: (t: Tab) => vo
         ))}
       </div>
     </div>
+  );
+}
+
+// 계산에 쓴 자료: 무엇을 몇 건 썼고 무엇이 빠졌는지 그대로 보여준다(없는 자료를 좋게 꾸미지 않는다)
+function Evidence({ data }: { data: Analysis }) {
+  const trade = (k: "houseTrades" | "landTrades", r: Reference): [boolean, string] => {
+    const st = data.tradeStatus[k], n = r.decisions.filter((d) => d.included).length;
+    if (!st.ok) return [false, "불러오지 못함"];
+    if (!n) return [false, "비교할 거래 없음"];
+    const base = `${n}건 비교`;
+    if (n < 3) return [false, `${n}건뿐`];
+    return st.failedMonths?.length ? [false, `${base}, 일부 달 빠짐`] : [true, base];
+  };
+  const b = data.public.building;
+  const rows: [string, string, [boolean, string]][] = [
+    ["주변 집 실거래", "국토교통부", trade("houseTrades", data.reference.house)],
+    ["주변 땅 실거래", "국토교통부", trade("landTrades", data.reference.land)],
+    ["토지·공시지가", "국토교통부", data.public.land.ok ? [true, "확인"] : [false, "불러오지 못함"]],
+    ["건축물대장", "국토교통부", data.public.buildings.ok ? (b ? [true, "확인"] : [false, "등록된 건물 없음"]) : [false, "불러오지 못함"]],
+  ];
+  const missing = rows.filter((x) => !x[2][0]).length;
+  return (
+    <section className="fig-card p-5" aria-labelledby="evi">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 id="evi" className="text-[18px] font-extrabold">계산에 쓴 자료</h2>
+        <span className="tabular shrink-0 text-[13px] text-subtle">{new Date(data.updatedAt).toLocaleDateString("ko-KR")} 계산</span>
+      </div>
+      <ul className="mt-2 divide-y divide-line">
+        {rows.map(([name, src, [ok, text]]) => (
+          <li key={name} className="flex items-center justify-between gap-3 py-2.5 text-[15px]">
+            <span><b className="font-semibold">{name}</b> <span className="text-[13px] text-subtle">{src}</span></span>
+            <span className={`flex shrink-0 items-center gap-1.5 text-[14px] font-bold ${ok ? "text-good" : "text-warn"}`}><span aria-hidden>{ok ? "✓" : "!"}</span>{text}</span>
+          </li>
+        ))}
+      </ul>
+      {missing > 0 && <p className="mt-2 text-[14px] text-muted">!로 표시한 자료가 없거나 적어서 실제 가격과 차이가 더 클 수 있어요.</p>}
+    </section>
   );
 }
 

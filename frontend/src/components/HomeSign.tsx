@@ -8,10 +8,10 @@ export function HomeSign() {
   const router = useRouter();
   const [q, setQ] = useState("");
   const [error, setError] = useState<string | null>(null);
-  function go() {
-    if (q.trim().length < 2) return setError("주소를 두 글자 이상 입력해 주세요. 예: 해운대로 570");
+  function go(text: string = q) {
+    if (text.trim().length < 2) return setError("주소를 두 글자 이상 입력해 주세요. 예: 영도구 수정길 62");
     setError(null);
-    router.push(`/analyze?q=${encodeURIComponent(q.trim())}`);
+    router.push(`/analyze?q=${encodeURIComponent(text.trim())}`);
   }
   return (
     <div>

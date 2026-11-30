@@ -30,6 +30,9 @@ export function plateTitle(jibun?: string | null, road?: string | null) {
   return parts.length >= 2 ? parts.slice(-2).join(" ") : road ?? "주소";
 }
 
+/** 끝까지 계산되는 예시 주소(단독주택, 주변 거래 있음) */
+export const EXAMPLE = "영도구 수정길 62";
+
 export function AddressSign({
   value,
   onChange,
@@ -40,7 +43,7 @@ export function AddressSign({
 }: {
   value: string;
   onChange: (v: string) => void;
-  onSubmit: () => void;
+  onSubmit: (text?: string) => void;
   busy?: boolean;
   autoFocus?: boolean;
   cta?: string;
@@ -53,21 +56,29 @@ export function AddressSign({
       }}
       className="space-y-3"
     >
+      <div className="sign-field cursor-text" onClick={(e) => e.currentTarget.querySelector("input")?.focus()}>
       <Plate>
-        <label htmlFor="addr" className="sr-only">빈집 주소</label>
+        <label htmlFor="addr" className="sr-only">빈집 도로명 또는 지번 주소 입력</label>
+        <div className="relative border-b-2 border-white/60">
+        {!value && (
+          <span aria-hidden className="pointer-events-none absolute inset-0 flex items-center text-[30px] font-medium leading-tight text-white">
+            도로명/주소 입력<span className="sign-caret" />
+          </span>
+        )}
         <input
           id="addr"
           autoFocus={autoFocus}
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          placeholder="도로명/주소 입력"
           autoComplete="street-address"
           enterKeyHint="search"
           onKeyDown={(e) => { if (e.key === "Enter" && e.nativeEvent.isComposing) e.preventDefault(); }}
-          className={`w-full bg-transparent ${value.length > 11 ? "text-[22px]" : "text-[32px]"} font-medium leading-tight text-white caret-white outline-none placeholder:text-white`}
+          className={`w-full bg-transparent ${value.length > 11 ? "text-[22px]" : "text-[32px]"} font-medium leading-tight text-white outline-none ${value ? "caret-white" : "caret-transparent"}`}
         />
-        <p className="text-[14px] font-medium text-white">예: 해운대로 570 또는 우동 655-1</p>
+        </div>
+        <p className="mt-1 text-[14px] font-medium text-white">Enter the address</p>
       </Plate>
+      </div>
       <button
         type="submit"
         disabled={busy}
@@ -75,6 +86,11 @@ export function AddressSign({
       >
         {busy && <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />}
         {busy ? "찾는 중…" : cta}
+      </button>
+      <button type="button" disabled={busy} onClick={() => { onChange(EXAMPLE); onSubmit(EXAMPLE); }}
+        className="press flex min-h-12 w-full items-center justify-between gap-3 rounded-[9px] bg-white px-4 text-left ring-1 ring-line disabled:opacity-60">
+        <span className="text-[15px]"><span className="mr-2 text-muted">예시</span><b>{EXAMPLE}</b></span>
+        <span className="shrink-0 text-[14px] font-bold text-brand-strong">이 주소로 해보기</span>
       </button>
     </form>
   );

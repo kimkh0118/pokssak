@@ -264,3 +264,16 @@ p, li, dd { text-wrap: pretty; }
   .stagger > *, .toast, .toast-out, .num-in, .tab-pop { animation: none; }
   .animate-pulse { animation: none; background-image: none; }
 }
+
+/* 표지판 입력칸: 글자를 넣기 전까지 안내 글자 뒤에서 깜박이는 커서 */
+.sign-caret {
+  width: 3px;
+  height: 1.05em;
+  margin-left: 5px;
+  border-radius: 1px;
+  background: currentColor;
+  animation: sign-caret 1.1s step-end infinite;
+}
+@keyframes sign-caret { 50% { opacity: 0; } }
+.sign-field:focus-within { outline: 3px solid var(--color-brand, #ac4838); outline-offset: 2px; border-radius: 9px; }
+@media (prefers-reduced-motion: reduce) { .sign-caret { animation: none; } }

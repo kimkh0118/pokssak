@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Notice } from "./ui";
 import { LogoMark } from "./Logo";
+import { enterAsGuest, isMemberPath, isPublicPath } from "@/lib/consent";
 
 const ERRORS: Record<string, string> = {
   guest_limit: "무료 1번을 다 썼어요. 로그인하면 하루 10번까지 볼 수 있어요.",
@@ -22,6 +23,9 @@ export function LoginForm() {
   const next = safeNext(params.get("next"));
   const [google, setGoogle] = useState<boolean | null>(null);
   const [error] = useState<string | null>(() => ERRORS[params.get("error") ?? ""] ?? null);
+
+  // 게스트로 들어갈 곳: 회원 전용·가입 절차 화면이면 홈으로
+  const guestNext = params.get("error") === "guest_limit" || isPublicPath(next.split(/[?#]/)[0]) || isMemberPath(next.split(/[?#]/)[0]) ? "/" : next;
 
   useEffect(() => {
     fetch("/api/auth/config").then((r) => r.json()).then((d) => setGoogle(!!d.google)).catch(() => setGoogle(false));
@@ -59,6 +63,12 @@ export function LoginForm() {
         Google로 계속하기
       </a>
       {google === false && <p className="text-[13px] text-subtle">구글 로그인은 서버 설정 후 사용할 수 있어요.</p>}
+
+      <div className="!mt-3">
+        <button type="button" onClick={() => { enterAsGuest(); router.replace(guestNext); }}
+          className="press h-14 w-full rounded-[9px] text-[16px] font-bold text-ink ring-1 ring-ink/25">게스트로 둘러보기</button>
+        <p className="mt-3 text-center text-[14px] text-muted">게스트는 결과를 1번 볼 수 있어요.</p>
+      </div>
 
       </div>
       </div>

@@ -1,7 +1,6 @@
 "use client";
 
-import { Tip } from "./Tip";
-import type { Analysis } from "@/lib/api";
+import type { Analysis, Compare } from "@/lib/api";
 import { formatWon } from "@/lib/format";
 import { OPTION_LABEL, STATUS_LABEL } from "@/lib/labels";
 
@@ -39,7 +38,7 @@ export function Verdict({ data }: { data: Analysis }) {
           {r.status === "conditional" ? `${OPTION_LABEL[r.executionRecommendation!]}이 더 남아요` : "두 방법의 차이가 작아서 아직 한쪽을 고르기 어려워요"}
         </h2>
         {b && <p className="mt-2 text-[15px] leading-snug text-muted"><b className="text-ink">이유</b> {reasonOf(data, r.status !== "conditional")}</p>}
-        {b && <Numbers b={b} demolitionKnown={!!r.calc?.demolitionKnown} />}
+        {b && <Numbers b={b} ranges={r.calc!.withoutSupport.ranges} demolitionKnown={!!r.calc?.demolitionKnown} />}
         <p className="mt-3 text-[15px] text-muted">{data.explanation.summary}</p>
         <p className="mt-4 text-[13px] text-subtle">예상값이에요. 실제 금액과 다를 수 있어요.</p>
       </section>
@@ -69,7 +68,7 @@ export function Verdict({ data }: { data: Analysis }) {
   const close = !!b && Math.abs(b.delta) < 0.03 * Math.max(Math.abs(b.N_H), Math.abs(b.N_L), 1); // 3% 안이면 한쪽을 권하지 않는다
   return (
     <section className="fig-card p-5" aria-labelledby="status">
-      <p className="text-[14px] font-medium text-subtle">🌱 폭싹의 추천</p>
+      <p className="text-[14px] font-medium text-subtle">폭싹의 추천</p>
       {b ? (
         <>
           <h2 id="status" className="mt-1 text-[21px] font-bold leading-snug">
@@ -79,30 +78,35 @@ export function Verdict({ data }: { data: Analysis }) {
               : <>{better === "demolish" ? "철거 후 판매" : "그대로 판매"}가 <span className="whitespace-nowrap">약 {formatWon(Math.abs(b.delta))}</span> 더 남아요</>}
           </h2>
           <p className="mt-2 text-[15px] leading-snug text-muted"><b className="text-ink">이유</b> {reasonOf(data, close)}</p>
-          <Numbers b={b} demolitionKnown={!!r.calc?.demolitionKnown} />
+          <Numbers b={b} ranges={r.calc!.withoutSupport.ranges} demolitionKnown={!!r.calc?.demolitionKnown} />
           {r.calc?.demolitionKnown && <Gauge label="수익" left="그대로" right="철거" pos={50 + 50 * Math.max(-1, Math.min(1, b.delta / Math.max(Math.abs(b.N_H), Math.abs(b.N_L), 1)))} />}
 
         </>
       ) : (
         <h2 id="status" className="mt-1 text-[21px] font-bold leading-snug">주변 거래가 없어서 아직 금액을 계산할 수 없어요</h2>
       )}
-      <p className="mt-4 text-[13px] leading-relaxed text-subtle">예상값이에요<Tip title="이 금액은 예상값이에요"><p>중개보수를 뺀 금액이고 세금은 빠져 있어요.</p><p>실제 금액은 공인중개사 상담과 철거 견적으로 확인하세요. 판매가격·거래 성사·지원금을 보장하지 않아요.</p></Tip></p>
+      <p className="mt-4 text-[13px] leading-relaxed text-subtle">중개보수를 뺀 예상값이고 세금은 빠져 있어요. 실제 금액은 공인중개사 상담과 철거 견적으로 확인하세요. 판매가격이나 거래 성사, 지원금을 보장하지 않아요.</p>
     </section>
   );
 }
 
-function Numbers({ b, demolitionKnown }: { b: NonNullable<Analysis["result"]["calc"]>["withoutSupport"]["base"]; demolitionKnown: boolean }) {
+const rangeText = (p: Compare["ranges"]["N_H"]) => (p && p[0] !== p[1] ? `예상 범위 ${formatWon(p[0])} ~ ${formatWon(p[1])}` : null);
+
+function Numbers({ b, ranges, demolitionKnown }: { ranges: Compare["ranges"]; b: NonNullable<Analysis["result"]["calc"]>["withoutSupport"]["base"]; demolitionKnown: boolean }) {
+  const both = demolitionKnown && rangeText(ranges.N_H) && rangeText(ranges.N_L); // 한쪽만 범위가 있으면 비교가 어긋나 보여서 뺀다
   const beforeDemolition = b.L - b.M_L - b.C_L + b.G;
   return (
     <div className="mt-4 grid gap-2 sm:grid-cols-2">
       <div className="rounded-[9px] bg-fill p-3.5">
         <p className="text-[14px] text-subtle">그대로 팔면 남는 돈</p>
         <p className="num-in tabular mt-1 text-[24px] font-extrabold">약 {formatWon(b.N_H)}</p>
+        <p className="tabular text-[13px] text-subtle">{both && rangeText(ranges.N_H)}</p>
       </div>
       <div className="rounded-[9px] bg-fill p-3.5">
         <p className="text-[14px] text-subtle">철거하고 땅으로 팔면 남는 돈</p>
         {demolitionKnown ? (
-          <p className="num-in tabular mt-1 text-[24px] font-extrabold">약 {formatWon(b.N_L)}</p>
+          <><p className="num-in tabular mt-1 text-[24px] font-extrabold">약 {formatWon(b.N_L)}</p>
+          <p className="tabular text-[13px] text-subtle">{both && rangeText(ranges.N_L)}</p></>
         ) : (
           <>
             <p className="num-in tabular mt-1 text-[24px] font-extrabold">약 {formatWon(beforeDemolition)} − 철거비</p>

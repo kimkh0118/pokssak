@@ -1,6 +1,5 @@
 "use client";
 
-import { Tip } from "./Tip";
 import Link from "next/link";
 import { toast } from "@/lib/toast";
 import { useEffect, useRef, useState } from "react";
@@ -15,7 +14,6 @@ type Step = "address" | "target" | "intro" | "q1" | "q2" | "q3" | "q4" | "checks
 const STEP_LABEL: Record<Step, string> = { address: "주소", target: "정보 제공", intro: "질문", q1: "질문 1", q2: "질문 2", q3: "질문 3", q4: "질문 4", checks: "집 상태", notes: "설명" };
 const ORDER: Step[] = ["address", "target", "intro", "q1", "q2", "q3", "q4", "checks", "notes"];
 const mode = "live";
-const NOTE_HINTS = ["차가 못 들어가요", "짐이 많이 남아 있어요", "형제 공동명의예요"];
 
 // 진행 표시는 사용자가 이해하는 세 덩어리로(주소 → 정보 확인 → 질문)
 const GROUPS = [{ label: "주소", first: 0, last: 0 }, { label: "정보 확인", first: 1, last: 1 }, { label: "질문", first: 2, last: 8 }];
@@ -45,7 +43,7 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
   async function search(text: string = q) {
     setError(null);
     setFound(null);
-    if (text.trim().length < 2) return setError("주소를 두 글자 이상 입력해 주세요. 예: 해운대로 570, 우동 655-1");
+    if (text.trim().length < 2) return setError("주소를 두 글자 이상 입력해 주세요. 예: 영도구 수정길 62");
     setBusy(true);
     try {
       const res = await fetch(`/api/address?mode=${mode}&q=${encodeURIComponent(text.trim())}`);
@@ -133,7 +131,7 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
       {step === "address" && (
         <div className="space-y-5">
           <h1 className="text-[26px] font-extrabold leading-tight tracking-tight">빈집 주소를 알려주세요</h1>
-          <AddressSign value={q} onChange={setQ} onSubmit={() => void search()} busy={busy} autoFocus={!initialQuery} cta="주소 검색하기" />
+          <AddressSign value={q} onChange={setQ} onSubmit={(t) => void search(t)} busy={busy} autoFocus={!initialQuery} cta="주소 검색하기" />
           {found && !found.ok && <ProviderErrorBox error={found.error} title="주소 검색" />}
           {found?.ok && (
             <section aria-label="주소 후보">
@@ -257,20 +255,12 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
       )}
 
       {step === "notes" && (
-        <QPage key="notes" title="더 알려 줄 내용이 있나요?" back={() => setStep("checks")} next={() => void submit()} disabled={busy} label={busy ? "계산하고 있어요…" : "결과 보기"}>
-          <label className="block">
-            <span className="sr-only">집 상태 설명</span>
-            <textarea value={a.notes ?? ""} onChange={(e) => set("notes", e.target.value)} rows={5} maxLength={2000}
-              placeholder="예: 15년 비어 있었고 차는 골목 입구까지만 들어와요."
-              className="block w-full resize-none rounded-[9px] bg-white p-3.5 text-[16px] leading-relaxed ring-1 ring-line outline-none focus:ring-2 focus:ring-brand" />
-          </label>
-          <div className="mt-3 flex flex-wrap gap-2" aria-label="예시 문장 넣기">
-            {NOTE_HINTS.map((h) => (
-              <button key={h} type="button" onClick={() => set("notes", `${a.notes ? `${a.notes.trim()} ` : ""}${h}`)}
-                className="press min-h-10 rounded-[9px] bg-fill px-3 text-[14px] font-semibold text-muted">＋ {h}</button>
-            ))}
-          </div>
-          <p className="mt-3 text-[13px] text-subtle">이름·전화번호는 쓰지 마세요.<Tip title="적은 내용은 이렇게 써요"><p>집 상태 점수를 매기는 데만 써요. Google Gemini 또는 Anthropic Claude로 전송되거나, 서버 안에서 키워드로 처리돼요.</p></Tip></p>
+        <QPage key="notes" title="더 알려 줄 내용이 있나요?" back={() => setStep("checks")} next={() => void submit()} disabled={busy} label={busy ? "계산하고 있어요…" : a.notes?.trim() ? "결과 보기" : "건너뛰고 결과 보기"}>
+          <label htmlFor="notes" className="-mt-3 mb-3 block text-[15px] text-muted">집 상태에서 걱정되는 점이나 고친 곳을 적어 주세요. 없으면 비워 두세요.</label>
+          <textarea id="notes" value={a.notes ?? ""} onChange={(e) => set("notes", e.target.value)} rows={6} maxLength={2000} aria-describedby="notes-privacy"
+            placeholder="예: 비 오면 안방에 물이 새고, 차는 골목 입구까지만 들어와요."
+            className="block w-full resize-none rounded-[9px] bg-white p-4 text-[17px] leading-relaxed ring-1 ring-line outline-none focus:ring-2 focus:ring-brand" />
+          <p id="notes-privacy" className="mt-3 text-[13px] leading-relaxed text-subtle">이름·전화번호는 쓰지 마세요. 집 상태 점수를 매기는 데만 쓰고, AI 서비스(Google Gemini 또는 Anthropic Claude)로 보내질 수 있어요.</p>
         </QPage>
       )}
     </div>

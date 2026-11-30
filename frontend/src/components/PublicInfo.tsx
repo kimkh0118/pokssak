@@ -13,7 +13,7 @@ const ISSUE_TITLE: Record<string, { fail?: string; unknown?: string }> = {
   busan: { fail: "부산 주소가 아니에요" },
   type: { fail: "단독·다가구주택이 아니에요", unknown: "주택 종류를 확인하지 못했어요" },
   scope: { fail: "분석할 건물 범위가 맞지 않아요", unknown: "분석할 건물 범위를 확인해야 해요" },
-  consistency: { fail: "건물 서류와 땅 서류의 면적이 조금 달라요", unknown: "건물·땅 면적을 비교하지 못했어요" },
+  consistency: { fail: "건물·땅 서류의 면적이 달라요", unknown: "건물·땅 면적을 비교하지 못했어요" },
 };
 
 /** 조건 확인: 충족한 항목은 보여주지 않고, 못 맞추거나 확인이 필요한 항목만 이유와 함께 */
@@ -36,9 +36,9 @@ export function Checks({ checks }: { checks: Check[] }) {
 
 function Row({ k, v }: { k: string; v: React.ReactNode }) {
   return (
-    <div className="py-1 text-[18px] leading-snug">
-      <span className="text-[14px] font-medium">{k} · </span>
-      <span className="font-semibold">{v ?? <span className="text-subtle">확인 안 됨</span>}</span>
+    <div className="flex items-baseline justify-between gap-4 border-t border-line py-2.5 text-[16px] leading-snug first:border-t-0">
+      <span className="shrink-0 text-[14px] text-muted">{k}</span>
+      <span className="text-right font-semibold">{v ?? <span className="text-subtle">확인 안 됨</span>}</span>
     </div>
   );
 }
@@ -49,7 +49,7 @@ function approval(d?: string | null) {
   const y = Number(d.slice(0, 4)), m = Number(d.slice(4, 6));
   if (!y) return null;
   const age = new Date().getFullYear() - y;
-  return `${y}년${m ? ` ${m}월` : ""} · ${age}년 됨`;
+  return `${y}년${m ? ` ${m}월` : ""} (${age}년)`;
 }
 
 /** 도로접면 코드 → 쉬운 말 */
@@ -106,7 +106,7 @@ export function PublicInfo({ lookup, compact, onWall }: { lookup: Info; compact?
         {!lookup.landUse.ok && <div className="mt-2"><ProviderErrorBox error={lookup.landUse.error} title="토지이용계획" /></div>}
         <TradeStatus label="주변 주택 거래" t={lookup.houseTrades} />
         <TradeStatus label="주변 토지 거래" t={lookup.landTrades} />
-        <p className="mt-2 text-[13px] text-subtle">모두 정부 공공자료(건축물대장·토지특성·실거래가)예요. 공시지가는 참고용이며 판매가격이 아니에요.</p>
+        <p className="mt-2 text-[13px] text-subtle">공시지가는 판매가격이 아니에요.</p>
       </details>
     </section>
   );

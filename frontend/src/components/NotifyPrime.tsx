@@ -11,14 +11,14 @@ type State = "loading" | "off" | "on" | "ios" | "denied" | "unsupported";
 export const LATER_KEY = "notify-later";
 
 const GAINS = [
-  { icon: "📈", title: "내 자산 가격이 크게 바뀌면 바로", body: "예상 가격이 3% 넘게 오르거나 내리면 그날 알려드려요. 팔 때를 놓치지 않아요." },
-  { icon: "🏛️", title: "새 공시가격이 나오는 날", body: "매년 봄 개별주택가격이 발표되면 내 자산 금액이 어떻게 바뀌었는지 알려드려요." },
-  { icon: "💬", title: "문의에 답장이 오면", body: "운영자가 답하면 바로 알려드려서 기다리지 않아도 돼요." },
+  { icon: "📈", title: "내 자산 가격이 크게 바뀌면 바로", body: "3% 넘게 바뀌면 알려드려요." },
+  { icon: "🏛️", title: "새 공시가격이 나오는 날", body: "1년에 한 번 바뀐 금액을 알려드려요." },
+  { icon: "💬", title: "문의에 답장이 오면", body: "답이 오면 알려드려요." },
 ];
 const LOSSES = [
-  { title: "가격이 크게 바뀌어도 모르고 지나가요", body: "직접 앱을 열어 하나씩 확인해야 해요. 좋은 매도 시점을 놓칠 수 있어요." },
-  { title: "공시가격 발표를 놓쳐요", body: "세금·매매가 기준이 바뀌는 날을 따로 챙겨야 해요." },
-  { title: "문의 답장을 늦게 봐요", body: "답장이 와도 알림함에 들어가기 전까지는 알 수 없어요." },
+  { title: "가격이 크게 바뀌어도 모르고 지나가요", body: "직접 하나씩 확인해야 해요." },
+  { title: "공시가격 발표를 놓쳐요", body: "발표 날짜를 따로 챙겨야 해요." },
+  { title: "문의 답장을 늦게 봐요", body: "알림함을 열어야 알 수 있어요." },
 ];
 
 function Bell() {
@@ -71,7 +71,7 @@ export function NotifyPrime() {
     leave();
   }
 
-  const primary = "press h-14 w-full rounded-2xl bg-brand text-[17px] font-bold text-white shadow-[0_8px_20px_-8px_rgba(155,83,65,.8)] disabled:opacity-50";
+  const primary = "press fig-cta h-14 w-full text-[17px] disabled:opacity-50";
   const secondary = "press h-12 w-full rounded-2xl text-[15px] font-bold text-subtle";
 
   if (state === "loading") return <div className="mx-auto mt-10 h-60 max-w-md animate-pulse rounded-3xl bg-fill" />;
@@ -97,7 +97,7 @@ export function NotifyPrime() {
         <div className="onb-pop mx-auto grid h-24 w-24 place-items-center rounded-full bg-[#e7f6ee] text-[44px]">✓</div>
         <div>
           <h1 className="text-[24px] font-extrabold">알림을 켰어요</h1>
-          <p className="mt-2 text-[15px] text-muted">확인용 시험 알림을 보냈어요. 이제 중요한 변화가 생기면 먼저 알려드릴게요.</p>
+          <p className="mt-2 text-[15px] text-muted">시험 알림을 보냈어요.</p>
         </div>
         <button type="button" className={primary} onClick={leave}>계속하기</button>
       </div>
@@ -134,7 +134,7 @@ export function NotifyPrime() {
       <Bell />
       <div className="text-center">
         <h1 className="text-[24px] font-extrabold leading-tight">알림을 켜면<br />이런 걸 먼저 알려드려요</h1>
-        <p className="mt-2 text-[14px] text-subtle">꼭 필요할 때만 보내요. 광고 알림은 보내지 않아요.</p>
+        <p className="mt-2 text-[14px] text-subtle">광고 알림은 보내지 않아요.</p>
       </div>
       <ul className="stagger space-y-2">{GAINS.map((g) => <Gain key={g.title} {...g} />)}</ul>
 
@@ -185,9 +185,9 @@ export function NotifyBanner({ from }: { from: string }) {
   }, []);
   if (!show) return null;
   return (
-    <Link href={`/notify?next=${encodeURIComponent(from)}`} className="press flex items-center gap-3 rounded-2xl bg-sign p-4 text-white shadow-sm">
-      <span aria-hidden className="text-[22px]">🔔</span>
-      <span className="min-w-0 flex-1"><b className="block text-[15px]">알림이 꺼져 있어요</b><span className="block text-[14px] text-white/75">켜면 가격이 크게 바뀔 때 먼저 알려드려요</span></span>
+    <Link href={`/notify?next=${encodeURIComponent(from)}`} className="press flex items-center gap-3 rounded-[9px] bg-sign p-4 text-white shadow-sm">
+      <svg aria-hidden width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15ZM10 20.5a2 2 0 0 0 4 0" /></svg>
+      <span className="min-w-0 flex-1"><b className="block text-[15px]">알림이 꺼져 있어요</b><span className="block text-[14px] text-white/75">가격이 바뀌면 알려드려요</span></span>
       <span aria-hidden className="text-[20px] text-white/80">›</span>
     </Link>
   );

@@ -77,7 +77,7 @@ export function InquiryList() {
     <div className="mx-auto max-w-md space-y-5">
       <div>
         <h1 className="text-[24px] font-extrabold">문의하기</h1>
-        <p className="mt-1 text-[14px] text-subtle">궁금한 점이나 오류를 남기면 운영자가 답해요. 답장이 오면 알림으로 알려드려요.</p>
+        <p className="mt-1 text-[14px] text-subtle">답장이 오면 알림으로 알려드려요.</p>
       </div>
       <Link href="/inquiry/new" className="press flex h-13 items-center justify-center  fig-cta py-3.5 text-[16px] ">
         새 문의 쓰기

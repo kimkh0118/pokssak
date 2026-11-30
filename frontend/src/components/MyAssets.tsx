@@ -14,7 +14,7 @@ type Asset = { id: string; analysis_id: string; created_at: string; road_addr: s
 function change(cur?: number | null, prev?: number | null) {
   if (!cur || !prev) return null;
   const p = (cur / prev - 1) * 100;
-  return Math.abs(p) < 0.05 ? "변동 없음" : `${p > 0 ? "▲" : "▼"} ${Math.abs(p).toFixed(1)}% (지난 확인 대비)`;
+  return Math.abs(p) < 0.05 ? "변동 없음" : `${p > 0 ? "▲" : "▼"} ${Math.abs(p).toFixed(1)}%`;
 }
 
 export function MyAssets() {
@@ -59,9 +59,9 @@ export function MyAssets() {
                 <span className="block truncate text-[15px] font-bold">{a.road_addr}</span>
                 <span className="block truncate text-[13px] text-subtle">{a.jibun_addr}</span>
                 {a.price?.house_value ? (
-                  <span className="mt-2 flex items-baseline gap-2">
-                    <b className="tabular text-[17px]">{formatWon(a.price.house_value)}</b>
-                    {ch && <span className={`text-[13px] font-bold ${ch.startsWith("▲") ? "text-bad" : ch.startsWith("▼") ? "text-sign" : "text-subtle"}`}>{ch}</span>}
+                  <span className="mt-2 flex flex-wrap items-baseline gap-x-2">
+                    <b className="tabular whitespace-nowrap text-[17px]">{formatWon(a.price.house_value)}</b>
+                    {ch && <span className={`whitespace-nowrap text-[13px] font-bold ${ch.startsWith("▲") ? "text-bad" : ch.startsWith("▼") ? "text-sign" : "text-subtle"}`}>{ch}</span>}
                   </span>
                 ) : <span className="mt-2 block text-[13px] text-subtle">예상 가격 계산 전</span>}
                 {a.price && <span className="block text-[12px] text-subtle">확인 {new Date(a.price.checked_at).toLocaleDateString("ko-KR")}</span>}

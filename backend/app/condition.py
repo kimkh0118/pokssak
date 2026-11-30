@@ -105,7 +105,7 @@ def from_choices(answers: dict) -> dict[str, dict]:
 
 
 def from_checks(checks: dict | None) -> dict[str, dict]:
-    """체크 목록 점수. '없음·보통'도 0점으로 확정해 글이 뒤집지 못하게 한다."""
+    """체크 목록 점수('없음·보통'은 0점)."""
     table = {"leak": ("structure", {"none": 0, "minor": -1, "severe": -2}),
              "roof": ("roof", {"normal": 0, "old": -1, "slate": -2}),
              "repair": ("renovation", {"none": 0, "partial": 1, "full": 2}),
@@ -243,31 +243,34 @@ def findings_of(notes: str, who: str | None, member: bool) -> tuple[list[str], s
 
 def assess(answers: dict, notes: str | None, who: str | None = None, member: bool = False) -> dict:
     """최종 상태 점수와 보정률. answers 에 저장해 두고 계산 때 apply() 로 쓴다.
-    우선순위: 체크 목록·관리 상태·진입로 답 > 글. 거주·권리는 둘 중 더 나쁜 쪽(답을 안 한 문제가 글에 있을 수 있어서)."""
-    choices = from_choices(answers)
-    fixed = from_checks(answers.get("checks")) | {k: v for k, v in choices.items() if k in ("maintenance", "access")}
-    scores = {k: v for k, v in choices.items() if k not in fixed}
+    같은 항목을 답과 글이 함께 말하면 더 나쁜 쪽을 쓴다(글에 적은 문제가 빠지지 않게, 두 번 깎지도 않게)."""
+    picked = from_choices(answers)
+    picked = picked | from_checks(answers.get("checks"))
+    scores = dict(picked)
     source = "choices"
     heard: list[dict] = []  # 글에서 읽은 내용과 점수에 썼는지(안 썼으면 왜인지)
     notes = (notes or "").strip()
     if notes:
         codes, source = findings_of(notes, who, member)
         text_scores = scores_of(codes)
-        for k, v in text_scores.items():
-            if k not in fixed and (k not in scores or v["score"] < scores[k]["score"]):
-                scores[k] = v | {"fromText": True}
+        for k, t in text_scores.items():
+            p = picked.get(k)
+            # 답이 없으면 글을 쓰고, 답이 있으면 더 나쁜 쪽(좋은 내용은 답이 나쁘지 않을 때만 더 좋은 쪽)
+            if p is None or (t["score"] < 0 and t["score"] < p["score"]) or (p["score"] >= 0 and t["score"] > p["score"]):
+                scores[k] = t | {"fromText": True}
         for c in FINDINGS:
             if c not in codes:
                 continue
             k, name = FINDINGS[c][0], FINDINGS[c][2]
-            if k in fixed or not scores.get(k, {}).get("fromText"):
-                answered = (fixed.get(k) or scores[k])["evidence"]
-                heard.append({"code": c, "label": name, "used": False, "why": f"고른 답을 따랐어요({answered})"})
+            if not scores.get(k, {}).get("fromText"):
+                p, t = picked[k], text_scores[k]["score"]
+                same = (t < 0) == (p["score"] < 0) and t != 0
+                why = f"고른 답과 겹쳐서 한 번만 반영했어요({p['evidence']})" if same else f"고른 답과 달라서 답을 따랐어요({p['evidence']})"
+                heard.append({"code": c, "label": name, "used": False, "why": why})
             elif name in text_scores[k]["evidence"].split(", "):
                 heard.append({"code": c, "label": name, "used": True, "why": None})
             else:
                 heard.append({"code": c, "label": name, "used": False, "why": "비슷한 내용은 한 번만 반영했어요"})
-    scores |= fixed
     items = []
     total = 0.0
     for key, (label, lo, hi, step) in FACTORS.items():

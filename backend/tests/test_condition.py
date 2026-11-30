@@ -160,10 +160,15 @@ def test_부정_표현은_깎지_않는다():
     assert f("차가 못 들어가요") == ["access_none"]
 
 
-def test_체크가_글보다_우선():
-    a = condition.assess(BASE | {"checks": {"leak": "none", "roof": "slate"}}, "비 오면 물이 새요")
-    k = {i["key"]: i["score"] for i in a["items"]}
-    assert "structure" not in k and k["roof"] == -2
+def test_답과_글이_겹치면_더_나쁜_쪽을_한_번만():
+    k = lambda a: {i["key"]: (i["score"], i["from"]) for i in a["items"]}  # noqa: E731
+    a = condition.assess(BASE | {"checks": {"leak": "none", "roof": "slate"}}, "비 오면 물이 새요. 차가 못 들어가요.")
+    assert k(a)["structure"] == (-1, "text") and k(a)["roof"] == (-2, "check") and k(a)["access"] == (-2, "text")
+    same = condition.assess(BASE, "골목이 좁아요")
+    assert k(same)["access"] == (-1, "question") and "겹쳐서" in same["heard"][0]["why"]
+    good = condition.assess(BASE | {"condition": "severe"}, "관리를 잘했어요")
+    assert k(good)["maintenance"] == (-2, "question") and "달라서" in good["heard"][0]["why"]
+    assert k(condition.assess(BASE | {"condition": "unknown"}, "관리를 잘했어요"))["maintenance"] == (2, "text")
 
 
 def test_모든_사실은_항목_범위_안():
@@ -185,9 +190,9 @@ def test_few_nearby_trades_lower_house_score():
 def test_글에서_읽은_내용과_반영_여부를_남긴다():
     a = condition.assess(BASE | {"checks": {"leak": "none"}}, "비 오면 물이 새요. 지붕이 슬레이트예요.")
     by = {h["code"]: h for h in a["heard"]}
-    assert by["roof_slate"]["used"] and not by["leak"]["used"] and "체크" in by["leak"]["why"]
+    assert by["roof_slate"]["used"] and by["leak"]["used"]
     roof = next(i for i in a["items"] if i["key"] == "roof")
-    assert roof["from"] == "text" and not any(i["key"] == "structure" for i in a["items"])
+    assert roof["from"] == "text" and any(i["key"] == "structure" for i in a["items"])
     assert condition.assess(BASE, None)["heard"] is None
     assert condition.assess(BASE, "마당에 감나무가 있어요")["heard"] == []
 

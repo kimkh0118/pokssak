@@ -10,13 +10,13 @@ import { AddressPlate, AddressSign, plateTitle } from "./AddressSign";
 import { BottomBar, Button, Notice, Pill, ProviderErrorBox } from "./ui";
 import { PublicInfo } from "./PublicInfo";
 
-type Step = "address" | "target" | "intro" | "q1" | "q2" | "q3" | "q4" | "checks" | "notes";
-const STEP_LABEL: Record<Step, string> = { address: "주소", target: "정보 제공", intro: "질문", q1: "질문 1", q2: "질문 2", q3: "질문 3", q4: "질문 4", checks: "집 상태", notes: "설명" };
-const ORDER: Step[] = ["address", "target", "intro", "q1", "q2", "q3", "q4", "checks", "notes"];
+type Step = "address" | "target" | "intro" | "q1" | "q2" | "q3" | "q4" | "q5" | "checks" | "notes";
+const STEP_LABEL: Record<Step, string> = { address: "주소", target: "정보 제공", intro: "질문", q1: "질문 1", q2: "질문 2", q3: "질문 3", q4: "질문 4", q5: "질문 5", checks: "집 상태", notes: "설명" };
+const ORDER: Step[] = ["address", "target", "intro", "q1", "q2", "q3", "q4", "q5", "checks", "notes"];
 const mode = "live";
 
 // 진행 표시는 사용자가 이해하는 세 덩어리로(주소 → 정보 확인 → 질문)
-const GROUPS = [{ label: "주소", first: 0, last: 0 }, { label: "정보 확인", first: 1, last: 1 }, { label: "질문", first: 2, last: 8 }];
+const GROUPS = [{ label: "주소", first: 0, last: 0 }, { label: "정보 확인", first: 1, last: 1 }, { label: "질문", first: 2, last: 9 }];
 const LOOKUP_STEPS = ["주소·지번 확인", "건축물대장", "토지특성·공시지가", "토지이용계획", "주택 실거래(최근 2년)", "토지 실거래(최근 2년)"];
 
 export function Flow({ initialQuery }: { initialQuery?: string }) {
@@ -219,10 +219,9 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
       )}
 
       {step === "q2" && (
-        <QPage key="q2" n={2} title="지금 집은 어떤 상태인가요?" back={() => setStep("q1")} next={() => setStep("q3")} disabled={!a.usage || !a.direction}>
-          <Options name="usage" value={a.usage === "vacant" ? (a.direction === "fast" ? "vacant-fast" : a.direction ? "vacant" : undefined) : a.usage}
-            onChange={(v) => setA((x) => ({ ...x, usage: v === "vacant-fast" ? "vacant" : v, direction: v === "vacant" ? "recovery" : v === "vacant-fast" ? "fast" : "undecided" }))}
-            options={[["vacant", "완전 빈집", "늦어도 더 받고 싶어요"], ["vacant-fast", "완전 빈집", "빨리 팔고 싶어요"], ["storage", "짐·가구가 있어요"], ["occupied", "세입자나 다른 사람이 살아요"], ["unknown", "잘 모르겠어요"]]} />
+        <QPage key="q2" n={2} title="집이 비어 있나요?" back={() => setStep("q1")} next={() => setStep("q3")} disabled={!a.usage}>
+          <Options name="usage" value={a.usage} onChange={(v) => set("usage", v)}
+            options={[["vacant", "완전히 비어 있어요"], ["storage", "짐·가구가 있어요"], ["occupied", "사람이 살고 있어요", "세입자나 다른 사람"], ["unknown", "잘 모르겠어요"]]} />
           {a.usage === "storage" && (
             <div className="mt-4 space-y-4 rounded-[9px] bg-fill p-4 text-[15px]">
               <YesNo label="짐 외에 집을 쓰는 사람이 없나요?" value={{ no: "yes", yes: "no", unknown: "unknown" }[a.storageFollowup?.inUse ?? ""]}
@@ -242,14 +241,21 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
       )}
 
       {step === "q4" && (
-        <QPage key="q4" n={4} title="집 앞까지 공사차가 들어오나요?" back={() => setStep("q3")} next={() => setStep("checks")} disabled={!a.access}>
+        <QPage key="q4" n={4} title="집 앞까지 공사차가 들어오나요?" back={() => setStep("q3")} next={() => setStep("q5")} disabled={!a.access}>
           <Options name="access" value={a.access} onChange={(v) => set("access", v)}
             options={[["good", "잘 들어와요"], ["narrow", "들어오지만 좁아요"], ["none", "못 들어와요"], ["unknown", "잘 모르겠어요"]]} />
         </QPage>
       )}
 
+      {step === "q5" && (
+        <QPage key="q5" n={5} title="어떻게 팔고 싶으세요?" back={() => setStep("q4")} next={() => setStep("checks")} disabled={!a.direction}>
+          <Options name="direction" value={a.direction} onChange={(v) => set("direction", v)}
+            options={[["recovery", "늦어도 더 받고 싶어요"], ["fast", "빨리 팔고 싶어요"], ["undecided", "아직 모르겠어요"]]} />
+        </QPage>
+      )}
+
       {step === "checks" && (
-        <QPage key="checks" title="아는 것만 골라 주세요" back={() => setStep("q4")} next={() => setStep("notes")} label={Object.values(a.checks ?? {}).some(Boolean) ? "다음" : "건너뛰기"}>
+        <QPage key="checks" title="아는 것만 골라 주세요" back={() => setStep("q5")} next={() => setStep("notes")} label={Object.values(a.checks ?? {}).some(Boolean) ? "다음" : "건너뛰기"}>
           <CheckList value={a.checks} onChange={(v) => set("checks", v)} />
         </QPage>
       )}
@@ -291,7 +297,7 @@ function QPage({ n, title, back, next, disabled, label = "다음", children }: {
   useEffect(() => { window.scrollTo(0, 0); ref.current?.focus({ preventScroll: true }); }, []);
   return (
     <section className="fig-card p-5">
-      <p className="text-[14px] font-bold text-subtle">{n ? `질문 ${n} / 4` : "선택"}</p>
+      <p className="text-[14px] font-bold text-subtle">{n ? `질문 ${n} / 5` : "선택"}</p>
       <h2 ref={ref} tabIndex={-1} className="mb-5 mt-1 text-[23px] font-extrabold leading-snug tracking-tight outline-none">{title}</h2>
       {children}
       <BottomBar>

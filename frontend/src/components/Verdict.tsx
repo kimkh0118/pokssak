@@ -39,6 +39,7 @@ export function Verdict({ data }: { data: Analysis }) {
           {r.status === "conditional" ? `${OPTION_LABEL[r.executionRecommendation!]}이 더 남아요` : "두 방법의 차이가 작아서 아직 한쪽을 고르기 어려워요"}
         </h2>
         {b && <p className="mt-2 text-[15px] leading-snug text-muted">{reasonOf(data, r.status !== "conditional")}</p>}
+        {b && <FastNote data={data} delta={b.delta} />}
         {b && <Numbers b={b} ranges={r.calc!.withoutSupport.ranges} demolitionKnown={!!r.calc?.demolitionKnown} />}
         <p className="mt-4 text-[13px] text-subtle">예상값이에요. 실제 금액과 다를 수 있어요.</p>
       </section>
@@ -78,6 +79,7 @@ export function Verdict({ data }: { data: Analysis }) {
               : <>{better === "demolish" ? "철거 후 판매" : "그대로 판매"}가 <span className="whitespace-nowrap">약 {formatWon(Math.abs(b.delta))}</span> 더 남아요</>}
           </h2>
           <p className="mt-2 text-[15px] leading-snug text-muted">{reasonOf(data, close)}</p>
+          <FastNote data={data} delta={b.delta} />
           <Numbers b={b} ranges={r.calc!.withoutSupport.ranges} demolitionKnown={!!r.calc?.demolitionKnown} />
           {r.calc?.demolitionKnown && <Gauge label="수익" left="그대로" right="철거" pos={50 + 50 * Math.max(-1, Math.min(1, b.delta / Math.max(Math.abs(b.N_H), Math.abs(b.N_L), 1)))} />}
 
@@ -88,6 +90,12 @@ export function Verdict({ data }: { data: Analysis }) {
       <p className="mt-4 text-[13px] leading-relaxed text-subtle">중개보수를 뺀 예상값이에요(세금 별도)<Tip title="예상값이에요"><p>실제 금액은 공인중개사 상담과 철거 견적으로 확인하세요.</p><p>판매가격·거래 성사·지원금을 보장하지 않아요.</p></Tip></p>
     </section>
   );
+}
+
+/** '빨리 팔고 싶어요'를 골랐을 때만: 금액은 바꾸지 않고 철거에 걸리는 시간만 알려준다 */
+function FastNote({ data, delta }: { data: Analysis; delta: number }) {
+  if (data.answers.direction !== "fast") return null;
+  return <p className="mt-2 rounded-[9px] bg-fill px-3.5 py-2.5 text-[14px]"><b>빨리 팔고 싶다면</b> {delta > 0 ? "철거하는 기간만큼 늦어질 수 있어요." : "그대로 팔면 철거를 기다리지 않아도 돼요."}</p>;
 }
 
 const rangeText = (p: Compare["ranges"]["N_H"]) => (p && p[0] !== p[1] ? `예상 범위 ${formatWon(p[0])} ~ ${formatWon(p[1])}` : null);

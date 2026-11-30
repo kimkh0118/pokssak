@@ -28,7 +28,7 @@ export const QUESTIONS = {
     options: { single: "동일 개인의 단독소유", joint: "공동소유", other: "기타·잘 모르겠음" },
   },
   usage: { title: "현재 집의 사용 상태", options: { vacant: "전체 미사용", storage: "짐·가구 보관 중", occupied: "임차인·점유자 거주 중", unknown: "모름" } },
-  direction: { title: "우선하는 방향", options: { recovery: "회수금액 우선", fast: "빠른 매각 우선", undecided: "아직 모르겠음" } },
+  direction: { title: "우선하는 방향", options: { recovery: "늦어도 더 받고 싶어요", fast: "빨리 팔고 싶어요", undecided: "아직 모르겠어요" } },
   condition: { title: "건물의 실제 상태는 어떤가요?", options: { usable: "양호·수리 가능", old: "노후·대공사 필요", severe: "심각한 노후·폐가", unknown: "모름" } },
   access: { title: "집 앞까지 공사차량이 진입할 수 있나요?", options: { good: "차량 진입 원활", narrow: "진입은 가능하나 좁음", none: "차량 진입 불가", unknown: "모름" } },
 } as const;

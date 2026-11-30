@@ -418,10 +418,17 @@ function ConditionBreakdown({ base, final, c, range }: { base: number; final: nu
         <li className="flex justify-between text-muted"><span>기본 점수</span><span className="tabular font-semibold">50점</span></li>
         {c.items.map((i) => (
           <li key={i.key} className="flex items-baseline justify-between gap-3">
-            <span className="min-w-0"><span className="font-semibold">{i.label}</span> <span className="text-[13px] text-subtle">{i.evidence}</span></span>
+            <span className="min-w-0"><span className="font-semibold">{i.label}</span> <span className="text-[13px] text-subtle">{i.from === "text" ? `글${c.source === "ai" ? "(AI)" : ""}: ` : ""}{i.evidence}</span></span>
             <span className={`tabular shrink-0 font-bold ${pts(i) > 0 ? "text-good" : "text-bad"}`}>{pts(i) > 0 ? "+" : ""}{pts(i)}점</span>
           </li>
         ))}
+        {c.heard?.filter((h) => !h.used).map((h) => (
+          <li key={h.code} className="flex items-baseline justify-between gap-3">
+            <span className="min-w-0"><span className="font-semibold">{h.label}</span> <span className="text-[13px] text-subtle">글{c.source === "ai" ? "(AI)" : ""}: {h.why}</span></span>
+            <span className="tabular shrink-0 font-bold text-subtle">0점</span>
+          </li>
+        ))}
+        {c.notes && c.heard?.length === 0 && <li className="text-[13px] text-subtle">쓴 글에서 점수에 넣을 내용을 찾지 못했어요.</li>}
         {c.items.length === 0 && <li className="text-[13px] text-subtle">가격에 영향을 줄 상태가 없었어요.</li>}
         {c.score != null && <li className="flex justify-between border-t border-line pt-1.5 font-extrabold"><span>합계</span><span className="tabular">{c.score}점</span></li>}
       </ul>

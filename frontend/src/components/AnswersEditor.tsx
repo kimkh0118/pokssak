@@ -41,9 +41,9 @@ export function AnswersEditor({ data, onSaved }: { data: Analysis; onSaved: (a: 
       <div className="grid gap-3">
         {select("ownership", "1. 소유 형태(건물·매각 토지 모두)")}
         {select("usage", "2. 사용 상태")}
-        {select("direction", "2. 우선하는 방향")}
         {select("condition", "3. 건물 상태")}
         {select("access", "4. 공사차량 진입")}
+        {select("direction", "5. 어떻게 팔고 싶은지")}
         <label className="block text-[14px] font-semibold">비어 있던 기간(개월)
           <input type="number" min={0} value={a.vacancyMonths ?? ""} onChange={(e) => set("vacancyMonths", e.target.value === "" ? null : Number(e.target.value))}
             className="mt-1 block h-11 w-full rounded-xl bg-fill px-3 text-[15px]" />

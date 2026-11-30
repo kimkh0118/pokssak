@@ -81,13 +81,12 @@ export function ConsentForm() {
           ))}
         </ul>
         <p className="mt-3 px-1 text-[13px] leading-relaxed text-subtle">
-          선택 항목은 동의하지 않아도 서비스를 쓸 수 있고, 알림은 더보기에서 언제든 끄고 켤 수 있어요. 동의는 회원 탈퇴로 철회할 수 있어요.
-        </p>
+          선택 항목은 동의하지 않아도 돼요. 알림은 언제든 끌 수 있고, 동의는 회원 탈퇴로 철회할 수 있어요.</p>
         {err && <p role="alert" className="mt-3 text-[14px] font-bold text-bad">{err}</p>}
       </div>
       <div className="px-5 pb-5 pt-3">
         <button type="button" disabled={!ok || busy || loggedIn === null} onClick={() => void submit()}
-          className="press h-14 w-full  fig-cta text-[17px]  transition-opacity disabled:opacity-40 disabled:shadow-none">
+          className="press h-14 w-full  fig-cta text-[17px]  transition-opacity  disabled:shadow-none">
           {busy ? "저장 중…" : loggedIn ? "동의하고 시작하기" : "동의하고 로그인하기"}
         </button>
       </div>

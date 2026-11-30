@@ -88,7 +88,7 @@ export function PublicInfo({ lookup, compact, onWall }: { lookup: Info; compact?
         </div>
       ) : <ProviderErrorBox error={b.error} title="건축물대장" />}
       {!land.ok && <ProviderErrorBox error={land.error} title="토지 정보" />}
-      <details className="group rounded-[9px] bg-white shadow-[2px_2px_10px_rgba(0,0,0,.15)] px-4 py-3 text-[14px]">
+      <details className="group rounded-[9px] bg-white shadow-[2px_2px_10px_rgba(0,0,0,.15)] px-4 py-1 text-[14px]">
         <summary className="flex cursor-pointer list-none items-center justify-between font-bold text-muted">
           자세한 공공자료 <span aria-hidden className="transition-transform group-open:rotate-90">›</span>
         </summary>

@@ -40,6 +40,7 @@ export function AddressSign({
   busy,
   autoFocus,
   cta = "내 주소 조회하기",
+  example = true,
 }: {
   value: string;
   onChange: (v: string) => void;
@@ -47,6 +48,7 @@ export function AddressSign({
   busy?: boolean;
   autoFocus?: boolean;
   cta?: string;
+  example?: boolean;
 }) {
   return (
     <form
@@ -87,11 +89,11 @@ export function AddressSign({
         {busy && <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />}
         {busy ? "찾는 중…" : cta}
       </button>
-      <button type="button" disabled={busy} onClick={() => { onChange(EXAMPLE); onSubmit(EXAMPLE); }}
+      {example && <button type="button" disabled={busy} onClick={() => { onChange(EXAMPLE); onSubmit(EXAMPLE); }}
         className="press flex min-h-12 w-full items-center justify-between gap-3 rounded-[9px] bg-white px-4 text-left ring-1 ring-line disabled:opacity-60">
         <span className="text-[15px]"><span className="mr-2 text-muted">예시</span><b>{EXAMPLE}</b></span>
         <span className="shrink-0 text-[14px] font-bold text-brand-strong">이 주소로 해보기</span>
-      </button>
+      </button>}
     </form>
   );
 }

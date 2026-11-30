@@ -277,3 +277,8 @@ p, li, dd { text-wrap: pretty; }
 @keyframes sign-caret { 50% { opacity: 0; } }
 .sign-field:focus-within { outline: 3px solid var(--color-brand, #ac4838); outline-offset: 2px; border-radius: 9px; }
 @media (prefers-reduced-motion: reduce) { .sign-caret { animation: none; } }
+
+/* 접는 제목은 손가락으로 누르기 쉽게 44px */
+main summary { min-height: 44px; }
+/* 아직 누를 수 없는 버튼은 흐리게 하지 않고 회색으로(글자가 읽히게) */
+.fig-cta:disabled { background: #cdd9d8; color: #5b6766; text-shadow: none; opacity: 1; cursor: not-allowed; }

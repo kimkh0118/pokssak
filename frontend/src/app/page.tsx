@@ -1,4 +1,5 @@
 import { HomeSign } from "@/components/HomeSign";
+import { GuestHint } from "@/components/GuestHint";
 import { HomeWatchlist } from "@/components/HomeWatchlist";
 
 export const dynamic = "force-dynamic";
@@ -43,7 +44,7 @@ export default async function Home() {
             </li>
           ))}
         </ul>
-        <p className="mt-4 text-center text-[14px] text-subtle">로그인 없이 1번 무료 · 로그인하면 하루 10번</p>
+        <GuestHint />
       </section>
     </div>
   );

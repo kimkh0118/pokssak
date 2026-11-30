@@ -128,7 +128,7 @@ function ResultTabs({ tab, setTab, blocked }: { tab: Tab; setTab: (t: Tab) => vo
       <div className="grid rounded-xl bg-fill-strong p-1" style={{ gridTemplateColumns: `repeat(${list.length}, minmax(0, 1fr))` }}>
         {list.map(([k, label]) => (
           <button key={k} role="tab" aria-selected={tab === k} onClick={() => { setTab(k); toTabs(); }}
-            className={`h-9 rounded-lg text-[14px] font-bold transition ${tab === k ? "bg-surface text-ink shadow-sm" : "text-muted"}`}>{label}</button>
+            className={`h-11 rounded-lg text-[14px] font-bold transition ${tab === k ? "bg-surface text-ink shadow-sm" : "text-muted"}`}>{label}</button>
         ))}
       </div>
     </div>
@@ -235,7 +235,7 @@ function WatchCta({ data, user, saved, onSaved }: { data: Analysis; user: User |
     return (
       <Link href={`/login?next=/analyses/${data.id}`} className="flex items-center justify-between fig-card p-4">
         <span><b className="block text-[15px]">가격이 바뀌면 알려드릴까요?</b><span className="text-[14px] text-subtle">로그인하면 알림을 받아요</span></span>
-        <span className="shrink-0 rounded-lg bg-brand px-3 py-2 text-[14px] font-bold text-white">로그인</span>
+        <span className="shrink-0 grid min-h-11 place-items-center rounded-[9px] bg-brand px-4 text-[14px] font-bold text-white">로그인</span>
       </Link>
     );
   }
@@ -251,7 +251,7 @@ function WatchCta({ data, user, saved, onSaved }: { data: Analysis; user: User |
   return (
     <div className="flex items-center justify-between gap-3 fig-card p-4">
       <span className="min-w-0"><b className="block text-[15px]">✓ 내 자산으로 저장됐어요</b><span className="text-[14px] text-subtle">예상 가격이 3% 넘게 바뀌면 알림</span></span>
-      <Link href={`/notify?next=/analyses/${data.id}`} className="shrink-0 rounded-lg bg-fill px-3 py-2 text-[14px] font-bold">알림 설정</Link>
+      <Link href={`/notify?next=/analyses/${data.id}`} className="shrink-0 grid min-h-11 place-items-center rounded-[9px] bg-fill px-3 text-[14px] font-bold">알림 설정</Link>
     </div>
   );
 }
@@ -412,7 +412,7 @@ function ConditionBreakdown({ base, final, c, range }: { base: number; final: nu
     <div className="mt-3">
       <p className="whitespace-nowrap text-[14px] font-extrabold">집 상태 점수 {c.score != null && <span className="tabular text-[18px] text-brand-strong">{c.score}점</span>}<span className="text-[13px] font-bold text-subtle"> / 100</span><Tip title="집 상태 점수"><p>모든 집은 50점에서 시작해요. 50점은 공공자료로 계산한 값 그대로예요.</p><p>1점 내려갈 때마다 0.5% 낮아지고, 1점 올라갈 때마다 0.24% 높아져요. 가장 낮으면 −25%, 가장 높으면 +12%예요.</p><p>주변 집 거래가 최근 2년에 5건 이하면 살 사람이 적다고 보고 점수를 낮춰요(3~5건 −4점, 1~2건 −8점, 없음 −14점). 땅도 잘 안 팔리면 절반만 낮춰요. 그만큼 철거 후 땅으로 파는 쪽이 유리해져요.</p><p>‘질문 답 바꾸기’에서 집 상태를 더 알려 주면 정확해져요.</p></Tip></p>
             {range && c.score != null && <ScoreBar lo={range.min} hi={range.max} base={base} score={c.score} />}
-      <details className="group mt-3 rounded-[9px] bg-fill px-4 py-3">
+      <details className="group mt-3 rounded-[9px] bg-fill px-4 py-1">
       <summary className="flex cursor-pointer list-none items-center justify-between text-[15px] font-bold">점수 내역 <span aria-hidden className="transition-transform group-open:rotate-90">›</span></summary>
       <ul className="mt-2 space-y-1.5 text-[14px]">
         <li className="flex justify-between text-muted"><span>기본 점수</span><span className="tabular font-semibold">50점</span></li>
@@ -467,7 +467,8 @@ function Trades({ decisions }: { decisions: Reference["decisions"] }) {
         {out.length > 0 && (
           <details className="border-t border-line">
             <summary className="flex min-h-12 cursor-pointer items-center text-[15px] font-bold">계산에서 뺀 거래 {out.length}건</summary>
-            <ul className="divide-y divide-line">{out.map(row)}</ul>
+            <ul className="divide-y divide-line">{out.slice(0, 10).map(row)}</ul>
+            {out.length > 10 && <p className="pb-3 text-[13px] text-subtle">이 밖에 {out.length - 10}건도 뺐어요.</p>}
           </details>
         )}
         <p className="pb-3 text-[13px] text-subtle">번지 일부는 공공자료에서 가려져 있어요.</p>
@@ -494,7 +495,7 @@ function RefCard({ r, title }: { r: Reference; title: string }) {
           {r.range && ` · 관측 범위 ${formatWon(r.range.min)} ~ ${formatWon(r.range.max)}`}</p>
       )}
       {est && v && (
-        <details className="group mt-3 rounded-[9px] bg-fill px-4 py-3">
+        <details className="group mt-3 rounded-[9px] bg-fill px-4 py-1">
           <summary className="flex cursor-pointer list-none items-center justify-between text-[15px] font-bold">
             어떻게 계산했나요? <span aria-hidden className="transition-transform group-open:rotate-90">›</span>
           </summary>
@@ -665,7 +666,7 @@ function BrokerConnect({ data, user }: { data: Analysis; user: User | null }) {
       </span>
       <span className="flex shrink-0 gap-1.5">
         {mapLinks(o).map(([label, href]) => (
-          <a key={label} href={href} target="_blank" rel="noopener noreferrer" className="rounded-lg bg-fill px-3 py-1.5 text-[14px] font-bold hover:bg-fill-strong">{label}</a>
+          <a key={label} href={href} target="_blank" rel="noopener noreferrer" className="grid min-h-11 place-items-center rounded-[9px] bg-fill px-3 text-[14px] font-bold hover:bg-fill-strong">{label}</a>
         ))}
       </span>
     </li>

@@ -40,10 +40,32 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
     void search(initialQuery);
   }, [initialQuery]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // 휴대폰·브라우저 뒤로 가기가 질문을 한 장씩 되돌리게 한다(예전에는 답을 잃고 나가 버렸음)
+  const ready = useRef(false);
+  const leaving = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    const on = (e: PopStateEvent) => {
+      if (leaving.current) { const go = leaving.current; leaving.current = null; go(); return; }
+      const s = e.state?.flow as Step | undefined;
+      setError(null);
+      setStep(s && ready.current ? s : "address");
+    };
+    window.addEventListener("popstate", on);
+    return () => window.removeEventListener("popstate", on);
+  }, []);
+  function goStep(s: Step) {
+    ready.current = true;
+    window.history.pushState({ ...window.history.state, flow: s, flowDepth: (window.history.state?.flowDepth ?? 0) + 1 }, "");
+    setStep(s);
+    window.scrollTo(0, 0);
+  }
+  const back = () => window.history.back();
+
   async function search(text: string = q) {
     setError(null);
     setFound(null);
     if (text.trim().length < 2) return setError("주소를 두 글자 이상 입력해 주세요. 예: 영도구 수정길 62");
+    (document.activeElement as HTMLElement | null)?.blur(); // 휴대폰 자판이 결과를 가리지 않게
     setBusy(true);
     try {
       const res = await fetch(`/api/address?mode=${mode}&q=${encodeURIComponent(text.trim())}`);
@@ -66,7 +88,7 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
       setBuildingKey(lk.mainBuildings.length === 1 ? lk.mainBuildings[0].mgmBldrgstPk : null);
       setCostsSeparable(lk.mainBuildings.length <= 1 && !lk.mainBuildings.some((b) => (b.bylotCnt ?? 0) > 0));
       setWatch("idle");
-      setStep("target");
+      goStep("target");
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -100,7 +122,10 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
         method: "POST",
         body: { lookupId: lookup.id, answers: a, scope: { buildingKey, costsSeparable } },
       });
-      router.push(`/analyses/${out.id}${out.saved ? `?saved=${out.saved.created ? "new" : "existing"}` : ""}`);
+      const to = `/analyses/${out.id}${out.saved ? `?saved=${out.saved.created ? "new" : "existing"}` : ""}`;
+      // 쌓인 질문 기록을 걷어 내고 이동: 결과에서 뒤로 가면 주소 화면 한 번이면 된다
+      const depth = window.history.state?.flowDepth ?? 0;
+      if (depth > 0) { leaving.current = () => router.push(to); window.history.go(-depth); } else router.push(to);
     } catch (e) {
       setError((e as Error).message);
       setBusy(false);
@@ -120,7 +145,9 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
           const state = idx > g.last ? "done" : idx >= g.first ? "now" : "todo";
           return (
             <li key={g.label} className="flex-1">
-              <span className={`block h-1.5 rounded-full ${state === "todo" ? "bg-line" : state === "now" ? "bg-sign" : "bg-sign/40"}`} />
+              <span className={`block h-1.5 overflow-hidden rounded-full ${state === "done" ? "bg-sign" : "bg-line"}`}>
+                {state === "now" && <span className="block h-full rounded-full bg-sign" style={{ width: `${Math.round(((idx - g.first + 1) / (g.last - g.first + 1)) * 100)}%` }} />}
+              </span>
               <span className={`mt-1.5 block text-[13px] font-bold ${state === "now" ? "text-sign" : "text-subtle"}`}>{g.label}</span>
             </li>
           );
@@ -131,13 +158,13 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
       {step === "address" && (
         <div className="space-y-5">
           <h1 className="text-[26px] font-extrabold leading-tight tracking-tight">빈집 주소를 알려주세요</h1>
-          <AddressSign value={q} onChange={setQ} onSubmit={(t) => void search(t)} busy={busy} autoFocus={!initialQuery} cta="주소 검색하기" />
+          <AddressSign value={q} onChange={setQ} onSubmit={(t) => void search(t)} busy={busy} autoFocus={!initialQuery} cta="주소 검색하기" example={!found && !busy} />
           {found && !found.ok && <ProviderErrorBox error={found.error} title="주소 검색" />}
           {found?.ok && (
             <section aria-label="주소 후보">
               {found.meta.note && <Notice tone="warn">{found.meta.note}</Notice>}
-              {found.data.length === 0 && <Notice>검색 결과가 없어요. 도로명과 건물번호를 함께 입력해 보세요.</Notice>}
-              {found.data.length > 0 && !busy && <p className="mb-2 text-[14px] text-subtle">{found.data.length}개의 검색 결과가 있어요</p>}
+              {found.data.length === 0 && <Notice>검색 결과가 없어요. 동네 이름과 번호를 함께 적어 보세요. 예: 영도구 수정길 62</Notice>}
+              {found.data.length > 0 && !busy && <p className="mb-2 text-[14px] text-subtle">{found.data.length >= 20 ? "결과가 많아요. 건물번호까지 적으면 바로 찾아요" : `${found.data.length}개의 검색 결과가 있어요`}</p>}
               {!busy && <ul className="space-y-2">
                 {found.data.map((ad) => (
                   <li key={ad.id}>
@@ -194,20 +221,20 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
             <Notice tone="bad">폭싹은 <b>부산의 단독·다가구주택</b>만 분석해요. 다른 주소를 찾아 주세요.</Notice>
           )}
           <BottomBar>
-            {!notTarget && <Button variant="secondary" size="lg" className="w-28" onClick={() => setStep("address")}>다른 주소</Button>}
+            {!notTarget && <Button variant="secondary" size="lg" className="w-28" onClick={back}>다른 주소</Button>}
             {notTarget
-              ? <Button size="lg" className="flex-1" onClick={() => setStep("address")}>다른 주소 찾기</Button>
+              ? <Button size="lg" className="flex-1" onClick={back}>다른 주소 찾기</Button>
               : <Button size="lg" className="flex-1" disabled={multi && !buildingKey} onClick={() => setStep("intro")}>맞아요, 다음</Button>}
           </BottomBar>
         </div>
       )}
 
       {step === "intro" && (
-        <IntroCard onNext={() => setStep("q1")} onClose={() => setStep("target")} />
+        <IntroCard onNext={() => goStep("q1")} onClose={() => setStep("target")} />
       )}
 
       {step === "q1" && (
-        <QPage key="q1" n={1} title="누구 명의인가요?" back={() => setStep("target")} next={() => setStep("q2")} disabled={!a.ownership}>
+        <QPage key="q1" n={1} title="누구 명의인가요?" back={back} next={() => goStep("q2")} disabled={!a.ownership}>
           <Options name="ownership" value={a.ownership} onChange={(v) => set("ownership", v)}
             options={[["single", "단독 소유", "상속받았어도 혼자 명의면 여기"], ["joint", "공동 소유", "가족·형제와 함께 명의"], ["other", "기타·잘 모르겠어요"]]} />
           <fieldset className="mt-4 rounded-[9px] bg-fill px-4 py-2 text-[15px]">
@@ -219,7 +246,7 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
       )}
 
       {step === "q2" && (
-        <QPage key="q2" n={2} title="집이 비어 있나요?" back={() => setStep("q1")} next={() => setStep("q3")} disabled={!a.usage}>
+        <QPage key="q2" n={2} title="집이 비어 있나요?" back={back} next={() => goStep("q3")} disabled={!a.usage}>
           <Options name="usage" value={a.usage} onChange={(v) => set("usage", v)}
             options={[["vacant", "완전히 비어 있어요"], ["storage", "짐·가구가 있어요"], ["occupied", "사람이 살고 있어요", "세입자나 다른 사람"], ["unknown", "잘 모르겠어요"]]} />
           {a.usage === "storage" && (
@@ -234,34 +261,34 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
       )}
 
       {step === "q3" && (
-        <QPage key="q3" n={3} title="건물 상태는 어떤가요?" back={() => setStep("q2")} next={() => setStep("q4")} disabled={!a.condition}>
+        <QPage key="q3" n={3} title="건물 상태는 어떤가요?" back={back} next={() => goStep("q4")} disabled={!a.condition}>
           <Options name="condition" value={a.condition} onChange={(v) => set("condition", v)}
             options={[["usable", "괜찮아요", "그대로 쓰거나 조금만 고치면 돼요"], ["old", "낡았어요", "큰 공사가 필요해요"], ["severe", "아주 심해요", "폐가에 가까워요"], ["unknown", "잘 모르겠어요"]]} />
         </QPage>
       )}
 
       {step === "q4" && (
-        <QPage key="q4" n={4} title="집 앞까지 공사차가 들어오나요?" back={() => setStep("q3")} next={() => setStep("q5")} disabled={!a.access}>
+        <QPage key="q4" n={4} title="집 앞까지 공사차가 들어오나요?" back={back} next={() => goStep("q5")} disabled={!a.access}>
           <Options name="access" value={a.access} onChange={(v) => set("access", v)}
             options={[["good", "잘 들어와요"], ["narrow", "들어오지만 좁아요"], ["none", "못 들어와요"], ["unknown", "잘 모르겠어요"]]} />
         </QPage>
       )}
 
       {step === "q5" && (
-        <QPage key="q5" n={5} title="어떻게 팔고 싶으세요?" back={() => setStep("q4")} next={() => setStep("checks")} disabled={!a.direction}>
+        <QPage key="q5" n={5} title="어떻게 팔고 싶으세요?" back={back} next={() => goStep("checks")} disabled={!a.direction}>
           <Options name="direction" value={a.direction} onChange={(v) => set("direction", v)}
             options={[["recovery", "늦어도 더 받고 싶어요"], ["fast", "빨리 팔고 싶어요"], ["undecided", "아직 모르겠어요"]]} />
         </QPage>
       )}
 
       {step === "checks" && (
-        <QPage key="checks" title="아는 것만 골라 주세요" back={() => setStep("q5")} next={() => setStep("notes")} label={Object.values(a.checks ?? {}).some(Boolean) ? "다음" : "건너뛰기"}>
+        <QPage key="checks" title="아는 것만 골라 주세요" back={back} next={() => goStep("notes")} label={Object.values(a.checks ?? {}).some(Boolean) ? "다음" : "건너뛰기"}>
           <CheckList value={a.checks} onChange={(v) => set("checks", v)} />
         </QPage>
       )}
 
       {step === "notes" && (
-        <QPage key="notes" title="더 알려 줄 내용이 있나요?" back={() => setStep("checks")} next={() => void submit()} disabled={busy} label={busy ? "계산하고 있어요…" : a.notes?.trim() ? "결과 보기" : "건너뛰고 결과 보기"}>
+        <QPage key="notes" title="더 알려 줄 내용이 있나요?" back={back} next={() => void submit()} disabled={busy} label={busy ? "계산하고 있어요…" : a.notes?.trim() ? "결과 보기" : "건너뛰고 결과 보기"}>
           <label htmlFor="notes" className="-mt-3 mb-3 block text-[15px] text-muted">집 상태에서 걱정되는 점이나 고친 곳을 적어 주세요. 없으면 비워 두세요.</label>
           <textarea id="notes" value={a.notes ?? ""} onChange={(e) => set("notes", e.target.value)} rows={6} maxLength={2000} aria-describedby="notes-privacy"
             placeholder="예: 비 오면 안방에 물이 새고, 차는 골목 입구까지만 들어와요."
@@ -282,8 +309,8 @@ function IntroCard({ onNext, onClose }: { onNext: () => void; onClose: () => voi
       className="m-auto w-[calc(100%-40px)] max-w-[360px] rounded-[9px] bg-white p-0 text-ink shadow-[2px_2px_10px_rgba(0,0,0,.25)] backdrop:bg-black/35">
       <div className="p-4">
         <h2 id="intro-title" className="px-3 pt-1 text-[21px] font-bold text-black">잠깐, 질문이 있어요</h2>
-        <p className="mb-6 mt-1 px-3 text-[14px]">더 좋은 결과를 위해서 수집하는 정보예요</p>
-        <button type="button" onClick={onNext} className="press fig-cta h-[51px] w-full text-[16px]">다음</button>
+        <p className="mb-6 mt-1 px-3 text-[14px]">5개만 답하면 결과를 볼 수 있어요</p>
+        <button type="button" onClick={onNext} className="press fig-cta h-[51px] w-full text-[16px]">질문 시작하기</button>
       </div>
     </dialog>
   );

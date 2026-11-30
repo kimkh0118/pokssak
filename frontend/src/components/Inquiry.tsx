@@ -123,7 +123,7 @@ export function InquiryNew() {
     }
   }
 
-  const input = "mt-2 block w-full rounded-xl bg-fill px-3.5 text-[15px] font-normal outline-none focus:ring-2 focus:ring-brand";
+  const input = "mt-2 block w-full rounded-[9px] bg-white px-3.5 text-[16px] ring-1 ring-line font-normal outline-none focus:ring-2 focus:ring-brand";
   return (
     <form onSubmit={submit} className="mx-auto max-w-md space-y-5">
       <h1 className="text-[24px] font-extrabold">새 문의</h1>
@@ -132,7 +132,7 @@ export function InquiryNew() {
         <div className="mt-2 flex flex-wrap gap-2">
           {CATEGORIES.map((c) => (
             <button key={c} type="button" aria-pressed={cat === c} onClick={() => setCat(c)}
-              className={`press rounded-full px-4 py-2 text-[14px] font-bold ring-1 ${cat === c ? "bg-brand-strong text-white ring-brand-strong" : "bg-surface text-muted ring-line"}`}>{c}</button>
+              className={`press min-h-11 rounded-full px-4 text-[14px] font-bold ring-1 ${cat === c ? "bg-brand-strong text-white ring-brand-strong" : "bg-surface text-muted ring-line"}`}>{c}</button>
           ))}
         </div>
         {cat === "기타" && (
@@ -147,13 +147,13 @@ export function InquiryNew() {
       </label>
       <label className="block text-[14px] font-bold">내용
         <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={7} maxLength={2000}
-          placeholder="언제, 어떤 화면에서, 무엇이 문제였는지 적어 주면 빨리 도와드릴 수 있어요."
+          placeholder="어떤 화면에서 무엇이 문제였는지 적어 주세요."
           className={`${input} resize-none py-3 leading-relaxed`} />
         <span className="mt-1 block text-right text-[13px] font-normal text-subtle tabular">{body.length} / 2000</span>
       </label>
       {err && <Notice tone="bad">{err}</Notice>}
       <button type="submit" disabled={!ready || busy}
-        className="press h-13 w-full  fig-cta py-3.5 text-[16px] transition-opacity disabled:opacity-40">
+        className="press h-13 w-full  fig-cta py-3.5 text-[16px] disabled:shadow-none">
         {busy ? "보내는 중…" : "문의 보내기"}
       </button>
     </form>

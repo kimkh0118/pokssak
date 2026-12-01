@@ -260,13 +260,7 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
       {step === "q2" && (
         <QPage key="q2" total={total} n={2} title="집이 비어 있나요?" back={back} next={() => goStep("q3")} disabled={!a.usage}>
           <Options name="usage" value={a.usage} onChange={(v) => set("usage", v)}
-            options={[["vacant", "완전히 비어 있어요"], ["storage", "짐·가구가 있어요"], ["occupied", "사람이 살고 있어요", "세입자나 다른 사람"], ["unknown", "잘 모르겠어요"]]} />
-          {a.usage === "storage" && (
-            <div className="mt-4 space-y-4 rounded-[9px] bg-fill p-4 text-[15px]">
-              <YesNo label="짐 외에 집을 쓰는 사람이 없나요?" value={{ no: "yes", yes: "no", unknown: "unknown" }[a.storageFollowup?.inUse ?? ""]}
-                onChange={(v) => set("storageFollowup", { ...a.storageFollowup, inUse: { yes: "no", no: "yes", unknown: "unknown" }[v] })} />
-            </div>
-          )}
+            options={[["vacant", "비어 있어요", "짐만 남은 집도 여기"], ["occupied", "사람이 살고 있어요", "세입자나 다른 사람"], ["unknown", "잘 모르겠어요"]]} />
         </QPage>
       )}
 
@@ -362,19 +356,6 @@ function Options<T extends string>({ name, value, options, onChange }: { name: s
   );
 }
 
-function YesNo({ label, value, onChange }: { label: string; value?: string; onChange: (v: string) => void }) {
-  return (
-    <div>
-      <p className="font-semibold">{label}</p>
-      <div className="mt-2 flex gap-2">
-        {[["yes", "예"], ["no", "아니요"], ["unknown", "모름"]].map(([v, t]) => (
-          <button key={v} type="button" aria-pressed={value === v} onClick={() => onChange(v)}
-            className={`rounded-full px-4 py-2 text-[14px] font-bold ${value === v ? "bg-brand-strong text-white" : "bg-fill-strong text-muted"}`}>{t}</button>
-        ))}
-      </div>
-    </div>
-  );
-}
 
 // 공공자료 6종 조회 중: 무엇을 확인하고 있는지 보여준다(보통 5~15초)
 function LookupProgress() {

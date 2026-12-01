@@ -20,7 +20,7 @@ const Why = ({ text }: { text?: string }) => (text ? <span role="alert" classNam
 
 // 결과 화면에서 네 질문 답을 고치고 다시 계산
 export function AnswersEditor({ data, onSaved }: { data: Analysis; onSaved: (a: Analysis) => void }) {
-  const [a, setA] = useState<Answers>(() => ({ ...data.answers }));
+  const [a, setA] = useState<Answers>(() => ({ ...data.answers, ...(data.answers.usage === "storage" && { usage: "vacant" as const, storageFollowup: null }) })); // 예전 답(짐 보관)은 빈집으로 본다
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const set = <K extends keyof Answers>(k: K, v: Answers[K]) => setA((s) => ({ ...s, [k]: v }));
@@ -77,16 +77,6 @@ export function AnswersEditor({ data, onSaved }: { data: Analysis; onSaved: (a: 
         <label className="flex min-h-11 items-center gap-3"><input type="checkbox" className="h-5 w-5 accent-[#ac4838]" checked={!!a.ownerMismatch} onChange={(e) => set("ownerMismatch", e.target.checked)} />건물과 땅의 주인이 달라요</label>
         <Why text={block.ownerMismatch} />
       </div>
-      {a.usage === "storage" && (
-        <div className="space-y-2 rounded-xl ring-1 ring-line p-3 text-[14px]">
-          <p className="font-bold">짐 보관 추가 확인</p>
-          <label className="flex flex-wrap items-center gap-2">짐 외에 집을 쓰는 사람이 있나요?
-            <select value={a.storageFollowup?.inUse ?? ""} onChange={(e) => set("storageFollowup", { ...a.storageFollowup, inUse: e.target.value })} className="h-11 rounded-[9px] bg-white px-3 ring-1 ring-line">
-              <option value="">선택</option><option value="no">없어요</option><option value="yes">있어요</option><option value="unknown">모름</option>
-            </select>
-          </label>
-        </div>
-      )}
       {error && <Notice tone="bad">{error}</Notice>}
       <Button className="w-full" onClick={save} disabled={busy}>{busy ? "다시 계산하는 중…" : "답 저장하고 다시 계산"}</Button>
     </div>

@@ -95,8 +95,8 @@ def _keys(monkeypatch, gemini, claude=None):
         def __init__(self, **k): self.messages = self
         def parse(self, **k):
             calls["claude"] += 1
-            assert k["model"] == "claude-haiku-5-5" and k["system"] == condition._system_prompt()
-            return N(stop_reason="end_turn", parsed_output=N(findings=claude))
+            assert k["model"] == "claude-haiku-5-5" and k["system"] == condition._system_prompt(True, False)
+            return N(stop_reason="end_turn", parsed_output=N(findings=claude, outlook=None))
 
     monkeypatch.setattr(httpx, "post", post)
     monkeypatch.setattr(anthropic, "Anthropic", Client)
@@ -152,11 +152,11 @@ def test_하이쿠_하루_최대를_넘으면_키워드로(monkeypatch):
 
 
 def test_쓴_내용은_모두_평가하고_영향이_없으면_0점(monkeypatch):
-    _keys(monkeypatch, _R(["env_bad|옆에 공사장", "other_good|집이 커요", "neutral|안녕하세요", "other_good|방이 많아요", "leak|지붕을 고쳤어요"]))
-    a = condition.assess({}, "안녕하세요 옆에 공사장 집이 커요 방이 많아요 지붕을 고쳤어요")
+    _keys(monkeypatch, _R(["env_bad|옆에 공사장", "other_good|마당이 넓어요", "neutral|안녕하세요", "other_good|정원이 예뻐요", "leak|지붕을 고쳤어요"]))
+    a = condition.assess({}, "안녕하세요 옆에 공사장 마당이 넓어요 정원이 예뻐요 지붕을 고쳤어요")
     assert {i["key"]: i["score"] for i in a["items"]} == {"environment": -1, "other": 1, "renovation": 1}
     got = {h["quote"]: (h["used"], h["code"]) for h in a["heard"]}
-    assert got["안녕하세요"] == (False, "neutral") and got["방이 많아요"][0] is False and len(got) == 5
+    assert got["안녕하세요"] == (False, "neutral") and got["정원이 예뻐요"][0] is False and len(got) == 5
     _keys(monkeypatch, _R([]))
     assert condition.assess({}, "아무 말")["heard"][0]["code"] == "neutral"  # AI가 빈 답을 줘도 평가가 남는다
 
@@ -231,12 +231,12 @@ def test_AI가_느리면_잠시_부르지_않는다(monkeypatch):
 
 def test_AI가_못_읽으면_다시_읽을_수_있다(monkeypatch):
     monkeypatch.setattr(settings, "gemini_api_key", "k")
-    monkeypatch.setattr(condition, "_haiku", lambda n: None)
-    monkeypatch.setattr(condition, "_gemini", lambda n: None)
+    monkeypatch.setattr(condition, "_haiku", lambda n, f=None: None)
+    monkeypatch.setattr(condition, "_gemini", lambda n, f=None: None)
     a = condition.assess({}, "옆에 공사장이 있어요")
     assert a["source"] == "rules" and a["aiMissed"] == "busy"
     assert [i["key"] for i in a["items"]] == ["environment"]  # 키워드로도 읽는다
-    monkeypatch.setattr(condition, "_gemini", lambda n: [("env_bad", None)])
+    monkeypatch.setattr(condition, "_gemini", lambda n, f=None: {"findings": [("env_bad", None)], "outlook": None})
     a = condition.assess({}, "옆에 공사장이 있어요")
     assert a["source"] == "ai" and a["aiMissed"] is None
 
@@ -261,17 +261,28 @@ def test_제미나이가_느리면_하이쿠를_같이_불러_먼저_온_답을_
     import time
     monkeypatch.setattr(condition, "HEDGE", 0.05)
 
-    def slow(_):
+    def slow(*_):
         time.sleep(1)
-        return [("leak", None)]
+        return {"findings": [("leak", None)]}
     monkeypatch.setattr(condition, "_gemini", slow)
-    monkeypatch.setattr(condition, "_haiku", lambda _: [("worn", None)])
+    monkeypatch.setattr(condition, "_haiku", lambda *_: {"findings": [("worn", None)]})
     t = time.time()
-    assert condition._read("x") == ([("worn", None)], "claude") and time.time() - t < 0.8
-    monkeypatch.setattr(condition, "_haiku", lambda _: None)
+    assert condition._read("x") == ({"findings": [("worn", None)]}, "claude") and time.time() - t < 0.8
+    monkeypatch.setattr(condition, "_haiku", lambda *_: None)
     assert condition._read("x")[1] == "gemini"  # 하이쿠가 실패하면 제미나이를 마저 기다린다
     calls = []
     monkeypatch.setattr(condition, "HEDGE", 1)
-    monkeypatch.setattr(condition, "_gemini", lambda _: [])
-    monkeypatch.setattr(condition, "_haiku", lambda _: calls.append(1))
-    assert condition._read("x") == ([], "gemini") and not calls  # 빠르면 유료 AI는 부르지 않는다
+    monkeypatch.setattr(condition, "_gemini", lambda *_: {"findings": []})
+    monkeypatch.setattr(condition, "_haiku", lambda *_: calls.append(1))
+    assert condition._read("x") == ({"findings": []}, "gemini") and not calls  # 빠르면 유료 AI는 부르지 않는다
+
+
+def test_없는_문제와_계획과_공공자료_내용은_점수가_되지_않는다():
+    f = lambda x, n: condition._located([x], n)[0][0]  # noqa: E731
+    for raw in ("pest|쥐는 없어요", "leak|물이 안 새요", "repair_full|리모델링하려고요", "other_good2|재개발된다는 소문", "other_good|집이 커요",
+                "other_good|방이 4개예요", "env_danger|귀신 나와요", "env_danger|침수된 적 없어요", "occupied|세입자 나갔어요"):
+        assert f(raw, raw.split("|")[1]) == "neutral", raw
+    for raw in ("ruined|사람이 살 수 없어요", "env_bad|가로등이 없어서 어두워요", "occupied_dispute|세입자가 안 나가요", "env_bad|조용하지 않아요",
+                "env_bad|햇빛이 안 들어요", "utility_bad|수도가 안 나와요"):
+        assert f(raw, raw.split("|")[1]) == raw.split("|")[0], raw
+    assert f("roof_slate|슬레이트를 새로 갈았어요", "슬레이트를 새로 갈았어요") == "repair_partial"

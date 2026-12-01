@@ -15,6 +15,7 @@ RULES = [
     ("update", "PUT", lambda p: p.startswith("/api/analyses/"), 10, 60, 300),
     ("refresh", "POST", lambda p: p.startswith("/api/analyses/") and p.endswith("/refresh"), 4, 20, 100),
     ("watch", "POST", lambda p: p.startswith("/api/lookups/"), 8, 40, 100),
+    ("outlook", "POST", lambda p: p.startswith("/api/assets/") and p.endswith("/outlook"), 3, 15, 100),
     ("inquiry", "POST", lambda p: p == "/api/inquiries", 3, 15, 30),
     ("brokers", "GET", lambda p: p.startswith("/api/analyses/") and p.endswith("/brokers"), 10, 60, 100),
     ("auth", "POST", lambda p: p in ("/api/auth/login", "/api/auth/signup"), 5, 20, 100),

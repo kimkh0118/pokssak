@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import uuid
 
-from . import ai_usage, condition, demolition, trend, valuation, comps, db as dbm, eligibility, engine, explain, plan
+from . import ai_usage, outlook, condition, demolition, trend, valuation, comps, db as dbm, eligibility, engine, explain, plan
 from .auth import token_hash
 from .clock import now_iso, today_kst
 from .property import get_lookup, is_main
@@ -87,13 +87,33 @@ def count_result(user: dict | None) -> None:
         ai_usage.add("result:" + ai_usage.digest(user["id"]), today_kst().isoformat())
 
 
+def _facts(lk: dict) -> list[dict]:
+    try:
+        return outlook.facts(lk)
+    except (KeyError, TypeError, ValueError):  # 예전 자료 모양이 달라도 저장을 막지 않는다
+        return []
+
+
+def refresh_outlook(analysis_id: str, user: dict) -> dict | None:
+    """전망 다시 보기"""
+    row = _row(analysis_id, user, None)
+    look = condition.outlook_of(_facts(get_lookup(row["lookup_id"])))
+    if look:
+        with dbm.connect() as c:
+            c.execute("UPDATE analyses SET answers = ? WHERE id = ?", (dbm.dumps({**dbm.loads(row["answers"]), "outlook": look}), analysis_id))
+    return look
+
+
 def create(lookup_id: str, answers: dict, scope: dict, user: dict | None, guest_token: str | None, later=None) -> dict:
     lk = get_lookup(lookup_id)
     if not lk:
         raise NotFound("조회 기록을 찾을 수 없습니다. 주소부터 다시 진행해 주세요.")
     ensure_target(lk)
     # 집 상태 점수(객관식 + 주관식)를 한 번 계산해 답과 함께 저장 → 이후 계산·매일 가격 확인은 이 값을 그대로 쓴다
-    answers = {**answers, "assessment": condition.assess(answers, answers.get("notes"))}
+    # 회원은 글 채점과 같은 AI 호출에서 1년 전망도 받는다(글이 없으면 전망만)
+    a = condition.assess(answers, answers.get("notes"), _facts(lk) if user else None)
+    look = a.pop("outlook", None)
+    answers = {**answers, "assessment": a} | ({"outlook": look} if look else {})
     a = lk["address"]
     key = _scope_key(lk["pnu"], scope.get("buildingKey"))
     aid, now = str(uuid.uuid4()), now_iso()
@@ -211,7 +231,11 @@ def update(analysis_id: str, user, guest, inputs: dict | None, answers: dict | N
             old = dbm.loads(row["answers"])
             merged = {**old, **answers}
             merged.pop("draft", None)  # 질문에 답했으면 임시 답변 표시를 지운다
-            merged["assessment"] = condition.assess(merged, merged.get("notes"))
+            a = condition.assess(merged, merged.get("notes"), None if merged.get("outlook") or not user else _facts(get_lookup(row["lookup_id"])))
+            look = a.pop("outlook", None)
+            merged["assessment"] = a
+            if look:
+                merged["outlook"] = look
             c.execute("UPDATE analyses SET answers = ?, updated_at = ? WHERE id = ?", (dbm.dumps(merged), now_iso(), analysis_id))
         else:
             c.execute("UPDATE analyses SET updated_at = ? WHERE id = ?", (now_iso(), analysis_id))

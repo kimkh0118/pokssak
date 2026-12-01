@@ -74,6 +74,15 @@ def _calc(data: dict) -> dict | None:
     return calc["withoutSupport"]["base"] if calc else None
 
 
+def refresh_outlook(user: dict, watch_id: str) -> dict:
+    with dbm.connect() as c:
+        w = _watch(c, user, watch_id)
+    look = analyses.refresh_outlook(w["analysis_id"], user)
+    if not look:
+        raise AssetError("AI가 아직 응답하지 않아요. 잠시 뒤 다시 눌러 주세요.")
+    return look
+
+
 def detail(user: dict, watch_id: str) -> dict:
     with dbm.connect() as c:
         w, prog = _watch(c, user, watch_id), progress(c, watch_id)
@@ -85,4 +94,5 @@ def detail(user: dict, watch_id: str) -> dict:
     return {"id": w["id"], "analysisId": w["analysis_id"], "createdAt": w["created_at"], "roadAddr": w["road_addr"], "jibunAddr": w["jibun_addr"],
             "draft": bool(data["answers"].get("draft")), "base": b, "blocked": b is None and bool(data["result"]["calc"]),
             "demolitionKnown": bool((data["result"]["calc"] or {}).get("demolitionKnown")),
+            "outlook": data["answers"].get("outlook"), "outlookPossible": bool(analyses._facts(lk)) if lk else False,
             "areaTrades": areatrades.recent(lk), "dong": comps.dong_group((lk.get("address") or {}).get("emdNm")), "progress": prog, "updatedAt": data["updatedAt"]}

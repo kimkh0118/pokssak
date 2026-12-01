@@ -471,6 +471,12 @@ def asset_detail(watch_id: str, request: Request):
     return _asset(lambda: assets.detail(u, watch_id))
 
 
+@app.post("/api/assets/{watch_id}/outlook")
+def asset_outlook(watch_id: str, request: Request):
+    u = require_user(request)
+    return _asset(lambda: assets.refresh_outlook(u, watch_id))
+
+
 @app.put("/api/assets/{watch_id}/progress")
 def asset_progress(watch_id: str, body: dict, request: Request):
     u = require_user(request)

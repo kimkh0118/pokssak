@@ -2,12 +2,12 @@
 
 from fastapi.testclient import TestClient
 
+from app import auth
 from app.main import app
 
 
 def login(c, email):
-    c.post("/api/auth/signup", json={"email": email, "password": "password1"})
-    c.post("/api/auth/login", json={"email": email, "password": "password1"})
+    c.cookies.set(auth.SESSION_COOKIE, auth.google_login(email, email))
 
 
 def test_문의_남기고_관리자가_답장하면_알림():

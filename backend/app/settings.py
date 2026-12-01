@@ -68,6 +68,9 @@ class Settings:
     # 결과 설명문까지 유료 AI로 쓰기(기본 끔: 결과를 열 때마다 요금이 나갈 수 있음)
     ai_explain_enabled: bool = (_env("AI_EXPLAIN_ENABLED") or "0") == "1"
     # 로그인 + 필수 동의를 마친 회원만 자료 조회·분석 가능(테스트에서만 끔)
+    # 이메일·비밀번호 가입은 이메일 주인인지 확인하지 않으므로 배포에서는 끈다(로컬 시험용으로만 EMAIL_LOGIN=1)
+    email_login: bool = (_env("EMAIL_LOGIN") or "0") == "1"
+    rate_limit: bool = (_env("RATE_LIMIT") or "1") == "1"
     require_member: bool = (_env("REQUIRE_MEMBER") or "1") == "1"
     # 예시(가상) 주소: 화면에서는 제거됨. 개발·테스트에서만 SAMPLE_MODE=1로 켬
     sample_mode: bool = (_env("SAMPLE_MODE") or "0") == "1"

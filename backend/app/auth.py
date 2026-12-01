@@ -45,7 +45,7 @@ def signup(email: str, password: str) -> dict:
             raise AuthError("이미 가입된 이메일입니다.")
         uid = str(uuid.uuid4())
         c.execute("INSERT INTO users VALUES (?, ?, ?, ?, ?)",
-                  (uid, email, _hash_password(password), int(email in settings.admin_emails), now_iso()))
+                  (uid, email, _hash_password(password), 0, now_iso()))  # 이메일을 확인하지 않은 가입은 관리자가 될 수 없다
         c.execute("INSERT INTO notification_settings (user_id, updated_at) VALUES (?, ?)", (uid, now_iso()))
     return {"id": uid, "email": email}
 
@@ -66,9 +66,12 @@ def google_login(email: str, subject: str) -> str:
     """구글 계정(확인된 이메일)으로 로그인. 처음이면 가입. 같은 이메일의 기존 계정이 있으면 그 계정으로."""
     email = email.strip().lower()
     with dbm.connect() as c:
-        row = c.execute("SELECT id FROM users WHERE email = ?", (email,)).fetchone()
+        row = c.execute("SELECT id, password_hash FROM users WHERE email = ?", (email,)).fetchone()
         if row:
             uid = row["id"]
+            if not row["password_hash"].startswith("google:"):  # 남이 먼저 만들어 둔 비밀번호와 로그인 기록을 끊는다
+                c.execute("DELETE FROM sessions WHERE user_id = ?", (uid,))
+                c.execute("UPDATE users SET password_hash = ? WHERE id = ?", (f"google:{subject}", uid))
         else:
             uid = str(uuid.uuid4())
             # 비밀번호 로그인은 막고 구글 로그인만(해시 형식이 아니라 비밀번호가 맞을 수 없음)
@@ -83,7 +86,6 @@ def login(email: str, password: str) -> str:
         row = c.execute("SELECT id, password_hash FROM users WHERE email = ?", (email.strip().lower(),)).fetchone()
         if not row or row["password_hash"].startswith("google:") or not _check_password(password, row["password_hash"]):
             raise AuthError("이메일 또는 비밀번호가 맞지 않습니다.")
-        _sync_admin(c, row["id"], email.strip().lower())
         return _new_session(c, row["id"])
 
 
@@ -97,10 +99,12 @@ def current_user(token: str | None) -> dict | None:
     if not token:
         return None
     with dbm.connect() as c:
-        row = c.execute("SELECT u.id, u.email, u.is_admin, s.expires_at FROM sessions s JOIN users u ON u.id = s.user_id "
+        row = c.execute("SELECT u.id, u.email, u.is_admin, u.password_hash, s.expires_at FROM sessions s JOIN users u ON u.id = s.user_id "
                         "WHERE s.token_hash = ?", (token_hash(token),)).fetchone()
     if not row or row["expires_at"] < now_iso():
         return None
+    if not settings.email_login and not row["password_hash"].startswith("google:"):
+        return None  # 이메일 로그인을 끄면 그 로그인 기록도 쓸 수 없다
     return {"id": row["id"], "email": row["email"], "isAdmin": bool(row["is_admin"])}
 
 

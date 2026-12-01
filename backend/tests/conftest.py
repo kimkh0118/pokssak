@@ -27,6 +27,8 @@ def isolated(tmp_path, monkeypatch):
     for k in ("juso_key", "data_go_kr_key", "vworld_key", "anthropic_api_key", "gemini_api_key"):
         monkeypatch.setattr(settings, k, None)
     monkeypatch.setattr(settings, "sample_mode", True)
+    monkeypatch.setattr(settings, "email_login", True)  # 시험용 계정(배포에서는 꺼짐: test_security.py)
+    monkeypatch.setattr(settings, "rate_limit", False)
     monkeypatch.setattr(settings, "require_member", False)  # 계산·흐름 테스트는 잠금 없이(잠금은 test_consents.py)
     monkeypatch.setattr(settings, "price_watch_enabled", False)
     monkeypatch.setattr(settings, "kakao_rest_api_key", None)

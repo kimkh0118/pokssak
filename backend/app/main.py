@@ -15,7 +15,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, RedirectResponse
 from pydantic import ValidationError
 
-from . import analyses, assets, auth, consents, db as dbm, inquiries, google_oauth, keepalive, pricewatch, property as prop, push
+from . import analyses, assets, ratelimit, auth, consents, db as dbm, inquiries, google_oauth, keepalive, pricewatch, property as prop, push
 from .clock import now_iso
 from .schemas import (
     Answers, CreateAnalysis, Credentials, Evidence, LookupRequest, Scope, UpdateAnalysis,
@@ -35,7 +35,7 @@ async def lifespan(_: FastAPI):
     yield
 
 
-app = FastAPI(title="부산 빈집 처리 비교 API", version="2.0", lifespan=lifespan)
+app = FastAPI(title="부산 빈집 처리 비교 API", version="2.0", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 
 
 # 로그인·필수 동의 없이 열 수 있는 API
@@ -51,6 +51,11 @@ def _member_path(path: str) -> bool:
 @app.middleware("http")
 async def member_only(request: Request, call_next):
     path = request.url.path
+    if settings.rate_limit and (rule := ratelimit.rule_for(request.method, path)):
+        u = user_of(request)
+        ip = (request.headers.get("x-forwarded-for") or (request.client.host if request.client else "")).split(",")[0].strip()[:64]
+        if not (u and u["isAdmin"]) and not ratelimit.allow(rule, f"u:{u['id']}" if u else f"ip:{ip}", not u):
+            return JSONResponse({"error": "요청이 너무 많아요. 잠시 뒤 다시 시도해 주세요.", "code": "too_many"}, 429)
     if settings.require_member and path.startswith("/api/") and not path.startswith(OPEN_API):
         u = user_of(request)
         if not u:
@@ -114,8 +119,14 @@ def status():
 
 
 # ---------------------------------------------------------------- 회원
+def _email_login_only():
+    if not settings.email_login:
+        raise HTTPException(404, "구글 로그인을 이용해 주세요.")
+
+
 @app.post("/api/auth/signup")
 def signup(body: Credentials):
+    _email_login_only()
     try:
         return auth.signup(body.email, body.password)
     except auth.AuthError as e:
@@ -124,6 +135,7 @@ def signup(body: Credentials):
 
 @app.post("/api/auth/login")
 def login(body: Credentials, response: Response):
+    _email_login_only()
     try:
         token = auth.login(body.email, body.password)
     except auth.AuthError as e:
@@ -229,7 +241,7 @@ async def lookup(body: LookupRequest, request: Request):
     if body.mode == "sample" and not settings.sample_mode:
         raise HTTPException(404, "예시 모드는 제공하지 않아요.")
     try:
-        return await prop.lookup(body.mode, body.address)
+        return await prop.lookup(body.mode, await prop.trusted(body.mode, body.address))
     except ValueError as e:
         raise HTTPException(400, str(e))
 

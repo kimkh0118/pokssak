@@ -17,8 +17,35 @@ from .codes import is_busan
 COLLECTIVE = ("아파트", "연립주택", "다세대주택", "공동주택", "오피스텔")
 
 
+_found: OrderedDict[str, dict] = OrderedDict()  # 검색해서 보여 준 주소(주소 id → 기관이 준 값)
+
+
 async def search(mode: str, keyword: str) -> dict:
-    return sample.search(keyword) if mode == "sample" else await juso.search(keyword)
+    if mode == "sample":
+        return sample.search(keyword)
+    r = await juso.search(keyword)
+    for a in r["data"] if r["ok"] else []:
+        _found[a["id"]] = a
+        _found.move_to_end(a["id"])
+    while len(_found) > 2000:
+        _found.popitem(last=False)
+    return r
+
+
+async def trusted(mode: str, address: dict) -> dict:
+    """화면이 보낸 주소를 그대로 믿지 않고 기관이 준 주소로 바꾼다(가짜 주소·다른 땅 번호 저장을 막음)."""
+    if mode == "sample":
+        return address
+    aid, road = address.get("id"), address.get("roadAddr")
+    if not isinstance(aid, str) or not isinstance(road, str):
+        raise ValueError("주소를 다시 검색해 주세요.")
+    if aid not in _found:  # 서버가 다시 켜진 뒤: 같은 주소를 다시 찾아 확인한다
+        r = await search(mode, road.split("(")[0].strip()[:80])
+        if not r["ok"]:
+            raise ValueError("주소를 확인하지 못했어요. 잠시 뒤 다시 시도해 주세요.")
+    if aid not in _found:
+        raise ValueError("주소를 다시 검색해 주세요.")
+    return dict(_found[aid])
 
 
 def is_main(b: dict) -> bool:

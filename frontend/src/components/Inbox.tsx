@@ -45,13 +45,15 @@ export function Inbox() {
       )}
       <ul className="stagger space-y-2">
         {items?.map((n) => (
-          <li key={n.id} className="fig-card p-4">
-            <p className="flex items-center justify-between gap-2">
-              <b className="text-[15px]">{n.title}{!n.read_at && <span className="ml-2 rounded-full bg-brand px-2 py-0.5 text-[12px] text-white">새 알림</span>}</b>
-              <span className="shrink-0 text-[13px] text-subtle">{new Date(n.created_at).toLocaleDateString("ko-KR")}</span>
-            </p>
-            <p className="mt-1 text-[14px] text-muted">{n.body}</p>
-            {n.link && <Link href={n.link} className="mt-2 inline-block text-[14px] font-bold text-brand-strong">{n.event === "inquiry_reply" ? "답장 보기" : "자세히 보기"} ›</Link>}
+          <li key={n.id}>
+            <Link href={n.link ?? "/my"} className="press block fig-card p-4">
+              <span className="flex items-center justify-between gap-2">
+                <b className="text-[15px]">{n.title}{!n.read_at && <span className="ml-2 rounded-full bg-brand px-2 py-0.5 text-[12px] text-white">새 알림</span>}</b>
+                <span className="shrink-0 text-[13px] text-subtle">{new Date(n.created_at).toLocaleDateString("ko-KR")}</span>
+              </span>
+              <span className="mt-1 block text-[14px] text-muted">{n.body.replace(/부산광역시 /, "")}</span>
+              <span className="mt-2 block text-[14px] font-bold text-brand-strong">{n.event === "inquiry_reply" ? "답장 보기" : "내 자산에서 보기"} ›</span>
+            </Link>
           </li>
         ))}
       </ul>

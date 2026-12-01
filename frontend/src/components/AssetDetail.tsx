@@ -33,6 +33,12 @@ export function AssetDetail({ id }: { id: string }) {
   if (error) return <div className="mx-auto max-w-md space-y-3"><Notice tone="bad">{error}</Notice><Link href="/my" className="flex h-12 items-center justify-center fig-cta">내 자산으로</Link></div>;
   if (!d) return <div className="mx-auto max-w-md space-y-3" aria-busy="true"><span className="sr-only">불러오는 중</span>{[0, 1].map((i) => <div key={i} className="h-40 animate-pulse rounded-2xl bg-fill" />)}</div>;
 
+  function pick(k: Tab) {
+    setTab(k);
+    window.history.replaceState(window.history.state, "", `/my/${id}${k === "home" ? "" : `?tab=${k}`}`); // 뒤로 가기·새로고침에도 보던 탭 유지
+    window.scrollTo({ top: 0 });
+  }
+
   async function remove() {
     if (!d) return;
     try {
@@ -48,11 +54,11 @@ export function AssetDetail({ id }: { id: string }) {
       <AddressPlate big title={plateTitle(d.jibunAddr, d.roadAddr)} sub={d.roadAddr} />
       <div role="tablist" aria-label="내 자산 보기" className="grid grid-cols-4 rounded-xl bg-fill-strong p-1">
         {TABS.map(([k, label]) => (
-          <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
+          <button key={k} role="tab" aria-selected={tab === k} onClick={() => pick(k)}
             className={`h-11 rounded-lg text-[14px] font-bold transition ${tab === k ? "bg-surface text-ink shadow-sm" : "text-muted"}`}>{label}</button>
         ))}
       </div>
-      {tab === "home" && <Home d={d} go={setTab} remove={() => void remove()} />}
+      {tab === "home" && <Home d={d} go={pick} remove={() => void remove()} />}
       {tab === "adjust" && (d.base ? <Adjuster key={d.adjust?.updated_at ?? "none"} d={d} base={d.base} onSaved={setD} /> : <NoCalc d={d} />)}
       {tab === "history" && <History d={d} />}
       {tab === "share" && (d.base ? <section className="panel"><h2 className="mb-2 text-[18px] font-extrabold">결과 공유</h2><SharePanel analysisId={d.analysisId} canAdjusted={!!d.adjust} /></section> : <NoCalc d={d} />)}

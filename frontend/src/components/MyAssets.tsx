@@ -91,7 +91,7 @@ export function MyAssets() {
             <li key={a.id} className="fig-card overflow-hidden">
               <Link href={`/my/${a.id}`} className="block p-4 active:opacity-70">
                 <span className="flex items-start justify-between gap-3">
-                  <span className="min-w-0"><b className="block truncate text-[18px]">{plateTitle(a.jibun_addr, a.road_addr)}</b><span className="block truncate text-[13px] text-subtle">{a.road_addr}</span></span>
+                  <span className="min-w-0"><b className="block truncate text-[18px]">{plateTitle(a.jibun_addr, a.road_addr)}</b><span className="block truncate text-[13px] text-subtle">{a.road_addr.replace(/^부산광역시 /, "")}</span></span>
                   <span className="shrink-0 text-right"><b className="tabular block text-[16px]">{a.price?.house_value ? formatWon(a.price.house_value) : "계산 전"}</b><Change pct={change(a)} /></span>
                 </span>
                 {!d ? <span className="mt-4 block h-16 animate-pulse rounded-[9px] bg-fill" /> : b && known ? (
@@ -99,11 +99,13 @@ export function MyAssets() {
                 ) : <span className="mt-3 block text-[14px] text-muted">{d.blocked ? "권리·대상 문제를 먼저 정리해야 해요" : "비교할 자료가 부족해요"}</span>}
                 {d?.draft && <span className="mt-3 block text-[14px] font-bold text-warn">질문에 답하면 더 정확해져요</span>}
               </Link>
-              <div className="grid grid-cols-3 divide-x divide-line border-t border-line text-center text-[14px] font-bold">
+              {d && !b ? (
+                <Link href={`/analyses/${d.analysisId}`} className="grid min-h-12 place-items-center border-t border-line text-[14px] font-bold active:bg-fill">이유 보고 고치기</Link>
+              ) : <div className="grid grid-cols-3 divide-x divide-line border-t border-line text-center text-[14px] font-bold">
                 <Link href={`/my/${a.id}?tab=adjust`} className="grid min-h-12 place-items-center active:bg-fill">금액 조정</Link>
                 <Link href={`/my/${a.id}?tab=history`} className="grid min-h-12 place-items-center active:bg-fill">가격 기록</Link>
                 <Link href={`/my/${a.id}?tab=share`} className="grid min-h-12 place-items-center active:bg-fill">공유</Link>
-              </div>
+              </div>}
             </li>
           );
         })}

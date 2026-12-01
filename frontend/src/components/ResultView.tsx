@@ -25,7 +25,12 @@ export function ResultView({ id }: { id: string }) {
   const [user, setUser] = useState<User | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saveState, setSaveState] = useState<string | null>(params.get("saved"));
-  const [tab, setTab] = useState<Tab>(() => TAB_LIST.find(([k]) => k === params.get("tab"))?.[0] ?? "summary");
+  const [tab, setTabState] = useState<Tab>(() => TAB_LIST.find(([k]) => k === params.get("tab"))?.[0] ?? "summary");
+
+  function setTab(t: Tab) {
+    setTabState(t);
+    window.history.replaceState(window.history.state, "", `/analyses/${id}${t === "summary" ? "" : `?tab=${t}`}`); // 뒤로 가기·새로고침에도 보던 탭 유지
+  }
 
   useEffect(() => {
     api<Analysis>(`/api/analyses/${id}`).then(setData).catch((e) => setError(e.message));
@@ -50,21 +55,20 @@ export function ResultView({ id }: { id: string }) {
 
       <DataIssue data={data} onDone={setData} />
       <Verdict data={data} />
-      <WatchCta blocked={blocked} data={data} user={user} saved={saveState} onSaved={() => setSaveState("new")} />
-      {cmp && !blocked && <ShareCta id={data.id} user={user} />}
+      <WatchCta blocked={blocked} share={!!cmp && !blocked} data={data} user={user} saved={saveState} onSaved={() => setSaveState("new")} />
 
       <div id="result-tabs" />
       <ResultTabs tab={tab} setTab={setTab} blocked={blocked} />
 
       {tab === "summary" && (
         <div className="space-y-4">
-          {!blocked && <Evidence data={data} />}
-          {!blocked && <Heard data={data} />}
           {!blocked && <section aria-labelledby="cmp" className="panel">
             <h2 id="cmp" className="text-[18px] font-extrabold">남는 돈은 이렇게 계산했어요</h2>
             {cmp ? <CompareTable data={data} cmp={cmp} /> : <Notice>주변 거래 자료가 없어 비교할 수 없어요.</Notice>}
           </section>}
           {!blocked && cmp && <Breakeven cmp={cmp} known={!!r.calc?.demolitionKnown} costsComplete={!!r.calc?.costsComplete} />}
+          {!blocked && <Heard data={data} />}
+          {!blocked && <Evidence data={data} />}
           {!blocked && <NextSteps go={setTab} better={cmp && r.calc?.demolitionKnown && Math.abs(cmp.base.delta) >= 0.03 * Math.max(Math.abs(cmp.base.N_H), Math.abs(cmp.base.N_L), 1) ? (cmp.base.delta > 0 ? "demolish" : cmp.base.delta < 0 ? "broker" : null) : null} />}
           <details id="answers-box" className="panel group" open={(data.answers as { draft?: boolean }).draft || blocked || undefined}>
             <summary className="flex cursor-pointer list-none items-center justify-between text-[16px] font-extrabold">
@@ -224,9 +228,10 @@ function Heard({ data }: { data: Analysis }) {
 }
 
 // 내 자산 저장 + 이 기기 알림. 로그인 전에는 로그인 유도.
-function WatchCta({ blocked, data, user, saved, onSaved }: { blocked: boolean; data: Analysis; user: User | null; saved: string | null; onSaved: () => void }) {
+function WatchCta({ blocked, share, data, user, saved, onSaved }: { blocked: boolean; share: boolean; data: Analysis; user: User | null; saved: string | null; onSaved: () => void }) {
   const [watch, setWatch] = useState<string | null | undefined>(undefined); // undefined 확인 중 · null 저장 전
   const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState(false);
   useEffect(() => {
     if (!user) return;
     fetch("/api/assets").then((r) => (r.ok ? r.json() : null)).then((d) => {
@@ -255,28 +260,16 @@ function WatchCta({ blocked, data, user, saved, onSaved }: { blocked: boolean; d
     );
   }
   if (!watch) return null;
+  const btn = "press grid min-h-11 place-items-center rounded-[9px] text-[15px] font-bold";
   return (
-    <div className="fig-card p-4">
-      <b className="block text-[15px]">✓ 내 자산에 저장된 집이에요</b>
-      <div className={`mt-3 grid gap-2 ${blocked ? "" : "grid-cols-2"}`}>
-        {!blocked && <Link href={`/my/${watch}?tab=adjust`} className="press grid min-h-11 place-items-center rounded-[9px] bg-brand text-[15px] font-bold text-white">금액 조정</Link>}
-        <Link href={`/my/${watch}`} className="press grid min-h-11 place-items-center rounded-[9px] bg-fill text-[15px] font-bold">내 자산에서 보기</Link>
+    <section className="fig-card p-4" aria-label="이 집으로 할 수 있는 일">
+      <div className={`grid gap-2 ${blocked ? "" : "grid-cols-3"}`}>
+        {!blocked && <Link href={`/my/${watch}?tab=adjust`} className={`${btn} bg-brand text-white`}>금액 조정</Link>}
+        <Link href={`/my/${watch}`} className={`${btn} bg-fill`}>내 자산</Link>
+        {share && <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={`${btn} ${open ? "bg-ink text-white" : "bg-fill"}`}>공유</button>}
       </div>
-    </div>
-  );
-}
-
-function ShareCta({ id, user }: { id: string; user: User | null }) {
-  if (!user) return (
-    <Link href={`/login?why=share&next=/analyses/${id}`} className="flex min-h-14 items-center justify-between fig-card px-4 text-[15px] font-bold">
-      결과 공유하기<span className="text-[14px] font-medium text-subtle">로그인 필요 ›</span>
-    </Link>
-  );
-  return (
-    <details className="group fig-card px-4">
-      <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between text-[15px] font-bold">결과 공유하기<span aria-hidden className="text-subtle transition-transform group-open:rotate-90">›</span></summary>
-      <div className="pb-4"><SharePanel analysisId={id} /></div>
-    </details>
+      {open && <div className="mt-4 border-t border-line pt-4"><SharePanel analysisId={data.id} /></div>}
+    </section>
   );
 }
 

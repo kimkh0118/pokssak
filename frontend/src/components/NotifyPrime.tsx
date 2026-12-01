@@ -185,10 +185,10 @@ export function NotifyBanner({ from }: { from: string }) {
   }, []);
   if (!show) return null;
   return (
-    <Link href={`/notify?next=${encodeURIComponent(from)}`} className="press flex items-center gap-3 rounded-[9px] bg-sign p-4 text-white shadow-sm">
-      <svg aria-hidden width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15ZM10 20.5a2 2 0 0 0 4 0" /></svg>
-      <span className="min-w-0 flex-1"><b className="block text-[15px]">알림이 꺼져 있어요</b><span className="block text-[14px] text-white/75">가격이 바뀌면 알려드려요</span></span>
-      <span aria-hidden className="text-[20px] text-white/80">›</span>
+    <Link href={`/notify?next=${encodeURIComponent(from)}`} className="press flex items-center gap-3 fig-card p-4">
+      <svg aria-hidden className="text-sign" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15ZM10 20.5a2 2 0 0 0 4 0" /></svg>
+      <span className="min-w-0 flex-1"><b className="block text-[15px]">알림이 꺼져 있어요</b><span className="block text-[14px] text-subtle">가격이 바뀌면 알려드려요</span></span>
+      <span aria-hidden className="text-[20px] text-subtle">›</span>
     </Link>
   );
 }

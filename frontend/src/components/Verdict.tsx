@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Tip } from "./Tip";
 import type { Analysis, Compare } from "@/lib/api";
+import { CompareBars } from "./CompareBars";
 import { formatWon } from "@/lib/format";
 import { OPTION_LABEL, STATUS_LABEL } from "@/lib/labels";
 
@@ -96,7 +97,6 @@ export function Verdict({ data }: { data: Analysis }) {
           <p className="mt-2 text-[15px] leading-snug text-muted">{reasonOf(data, close)}</p>
           <FastNote data={data} delta={b.delta} />
           <Numbers b={b} ranges={r.calc!.withoutSupport.ranges} demolitionKnown={!!r.calc?.demolitionKnown} />
-          {r.calc?.demolitionKnown && <Gauge label="수익" left="그대로" right="철거" pos={50 + 50 * Math.max(-1, Math.min(1, b.delta / Math.max(Math.abs(b.N_H), Math.abs(b.N_L), 1)))} />}
 
         </>
       ) : (
@@ -116,41 +116,25 @@ function FastNote({ data, delta }: { data: Analysis; delta: number }) {
 const rangeText = (p: Compare["ranges"]["N_H"]) => (p && p[0] !== p[1] ? `예상 범위 ${formatWon(p[0])} ~ ${formatWon(p[1])}` : null);
 
 function Numbers({ b, ranges, demolitionKnown }: { ranges: Compare["ranges"]; b: NonNullable<Analysis["result"]["calc"]>["withoutSupport"]["base"]; demolitionKnown: boolean }) {
-  const both = demolitionKnown && rangeText(ranges.N_H) && rangeText(ranges.N_L); // 한쪽만 범위가 있으면 비교가 어긋나 보여서 뺀다
-  const beforeDemolition = b.L - b.M_L - b.C_L + b.G;
+  if (demolitionKnown) {
+    const h = rangeText(ranges.N_H), l = rangeText(ranges.N_L); // 한쪽만 범위가 있으면 비교가 어긋나 보여서 뺀다
+    return (
+      <div className="mt-4">
+        <CompareBars b={b} notes={h && l ? [h, l] : undefined} />
+      </div>
+    );
+  }
   return (
     <div className="mt-4 grid grid-cols-2 gap-2">
       <div className="rounded-[9px] bg-fill p-3.5">
         <p className="text-[14px] text-subtle">그대로 팔면</p>
         <p className="num-in tabular mt-1 text-[18px] font-extrabold leading-tight">{formatWon(b.N_H)}</p>
-        <p className="tabular text-[13px] text-subtle">{both && rangeText(ranges.N_H)}</p>
       </div>
       <div className="rounded-[9px] bg-fill p-3.5">
         <p className="text-[14px] text-subtle">철거 후 팔면</p>
-        {demolitionKnown ? (
-          <><p className="num-in tabular mt-1 text-[18px] font-extrabold leading-tight">{formatWon(b.N_L)}</p>
-          <p className="tabular text-[13px] text-subtle">{both && rangeText(ranges.N_L)}</p></>
-        ) : (
-          <>
-            <p className="num-in tabular mt-1 text-[18px] font-extrabold leading-tight">{formatWon(beforeDemolition)} − 철거비</p>
-            <p className="text-[13px] text-subtle">건물 면적을 몰라요</p>
-          </>
-        )}
+        <p className="num-in tabular mt-1 text-[18px] font-extrabold leading-tight">{formatWon(b.L - b.M_L - b.C_L + b.G)} − 철거비</p>
+        <p className="text-[13px] text-subtle">건물 면적을 몰라요</p>
       </div>
-    </div>
-  );
-}
-
-// 피그마 '폭싹의 추천' 막대: 실제 계산값(수익)과 질문 답(우선순위)만 그린다
-function Gauge({ label, left, right, pos }: { label: string; left: string; right: string; pos: number }) {
-  return (
-    <div className="mt-2.5 flex items-center gap-2 text-[13px]">
-      <span className="w-14 shrink-0 font-medium">{label}:</span>
-      <span className="w-9 shrink-0 text-right text-subtle">{left}</span>
-      <span className="relative h-2.5 flex-1 rounded-full bg-[#d9d9d9]" role="img" aria-label={`${label} ${left}에서 ${right} 쪽으로 ${Math.round(pos)}%`}>
-        <span className="absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand" style={{ left: `${Math.max(3, Math.min(97, pos))}%` }} />
-      </span>
-      <span className="w-9 shrink-0 text-subtle">{right}</span>
     </div>
   );
 }

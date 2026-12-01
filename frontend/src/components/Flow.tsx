@@ -87,7 +87,7 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
     }
   }
 
-  async function choose(addr: Address) {
+  async function choose(addr: Address, retry = false) {
     setBusy(true);
     setError(null);
     try {
@@ -98,7 +98,7 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
       setBuildingKey(lk.mainBuildings.length === 1 ? lk.mainBuildings[0].mgmBldrgstPk : null);
       setCostsSeparable(lk.mainBuildings.length <= 1 && !lk.mainBuildings.some((b) => (b.bylotCnt ?? 0) > 0));
       setWatch("idle");
-      goStep("target");
+      if (!retry) goStep("target");
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -201,7 +201,7 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
       {(step === "target" || step === "intro") && lookup && (
         <div className="space-y-6">
           <AddressPlate big title={plateTitle(lookup.address.jibunAddr, lookup.address.roadAddr)} sub={lookup.address.roadAddr} />
-          <PublicInfo lookup={lookup} onWall />
+          <PublicInfo lookup={lookup} onWall busy={busy} onRetry={() => void choose(lookup.address, true)} />
           {multi && !notTarget && (
             <fieldset className="space-y-2 rounded-2xl bg-warn-soft p-5">
               <legend className="sr-only">분석 대상 건물</legend>

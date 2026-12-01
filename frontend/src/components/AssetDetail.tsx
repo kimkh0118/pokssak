@@ -4,15 +4,15 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
-import type { Base } from "@/lib/compare";
+import { verdictOf, type Base } from "@/lib/compare";
+import { PLAN_LABEL, STEPS, summary, type Plan, type Progress } from "@/lib/plans";
 import { toast } from "@/lib/toast";
 import { AddressPlate, plateTitle } from "./AddressSign";
 import { CompareBars, verdictText } from "./CompareBars";
 import { SharePanel } from "./SharePanel";
 import { Notice } from "./ui";
 
-export type Detail = { id: string; analysisId: string; roadAddr: string; jibunAddr: string; draft: boolean; base: Base | null; blocked: boolean; demolitionKnown: boolean };
-const short = (v: number) => (Math.abs(v) >= 1e8 ? `${(v / 1e8).toFixed(1)}억` : `${Math.round(v / 1e4).toLocaleString("ko-KR")}만`);
+export type Detail = { id: string; analysisId: string; roadAddr: string; jibunAddr: string; draft: boolean; base: Base | null; blocked: boolean; demolitionKnown: boolean; progress: Progress };
 
 export function AssetDetail({ id }: { id: string }) {
   const router = useRouter();
@@ -22,6 +22,14 @@ export function AssetDetail({ id }: { id: string }) {
 
   if (error) return <div className="mx-auto max-w-md space-y-3"><Notice tone="bad">{error}</Notice><Link href="/my" className="flex h-12 items-center justify-center fig-cta">내 자산으로</Link></div>;
   if (!d) return <div className="mx-auto max-w-md space-y-3" aria-busy="true"><span className="sr-only">불러오는 중</span>{[0, 1].map((i) => <div key={i} className="h-40 animate-pulse rounded-2xl bg-fill" />)}</div>;
+
+  async function save(body: Record<string, unknown>) {
+    try {
+      const progress = await api<Progress>(`/api/assets/${id}/progress`, { method: "PUT", body });
+      setD((x) => x && { ...x, progress });
+      return true;
+    } catch (e) { toast((e as Error).message, { tone: "bad" }); return false; }
+  }
 
   async function remove() {
     if (!d) return;
@@ -35,8 +43,8 @@ export function AssetDetail({ id }: { id: string }) {
   return (
     <div className="mx-auto max-w-md space-y-4 pb-6">
       <h1 className="sr-only">{d.roadAddr}</h1>
-      <AddressPlate big title={plateTitle(d.jibunAddr, d.roadAddr)} sub={d.roadAddr} />
-      <Home d={d} remove={() => void remove()} />
+      <AddressPlate big title={d.progress.nickname ?? plateTitle(d.jibunAddr, d.roadAddr)} sub={d.roadAddr} />
+      <Home d={d} save={save} remove={() => void remove()} />
     </div>
   );
 }
@@ -51,45 +59,86 @@ function NoCalc({ d }: { d: Detail }) {
   );
 }
 
-function Home({ d, remove }: { d: Detail; remove: () => void }) {
+function Home({ d, save, remove }: { d: Detail; save: (b: Record<string, unknown>) => Promise<boolean>; remove: () => void }) {
   const [open, setOpen] = useState(useSearchParams().get("tab") === "share");
-  const b = d.base, known = d.demolitionKnown;
-  const todo: [string, string, string][] = [
-    ...(d.draft ? [["질문에 답하기", "집 상태를 알려주면 더 정확해져요", `/analyses/${d.analysisId}`] as [string, string, string]] : []),
-    ["철거 견적 알아보기", "예상 철거비와 지원금", `/analyses/${d.analysisId}?tab=demolish`],
-    ["동네 중개사 찾기", "매물을 내놓을 수 있는 곳", `/analyses/${d.analysisId}?tab=broker`],
-    ["가격 알림 받기", "예상 가격이 3% 넘게 바뀌면 알려드려요", `/notify?next=/my/${d.id}`],
-  ];
+  const [busy, setBusy] = useState(false);
+  const { base: b, progress: p } = d;
+  const best = b && d.demolitionKnown ? verdictOf(b) : null;
+  const run = async (body: Record<string, unknown>) => { if (busy) return; setBusy(true); await save(body); setBusy(false); };
+  const s = summary(p);
   return (
     <div className="space-y-4">
       {b ? (
         <section className="fig-card space-y-4 p-5" aria-labelledby="v">
           <div>
             <p className="text-[14px] text-subtle">폭싹의 추천</p>
-            <h2 id="v" className="mt-1 text-[21px] font-bold leading-snug">{known ? verdictText(b) : "철거비를 알아야 비교할 수 있어요"}</h2>
+            <h2 id="v" className="mt-1 text-[21px] font-bold leading-snug">{d.demolitionKnown ? verdictText(b) : "철거비를 알아야 비교할 수 있어요"}</h2>
           </div>
-          {known && <CompareBars b={b} />}
-          <dl className="grid grid-cols-3 gap-2 text-center">
-            {([["집값", b.H], ["땅값", b.L], ["철거비", known ? b.D : null]] as const).map(([k, v]) => (
-              <div key={k} className="rounded-[9px] bg-fill px-1 py-3"><dt className="text-[13px] text-subtle">{k}</dt><dd className="tabular mt-0.5 text-[16px] font-extrabold">{v == null ? "미확인" : short(v)}</dd></div>
-            ))}
-          </dl>
+          {d.demolitionKnown && <CompareBars b={b} />}
+          {d.draft && <Link href={`/analyses/${d.analysisId}`} className="flex min-h-11 items-center justify-between rounded-[9px] bg-warn-soft px-3.5 text-[14px] font-bold text-warn">질문에 답하면 더 정확해져요<span aria-hidden>›</span></Link>}
+          <div className="grid grid-cols-2 gap-2">
+            <Link href={`/analyses/${d.analysisId}`} className="press grid min-h-11 place-items-center rounded-[9px] bg-fill text-[15px] font-bold">전체 결과</Link>
+            <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={`press min-h-11 rounded-[9px] text-[15px] font-bold ${open ? "bg-ink text-white" : "bg-fill"}`}>공유</button>
+          </div>
+          {open && <div className="border-t border-line pt-4"><SharePanel analysisId={d.analysisId} /></div>}
         </section>
       ) : <NoCalc d={d} />}
-      {b && <div className="grid grid-cols-2 gap-2">
-        <Link href={`/analyses/${d.analysisId}`} className="press grid h-12 place-items-center fig-cta text-[16px]">전체 결과</Link>
-        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={`press h-12 fig-card text-[16px] font-bold ${open ? "outline-2 outline-ink" : ""}`}>공유</button>
-      </div>}
-      {b && open && <section className="panel"><h2 className="mb-2 text-[18px] font-extrabold">결과 공유</h2><SharePanel analysisId={d.analysisId} /></section>}
-      <section className="panel" aria-labelledby="todo">
-        <h2 id="todo" className="text-[18px] font-extrabold">다음에 할 일</h2>
-        <ul className="mt-1 divide-y divide-line">
-          {todo.map(([t, s, href]) => (
-            <li key={t}><Link href={href} className="flex min-h-14 items-center justify-between gap-3 py-2"><span><b className="block text-[15px]">{t}</b><span className="text-[13px] text-subtle">{s}</span></span><span aria-hidden className="text-subtle">›</span></Link></li>
+
+      <section className="fig-card p-5" aria-labelledby="plan">
+        <h2 id="plan" className="text-[18px] font-extrabold">어떻게 처리할까요?</h2>
+        <div role="radiogroup" aria-labelledby="plan" className="mt-3 grid grid-cols-2 gap-2">
+          {(["house", "land"] as Plan[]).map((k) => (
+            <button key={k} type="button" role="radio" aria-checked={p.plan === k} disabled={busy} onClick={() => void run({ plan: k })}
+              className={`press min-h-14 rounded-[9px] px-2 text-[16px] font-bold ${p.plan === k ? "bg-brand text-white" : "bg-fill"}`}>
+              {PLAN_LABEL[k]}{best === k && <span className={`block text-[13px] font-medium ${p.plan === k ? "text-white/85" : "text-brand-strong"}`}>폭싹 추천</span>}
+            </button>
           ))}
-        </ul>
+        </div>
+        {p.plan && s ? (
+          <div className="mt-5">
+            <p className="flex items-baseline justify-between text-[15px]"><b>{s.next ? `다음: ${s.next.title}` : "모두 마쳤어요"}</b><span className="tabular text-subtle">{s.done} / {s.total}</span></p>
+            <Bar done={s.done} total={s.total} />
+            <ul className="mt-3 divide-y divide-line">
+              {STEPS[p.plan].map((t) => {
+                const on = p.done.includes(t.key);
+                return (
+                  <li key={t.key} className="flex items-center gap-2">
+                    <label className="flex min-h-16 min-w-0 flex-1 cursor-pointer items-center gap-3 py-2">
+                      <input type="checkbox" className="h-6 w-6 shrink-0 accent-[var(--brand)]" checked={on} disabled={busy} onChange={(e) => void run({ step: t.key, on: e.target.checked })} />
+                      <span className={on ? "text-subtle line-through" : ""}><b className="block text-[15px]">{t.title}</b>{!on && <span className="text-[13px] text-subtle">{t.hint}</span>}</span>
+                    </label>
+                    {t.tab && !on && <Link href={`/analyses/${d.analysisId}?tab=${t.tab}`} className="press grid min-h-11 shrink-0 place-items-center rounded-[9px] bg-fill px-3 text-[14px] font-bold">알아보기</Link>}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ) : <p className="mt-3 text-[14px] text-subtle">고르면 해야 할 일을 순서대로 알려드려요.</p>}
       </section>
-      <button type="button" onClick={remove} className="press mx-auto block min-h-11 px-4 text-[14px] font-bold text-subtle">내 자산에서 빼기</button>
+
+      <NameForm name={p.nickname} save={save} />
+      <div className="flex justify-center gap-2">
+        <Link href={`/notify?next=/my/${d.id}`} className="press grid min-h-11 place-items-center px-4 text-[14px] font-bold text-subtle">알림 설정</Link>
+        <button type="button" onClick={remove} className="press min-h-11 px-4 text-[14px] font-bold text-subtle">내 자산에서 빼기</button>
+      </div>
     </div>
+  );
+}
+
+export function Bar({ done, total }: { done: number; total: number }) {
+  return <span role="img" aria-label={`${total}개 중 ${done}개 마침`} className="mt-2 block h-2.5 rounded-full bg-fill"><span className="block h-2.5 rounded-full bg-brand transition-[width] duration-200" style={{ width: `${(done / total) * 100}%` }} /></span>;
+}
+
+function NameForm({ name, save }: { name: string | null; save: (b: Record<string, unknown>) => Promise<boolean> }) {
+  const [v, setV] = useState(name ?? "");
+  const same = v.trim() === (name ?? "");
+  return (
+    <form className="fig-card p-4" onSubmit={async (e) => { e.preventDefault(); if (!same && await save({ nickname: v.trim() || null })) { (document.activeElement as HTMLElement | null)?.blur(); toast("집 이름을 저장했어요"); } }}>
+      <label htmlFor="nick" className="text-[15px] font-bold">집 이름</label>
+      <div className="mt-2 flex gap-2">
+        <input id="nick" value={v} maxLength={20} onChange={(e) => setV(e.target.value)} placeholder="예: 할머니 집" className="h-11 min-w-0 flex-1 rounded-[9px] bg-fill px-3.5 text-[16px] outline-none focus-visible:outline-2 focus-visible:outline-brand" />
+        <button type="submit" disabled={same} className="press min-h-11 shrink-0 rounded-[9px] bg-ink px-4 text-[15px] font-bold text-white disabled:bg-fill disabled:text-subtle">저장</button>
+      </div>
+    </form>
   );
 }

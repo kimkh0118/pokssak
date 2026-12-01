@@ -11,6 +11,19 @@ from app.adapters.vworld import parse_characteristics, parse_land_use
 from app.codes import is_busan, manwon_to_won, parse_pnu, pnu_from_address, pyeong_to_sqm, sqm_to_pyeong, won
 
 
+def test_기관_서버가_끊기면_예전_자료를_쓴다():
+    from app import db as dbm, property as prop
+    from app.adapters.common import fail, ok
+    old = {"buildings": ok([{"a": 1}], "대장"), "land": ok({"b": 1}, "토지")}
+    with dbm.connect() as c:
+        c.execute("INSERT INTO public_lookups VALUES ('x', 'live', 'P1', ?, '2026-10-01')", (dbm.dumps(old),))
+    down, none = fail("upstream", "대장", "서비스 연결실패 에러", "05"), fail("no_result", "토지", "없음")
+    got = prop._with_saved("P1", {"buildings": down, "land": none})
+    assert got["buildings"]["data"] == [{"a": 1}] and got["buildings"]["meta"]["stale"]
+    assert got["land"] is none  # '자료 없음'은 그대로
+    assert prop._with_saved("P2", {"buildings": down})["buildings"] is down  # 다른 땅 자료는 쓰지 않는다
+
+
 def test_PNU_조합과_산_구분():
     assert pnu_from_address("2650010400", "0", 734, 8) == "2650010400107340008"
     assert pnu_from_address("2650010400", "1", 12, 0) == "2650010400200120000"  # 산 → 2

@@ -431,7 +431,7 @@ def my_assets(request: Request):
             snaps = c.execute("SELECT house_value, land_value, checked_at FROM price_snapshots WHERE watch_id = ? ORDER BY id DESC LIMIT 2",
                               (r["id"],)).fetchall()
             latest, prev = (dict(snaps[0]) if snaps else None), (dict(snaps[1]) if len(snaps) > 1 else None)
-            out.append(dict(r) | {"price": latest, "previous": prev, "history": assets.history(c, r["id"])})
+            out.append(dict(r) | {"price": latest, "previous": prev, "history": assets.history(c, r["id"]), "progress": assets.progress(c, r["id"])})
     return {"assets": out, "alertPct": settings.price_alert_pct}
 
 
@@ -459,6 +459,12 @@ def _asset(fn):
 def asset_detail(watch_id: str, request: Request):
     u = require_user(request)
     return _asset(lambda: assets.detail(u, watch_id))
+
+
+@app.put("/api/assets/{watch_id}/progress")
+def asset_progress(watch_id: str, body: dict, request: Request):
+    u = require_user(request)
+    return _asset(lambda: assets.set_progress(u, watch_id, body))
 
 
 # ---------------------------------------------------------------- 결과 공유(만들기는 회원만, 열기는 링크를 받은 누구나)

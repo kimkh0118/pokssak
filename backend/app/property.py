@@ -68,6 +68,29 @@ def public_checks(address: dict, buildings: dict, land: dict) -> list[dict]:
     return checks
 
 
+FALLBACK_KINDS = ("network", "upstream", "rate_limit", "parse")
+
+
+def _with_saved(pnu: str, parts: dict) -> dict:
+    """기관 서버가 잠깐 끊겼으면 같은 땅을 예전에 조회해 둔 자료를 쓴다(meta.stale 표시). '자료 없음'은 바꾸지 않는다."""
+    need = [k for k, v in parts.items() if not v["ok"] and (v.get("error") or {}).get("kind") in FALLBACK_KINDS]
+    if not need:
+        return parts
+    out = dict(parts)
+    with dbm.connect() as c:
+        rows = c.execute("SELECT payload FROM public_lookups WHERE mode = 'live' AND pnu = ? ORDER BY created_at DESC LIMIT 8", (pnu,)).fetchall()
+    for row in rows:
+        old = dbm.loads(row["payload"])
+        for k in list(need):
+            v = old.get(k)
+            if v and v.get("ok"):
+                out[k] = v | {"meta": (v.get("meta") or {}) | {"stale": True}}
+                need.remove(k)
+        if not need:
+            break
+    return out
+
+
 async def lookup(mode: str, address: dict) -> dict:
     if mode == "sample":
         known = next((a for a in sample.ADDRESSES if a["id"] == address.get("id")), None)
@@ -90,6 +113,9 @@ async def lookup(mode: str, address: dict) -> dict:
                                        trades.collect("house", sgg, ext_months), trades.collect("land", sgg, ext_months),
                                        vworld.house_price(pnu))
     bld, land, use, house_trades, land_trades, house_price = results
+    if mode == "live":
+        s = _with_saved(pnu, {"buildings": bld, "land": land, "landUse": use, "housePrice": house_price})
+        bld, land, use, house_price = s["buildings"], s["land"], s["landUse"], s["housePrice"]
 
     out = {
         "id": str(uuid.uuid4()), "mode": mode, "createdAt": now_iso(), "address": address, "pnu": pnu,

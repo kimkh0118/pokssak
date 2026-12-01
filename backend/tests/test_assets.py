@@ -33,6 +33,31 @@ def test_내_자산_상세는_주인만():
         assert c.get(f"/api/assets/{wid}").status_code == 404
 
 
+def test_진행표는_주인만_바꾸고_탈퇴하면_지워진다():
+    from app import auth
+    with TestClient(app) as c, TestClient(app) as other:
+        login(c)
+        aid, wid = make(c)
+        url = f"/api/assets/{wid}/progress"
+        assert c.get("/api/assets").json()["assets"][0]["progress"] == {"nickname": None, "plan": None, "done": []}
+        assert c.put(url, json={"step": "quote", "on": True}).status_code == 400  # 방법을 먼저 고른다
+        assert c.put(url, json={"plan": "land"}).json()["plan"] == "land"
+        c.put(url, json={"step": "quote", "on": True})
+        assert c.put(url, json={"step": "quote", "on": True}).json()["done"] == ["quote"]
+        for bad in ({"plan": "x"}, {"plan": ["land"]}, {"step": "tidy", "on": True}, {"step": "quote", "on": 1}, {"nickname": "가" * 21}, {"nickname": 3}):
+            assert c.put(url, json=bad).status_code == 400, bad
+        assert c.put(url, json={"nickname": " 할머니 집 "}).json() == {"nickname": "할머니 집", "plan": "land", "done": ["quote"]}
+        assert c.get(f"/api/assets/{wid}").json()["progress"]["done"] == ["quote"]
+        assert c.put(url, json={"step": "quote", "on": False}).json()["done"] == []
+        login(other, "o@example.com")
+        assert other.put(url, json={"plan": "house"}).status_code == 404
+        with dbm.connect() as db:
+            uid = db.execute("SELECT id FROM users WHERE email = 'own@example.com'").fetchone()["id"]
+        auth.delete_account(uid)
+        with dbm.connect() as db:
+            assert db.execute("SELECT COUNT(*) AS n FROM asset_progress").fetchone()["n"] == 0
+
+
 def test_공유는_로그인해야_만들고_요약만_담는다():
     with TestClient(app) as c, TestClient(app) as other:
         login(c)

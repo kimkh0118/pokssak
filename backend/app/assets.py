@@ -7,7 +7,7 @@ import secrets
 from datetime import timedelta
 
 from . import analyses, db as dbm, valuation
-from .clock import now
+from .clock import now, now_iso
 
 SHARE_DAYS = 30
 MAX_SHARES = 10
@@ -37,6 +37,41 @@ def _watch(c, user: dict, watch_id: str):
     return row
 
 
+# 처리 방법별 할 일(순서대로). 화면 글은 frontend/src/lib/plans.ts
+STEPS = {"house": ("registry", "tidy", "broker", "contract"),
+         "land": ("registry", "support", "quote", "work", "report", "broker")}
+
+
+def progress(c, watch_id: str) -> dict:
+    r = c.execute("SELECT nickname, plan, done FROM asset_progress WHERE watch_id = ?", (watch_id,)).fetchone()
+    return {"nickname": r["nickname"], "plan": r["plan"], "done": dbm.loads(r["done"])} if r else {"nickname": None, "plan": None, "done": []}
+
+
+def set_progress(user: dict, watch_id: str, body: dict) -> dict:
+    """보낸 항목만 바꾼다. 방법을 바꿔도 마친 일은 남겨 둔다(되돌리면 그대로)."""
+    with dbm.connect() as c:
+        _watch(c, user, watch_id)
+        p = progress(c, watch_id)
+        if "nickname" in body:
+            v = body["nickname"]
+            if v is not None and (not isinstance(v, str) or len(v.strip()) > 20):
+                raise AssetError("집 이름은 20자까지 쓸 수 있어요.")
+            p["nickname"] = (v or "").strip() or None
+        if "plan" in body:
+            if body["plan"] is not None and (not isinstance(body["plan"], str) or body["plan"] not in STEPS):
+                raise AssetError("처리 방법을 다시 골라 주세요.")
+            p["plan"] = body["plan"]
+        if "step" in body:
+            step = body["step"]
+            if not isinstance(step, str) or step not in STEPS.get(p["plan"] or "", ()) or not isinstance(body.get("on"), bool):
+                raise AssetError("할 일을 다시 확인해 주세요.")
+            p["done"] = [x for x in p["done"] if x != step] + ([step] if body["on"] else [])
+        c.execute("INSERT INTO asset_progress VALUES (?, ?, ?, ?, ?) ON CONFLICT(watch_id) DO UPDATE SET nickname = excluded.nickname, "
+                  "plan = excluded.plan, done = excluded.done, updated_at = excluded.updated_at",
+                  (watch_id, p["nickname"], p["plan"], dbm.dumps(p["done"]), now_iso()))
+    return p
+
+
 def _calc(data: dict) -> dict | None:
     """금액을 낼 수 있는 결과의 기준 계산. 권리·대상 문제가 있으면 None."""
     if any(k in h for h in data["eligibility"]["holdReasons"] for k in LEGAL):
@@ -47,13 +82,13 @@ def _calc(data: dict) -> dict | None:
 
 def detail(user: dict, watch_id: str) -> dict:
     with dbm.connect() as c:
-        w = _watch(c, user, watch_id)
+        w, prog = _watch(c, user, watch_id), progress(c, watch_id)
     data = analyses.get(w["analysis_id"], user, None)
     b = _calc(data)
     return {"id": w["id"], "analysisId": w["analysis_id"], "createdAt": w["created_at"], "roadAddr": w["road_addr"], "jibunAddr": w["jibun_addr"],
             "draft": bool(data["answers"].get("draft")), "base": b, "blocked": b is None and bool(data["result"]["calc"]),
             "demolitionKnown": bool((data["result"]["calc"] or {}).get("demolitionKnown")),
-            "updatedAt": data["updatedAt"]}
+            "progress": prog, "updatedAt": data["updatedAt"]}
 
 
 # ---------------------------------------------------------------- 공유

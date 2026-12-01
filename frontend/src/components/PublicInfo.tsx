@@ -61,7 +61,7 @@ function roadText(v?: string | null) {
 
 const pyeong = (m2?: number | null) => (m2 != null ? `${m2.toLocaleString("ko-KR", { maximumFractionDigits: 1 })}㎡ (${(m2 / 3.3058).toFixed(0)}평)` : null);
 
-export function PublicInfo({ lookup, compact, onWall }: { lookup: Info; compact?: boolean; onWall?: boolean }) {
+export function PublicInfo({ lookup, compact, onWall, onRetry, busy }: { lookup: Info; compact?: boolean; onWall?: boolean; onRetry?: () => void; busy?: boolean }) {
   const b = lookup.buildings;
   const land = lookup.land;
   const main = lookup.mainBuildings[0];
@@ -85,8 +85,8 @@ export function PublicInfo({ lookup, compact, onWall }: { lookup: Info; compact?
           {land.ok && <Row k="땅 넓이" v={pyeong(land.data.lndpclAr)} />}
           {land.ok && <Row k="앞 도로" v={roadText(land.data.roadSideCodeNm)} />}
         </div>
-      ) : <ProviderErrorBox error={b.error} title="건축물대장" />}
-      {!land.ok && <ProviderErrorBox error={land.error} title="토지 정보" />}
+      ) : <ProviderErrorBox error={b.error} title="건축물대장" onRetry={onRetry} busy={busy} />}
+      {!land.ok && <ProviderErrorBox error={land.error} title="토지 자료" onRetry={b.ok ? onRetry : undefined} busy={busy} />}
       <details className="group rounded-[9px] bg-white shadow-[2px_2px_10px_rgba(0,0,0,.15)] px-4 py-1 text-[14px]">
         <summary className="flex cursor-pointer list-none items-center justify-between font-bold text-muted">
           자세한 공공자료 <span aria-hidden className="transition-transform group-open:rotate-90">›</span>

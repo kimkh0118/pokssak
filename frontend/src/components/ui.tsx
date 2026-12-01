@@ -74,7 +74,15 @@ export function SampleBanner() {
   );
 }
 
-export function ProviderErrorBox({ error, title }: { error: ProviderError; title?: string }) {
+export function ProviderErrorBox({ error, title, onRetry, busy }: { error: ProviderError; title?: string; onRetry?: () => void; busy?: boolean }) {
+  // 기관 서버가 잠깐 끊긴 경우: 코드·영문 대신 쉬운 말과 다시 불러오기
+  if (["upstream", "network", "rate_limit"].includes(error.kind)) return (
+    <div role="alert" className="rounded-[9px] bg-warn-soft p-4">
+      <p className="text-[15px] font-bold">{title ? `${title}을 불러오지 못했어요` : "자료를 불러오지 못했어요"}</p>
+      <p className="mt-1 text-[14px] text-muted">기관 서버가 잠깐 응답하지 않아요.</p>
+      {onRetry && <button type="button" disabled={busy} onClick={onRetry} className="press mt-3 min-h-11 rounded-[9px] bg-white px-4 text-[15px] font-bold ring-1 ring-line disabled:opacity-60">{busy ? "불러오는 중…" : "다시 불러오기"}</button>}
+    </div>
+  );
   return (
     <div role="alert" className="rounded-xl bg-bad-soft p-4 text-[14px] text-bad">
       <p className="font-bold">

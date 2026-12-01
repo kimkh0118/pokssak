@@ -6,7 +6,7 @@ import { formatWon } from "@/lib/format";
 import { plateTitle } from "./AddressSign";
 
 type Snap = { house_value: number | null; checked_at: string } | null;
-type Asset = { id: string; analysis_id: string; road_addr: string; jibun_addr: string; price: Snap; history: { house: number | null }[] };
+type Asset = { id: string; analysis_id: string; road_addr: string; jibun_addr: string; price: Snap; history: { house: number | null }[]; progress: { nickname: string | null } };
 
 // 홈: 로그인했으면 내 자산 최대 3곳을 바로 보여준다
 export function HomeWatchlist() {
@@ -29,7 +29,7 @@ export function HomeWatchlist() {
           return (
             <li key={a.id}>
               <Link href={`/my/${a.id}`} className="flex items-center justify-between gap-3 fig-card p-4 active:scale-[0.99]">
-                <span className="min-w-0"><b className="block truncate text-[15px]">{plateTitle(a.jibun_addr, a.road_addr)}</b>
+                <span className="min-w-0"><b className="block truncate text-[15px]">{a.progress.nickname ?? plateTitle(a.jibun_addr, a.road_addr)}</b>
                   <span className="block truncate text-[13px] text-subtle">{a.road_addr.replace(/^부산광역시 /, "")}</span></span>
                 {cur && (
                   <span className="shrink-0 text-right">

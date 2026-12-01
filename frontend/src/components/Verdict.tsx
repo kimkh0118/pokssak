@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Tip } from "./Tip";
-import type { Analysis, Compare } from "@/lib/api";
+import type { Analysis } from "@/lib/api";
 import { CompareBars } from "./CompareBars";
 import { formatWon } from "@/lib/format";
 import { OPTION_LABEL, STATUS_LABEL } from "@/lib/labels";
@@ -12,20 +11,6 @@ import { OPTION_LABEL, STATUS_LABEL } from "@/lib/labels";
 
 // 금액을 낼 수 없는 경우: 권리(공동·법인·소유자 불일치), 점유자 거주, 대상 아님(부산 외·공동주택·용도), 건물·필지 범위 불명확
 export const LEGAL_KEYS = ["소유 형태", "법인", "소유자가 다름", "임차인", "공동주택", "집합", "부산광역시", "주용도", "범위와 비용을 구분", "건축물대장에 등록", "건축물대장을 불러오지"];
-
-/** 추천 이유 한 줄: 실제 계산에 쓰인 값과 점수 항목에서만 고른다 */
-function reasonOf(data: Analysis, close: boolean): string {
-  const c = data.result.calc!, b = c.withoutSupport.base;
-  if (!c.demolitionKnown) return "철거비를 아직 몰라서 철거비가 얼마인지에 따라 달라져요.";
-  if (close) return "차이가 작아서 철거비나 판매가가 조금만 달라져도 바뀔 수 있어요.";
-  const items = data.reference.house.condition?.items ?? [];
-  if (b.delta > 0) {
-    const worst = items.find((i) => i.key === "demand") ?? items.filter((i) => i.pct < 0).sort((x, y) => x.pct - y.pct)[0];
-    const why = worst?.key === "demand" ? `주변 집 거래가 ${worst.score === -3 ? "없고" : "적고"}(${worst.evidence}), ` : worst ? `${worst.label} 때문에 집값이 낮아졌고, ` : "";
-    return `${why}철거비 ${formatWon(b.D)}을 빼도 땅으로 팔 때 더 남아요.`;
-  }
-  return b.L <= b.H ? "땅값이 집값보다 높지 않은데 철거비까지 들어요." : `땅값이 ${formatWon(b.L - b.H)} 더 높지만 철거비가 ${formatWon(b.D)} 들어요.`;
-}
 
 /** 금액을 막은 이유: 내가 고른 답(또는 공공자료)과 짧은 설명 */
 const BLOCK_TEXT: [string, string, string][] = [
@@ -52,10 +37,7 @@ export function Verdict({ data }: { data: Analysis }) {
         <h2 id="status" className="mt-3 text-[24px] font-bold leading-snug">
           {r.status === "conditional" ? `${OPTION_LABEL[r.executionRecommendation!]}이 더 남아요` : "두 방법의 차이가 작아서 아직 한쪽을 고르기 어려워요"}
         </h2>
-        {b && <p className="mt-2 text-[15px] leading-snug text-muted">{reasonOf(data, r.status !== "conditional")}</p>}
-        {b && <FastNote data={data} delta={b.delta} />}
-        {b && <Numbers b={b} ranges={r.calc!.withoutSupport.ranges} demolitionKnown={!!r.calc?.demolitionKnown} />}
-        <p className="mt-4 text-[13px] text-subtle">예상값이에요. 실제 금액과 다를 수 있어요.</p>
+        {b && <Numbers b={b} demolitionKnown={!!r.calc?.demolitionKnown} />}
       </section>
     );
   }
@@ -87,42 +69,29 @@ export function Verdict({ data }: { data: Analysis }) {
   const close = !!b && Math.abs(b.delta) < 0.03 * Math.max(Math.abs(b.N_H), Math.abs(b.N_L), 1); // 3% 안이면 한쪽을 권하지 않는다
   return (
     <section className="fig-card p-5" aria-labelledby="status">
-      <p className="text-[14px] font-medium text-subtle">폭싹의 추천</p>
       {b ? (
         <>
-          <h2 id="status" className="mt-1 text-[21px] font-bold leading-snug">
+          <h2 id="status" className="text-[21px] font-bold leading-snug">
             {!r.calc?.demolitionKnown
               ? `철거비가 ${formatWon(Math.max(0, b.D_star))}보다 적게 나오면 철거 후 판매가 더 남아요`
               : close ? <>두 방법이 비슷해요<span className="mt-1 block text-[15px] font-medium text-muted">차이 약 <span className="whitespace-nowrap">{formatWon(Math.abs(b.delta))}</span></span></>
-              : <>{better === "demolish" ? "철거 후 판매" : "그대로 판매"}가 <span className="whitespace-nowrap">약 {formatWon(Math.abs(b.delta))}</span> 더 남아요</>}
+              : <>{better === "demolish" ? "철거하고 파는 편이" : "그대로 파는 편이"}<span className="tabular my-0.5 block text-[32px] leading-tight text-brand-strong">{formatWon(Math.abs(b.delta))}</span>더 남아요</>}
           </h2>
-          <p className="mt-2 text-[15px] leading-snug text-muted">{reasonOf(data, close)}</p>
-          <FastNote data={data} delta={b.delta} />
-          <Numbers b={b} ranges={r.calc!.withoutSupport.ranges} demolitionKnown={!!r.calc?.demolitionKnown} />
+          <Numbers b={b} demolitionKnown={!!r.calc?.demolitionKnown} />
 
         </>
       ) : (
         <h2 id="status" className="mt-1 text-[21px] font-bold leading-snug">주변 거래가 없어서 아직 금액을 계산할 수 없어요</h2>
       )}
-      <p className="mt-4 text-[13px] leading-relaxed text-subtle">예상값이에요<Tip title="예상값이에요"><p>실제 금액은 공인중개사 상담과 철거 견적으로 확인하세요.</p><p>판매가격·거래 성사·지원금을 보장하지 않아요.</p></Tip></p>
     </section>
   );
 }
 
-/** '빨리 팔고 싶어요'를 골랐을 때만: 금액은 바꾸지 않고 철거에 걸리는 시간만 알려준다 */
-function FastNote({ data, delta }: { data: Analysis; delta: number }) {
-  if (data.answers.direction !== "fast") return null;
-  return <p className="mt-2 rounded-[14px] bg-fill px-3.5 py-2.5 text-[14px]"><b>빨리 팔고 싶다면</b> {delta > 0 ? "철거하는 기간만큼 늦어질 수 있어요." : "그대로 팔면 철거를 기다리지 않아도 돼요."}</p>;
-}
-
-const rangeText = (p: Compare["ranges"]["N_H"]) => (p && p[0] !== p[1] ? `예상 범위 ${formatWon(p[0])} ~ ${formatWon(p[1])}` : null);
-
-function Numbers({ b, ranges, demolitionKnown }: { ranges: Compare["ranges"]; b: NonNullable<Analysis["result"]["calc"]>["withoutSupport"]["base"]; demolitionKnown: boolean }) {
+function Numbers({ b, demolitionKnown }: { b: NonNullable<Analysis["result"]["calc"]>["withoutSupport"]["base"]; demolitionKnown: boolean }) {
   if (demolitionKnown) {
-    const h = rangeText(ranges.N_H), l = rangeText(ranges.N_L); // 한쪽만 범위가 있으면 비교가 어긋나 보여서 뺀다
     return (
-      <div className="mt-4">
-        <CompareBars b={b} notes={h && l ? [h, l] : undefined} />
+      <div className="mt-5">
+        <CompareBars b={b} />
       </div>
     );
   }
@@ -135,7 +104,7 @@ function Numbers({ b, ranges, demolitionKnown }: { ranges: Compare["ranges"]; b:
       <div className="rounded-[14px] bg-fill p-3.5">
         <p className="text-[14px] text-subtle">철거 후 팔면</p>
         <p className="num-in tabular mt-1 text-[18px] font-bold leading-tight">{formatWon(b.L - b.M_L - b.C_L + b.G)} − 철거비</p>
-        <p className="text-[13px] text-subtle">건물 면적을 몰라요</p>
+        <p className="text-[14px] text-subtle">건물 면적을 몰라요</p>
       </div>
     </div>
   );

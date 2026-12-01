@@ -30,11 +30,11 @@ export function HomeWatchlist() {
             <li key={a.id}>
               <Link href={`/my/${a.id}`} className="flex items-center justify-between gap-3 fig-card p-4 active:scale-[0.99]">
                 <span className="min-w-0"><b className="block truncate text-[15px]">{a.progress.nickname ?? plateTitle(a.jibun_addr, a.road_addr)}</b>
-                  <span className="block truncate text-[13px] text-subtle">{a.road_addr.replace(/^부산광역시 /, "")}</span></span>
+                  <span className="block truncate text-[14px] text-subtle">{a.road_addr.replace(/^부산광역시 /, "")}</span></span>
                 {cur && (
                   <span className="shrink-0 text-right">
                     <b className="tabular block text-[15px]">{formatWon(cur)}</b>
-                    {pct != null && Math.abs(pct) >= 0.05 && <span className={`text-[13px] font-bold ${pct > 0 ? "text-bad" : "text-sign"}`}>{pct > 0 ? "▲" : "▼"} {Math.abs(pct).toFixed(1)}%</span>}
+                    {pct != null && Math.abs(pct) >= 0.05 && <span className={`text-[14px] font-bold ${pct > 0 ? "text-bad" : "text-sign"}`}>{pct > 0 ? "▲" : "▼"} {Math.abs(pct).toFixed(1)}%</span>}
                   </span>
                 )}
               </Link>

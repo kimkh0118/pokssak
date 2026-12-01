@@ -18,7 +18,7 @@ export const fmtDate = (s: string) => new Date(s).toLocaleString("ko-KR", { mont
 
 export function StatusPill({ answered }: { answered: boolean }) {
   return (
-    <span className={`shrink-0 rounded-full px-2.5 py-1 text-[13px] font-bold ${answered ? "bg-[#e7f6ee] text-good" : "bg-fill text-muted"}`}>
+    <span className={`shrink-0 rounded-full px-2.5 py-1 text-[14px] font-bold ${answered ? "bg-[#e7f6ee] text-good" : "bg-fill text-muted"}`}>
       {answered ? "답변 완료" : "답변 대기"}
     </span>
   );
@@ -149,7 +149,7 @@ export function InquiryNew() {
         <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={7} maxLength={2000}
           placeholder="어떤 화면에서 무엇이 문제였는지 적어 주세요."
           className={`${input} resize-none py-3 leading-relaxed`} />
-        <span className="mt-1 block text-right text-[13px] font-normal text-subtle tabular">{body.length} / 2000</span>
+        <span className="mt-1 block text-right text-[14px] font-normal text-subtle tabular">{body.length} / 2000</span>
       </label>
       {err && <Notice tone="bad">{err}</Notice>}
       <button type="submit" disabled={!ready || busy}
@@ -184,13 +184,13 @@ export function InquiryDetail({ id }: { id: string; sent?: boolean }) {
       <div className="space-y-3">
         <div className="ml-8 rounded-2xl rounded-tr-md bg-sign p-4 text-white">
           <p className="whitespace-pre-wrap text-[15px] leading-relaxed">{q.body}</p>
-          <p className="mt-2 text-right text-[12px] text-white/70">{admin ? "문의" : "나"} · {fmtDate(q.createdAt)}</p>
+          <p className="mt-2 text-right text-[14px] text-white/70">{admin ? "문의" : "나"} · {fmtDate(q.createdAt)}</p>
         </div>
         {q.reply ? (
           <div className="mr-8 rounded-2xl rounded-tl-md bg-surface p-4 shadow-sm ring-1 ring-line">
-            <p className="text-[13px] font-bold text-brand-strong">폭싹 운영자</p>
+            <p className="text-[14px] font-bold text-brand-strong">폭싹 운영자</p>
             <p className="mt-1 whitespace-pre-wrap text-[15px] leading-relaxed">{q.reply}</p>
-            <p className="mt-2 text-[12px] text-subtle">{fmtDate(q.repliedAt!)}</p>
+            <p className="mt-2 text-[14px] text-subtle">{fmtDate(q.repliedAt!)}</p>
           </div>
         ) : !admin && (
           <p className="text-center text-[14px] text-subtle">운영자가 확인하고 있어요. 답장이 오면 알려드릴게요.</p>
@@ -227,7 +227,6 @@ function ReplyBox({ q, onDone }: { q: InquiryItem; onDone: (q: InquiryItem) => v
       {err && <p role="alert" className="text-[14px] font-bold text-bad">{err}</p>}
       <button type="submit" disabled={busy || text.trim().length < 2}
         className="press h-12 w-full  fig-cta text-[15px] disabled:opacity-40">{busy ? "보내는 중…" : "답장 보내기"}</button>
-      <p className="text-[13px] text-subtle">보내면 문의한 사람에게 ‘{q.title}’ 문의 답장 알림이 가요.</p>
     </form>
   );
 }

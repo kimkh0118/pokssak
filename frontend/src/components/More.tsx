@@ -86,7 +86,7 @@ export function More() {
           }}>회원 탈퇴</button>
       )}
 
-      <p className="px-1 text-[13px] leading-relaxed text-subtle">
+      <p className="px-1 text-[14px] leading-relaxed text-subtle">
         자료: 행정안전부, 국토교통부, 브이월드<br />예상값이며 세금·법률·감정평가를 대신하지 않아요.
       </p>
     </div>

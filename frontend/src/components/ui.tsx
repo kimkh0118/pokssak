@@ -57,18 +57,18 @@ const PROV_STYLE: Record<string, string> = {
 };
 
 export function ProvenanceBadge({ p }: { p: string }) {
-  return <span className={`inline-block whitespace-nowrap rounded-md px-1.5 py-0.5 align-middle text-[12px] font-bold ${PROV_STYLE[p] ?? "bg-fill text-muted"}`}>{KIND_LABEL[p] ?? p}</span>;
+  return <span className={`inline-block whitespace-nowrap rounded-md px-1.5 py-0.5 align-middle text-[14px] font-bold ${PROV_STYLE[p] ?? "bg-fill text-muted"}`}>{KIND_LABEL[p] ?? p}</span>;
 }
 
 export function Pill({ children, tone = "gray" }: { children: ReactNode; tone?: "gray" | "blue" | "red" | "orange" | "green" }) {
   const s = { gray: "bg-fill text-muted", blue: "bg-brand-soft text-brand-strong", red: "bg-bad-soft text-bad", orange: "bg-warn-soft text-warn", green: "bg-[#e8f8f0] text-good" }[tone];
-  return <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-1 text-[13px] font-bold ${s}`}>{children}</span>;
+  return <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-1 text-[14px] font-bold ${s}`}>{children}</span>;
 }
 
 export function SampleBanner() {
   return (
     <div role="status" className="mb-5 flex items-center gap-2 rounded-xl bg-sample-soft px-4 py-3 text-[14px] text-sample">
-      <span className="rounded-md bg-sample px-1.5 py-0.5 text-[12px] font-bold text-white">예시</span>
+      <span className="rounded-md bg-sample px-1.5 py-0.5 text-[14px] font-bold text-white">예시</span>
       <span>가상의 주소·거래 사례로 만든 화면이에요. 실제 공공데이터 조회 결과가 아닙니다.</span>
     </div>
   );
@@ -143,9 +143,9 @@ export function ChoiceGroup<T extends string>({
 export function Stat({ label, value, sub, tone }: { label: string; value: ReactNode; sub?: ReactNode; tone?: "blue" | "red" }) {
   return (
     <div className="rounded-xl bg-fill p-3.5">
-      <p className="text-[13px] font-semibold text-subtle">{label}</p>
+      <p className="text-[14px] font-semibold text-subtle">{label}</p>
       <p className={`num-in tabular mt-1 text-[17px] font-bold ${tone === "blue" ? "text-brand-strong" : tone === "red" ? "text-bad" : "text-ink"}`}>{value}</p>
-      {sub && <p className="mt-0.5 text-[13px] text-subtle">{sub}</p>}
+      {sub && <p className="mt-0.5 text-[14px] text-subtle">{sub}</p>}
     </div>
   );
 }

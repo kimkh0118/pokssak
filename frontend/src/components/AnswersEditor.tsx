@@ -43,7 +43,7 @@ export function AnswersEditor({ data, onSaved }: { data: Analysis; onSaved: (a: 
   const block = blockedBy(a);
   const select = <K extends "ownership" | "usage" | "direction" | "condition" | "access">(k: K, label: string) => (
     <label className="block text-[15px] font-bold">
-      <span className="flex items-center justify-between gap-2">{label}{block[k as "usage"] && <span className="shrink-0 rounded-full bg-bad px-2.5 py-0.5 text-[12px] text-white">수정 필요</span>}</span>
+      <span className="flex items-center justify-between gap-2">{label}{block[k as "usage"] && <span className="shrink-0 rounded-full bg-bad px-2.5 py-0.5 text-[14px] text-white">수정 필요</span>}</span>
       <select value={a[k] as string} onChange={(e) => { set(k, e.target.value as Answers[K]); if (k === "access") set("accessFrom", null); }}
         className={`mt-1.5 block h-12 w-full rounded-[14px] border-r-12 border-transparent bg-white bg-clip-padding pl-3 text-[16px] font-normal ring-1 ${block[k as "usage"] ? "!ring-2 ring-bad" : "ring-line"}`}>
         {Object.entries(QUESTIONS[k].options).map(([v, t]) => <option key={v} value={v}>{t}</option>)}

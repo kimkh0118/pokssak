@@ -80,7 +80,7 @@ export function ConsentForm() {
             </li>
           ))}
         </ul>
-        <p className="mt-3 px-1 text-[13px] leading-relaxed text-subtle">
+        <p className="mt-3 px-1 text-[14px] leading-relaxed text-subtle">
           선택 항목은 동의하지 않아도 돼요. 알림은 언제든 끌 수 있고, 동의는 회원 탈퇴로 철회할 수 있어요.</p>
         {err && <p role="alert" className="mt-3 text-[14px] font-bold text-bad">{err}</p>}
       </div>

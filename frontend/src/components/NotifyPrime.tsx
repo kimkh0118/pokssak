@@ -168,7 +168,7 @@ function Gain({ icon, title, body, on }: { icon: string; title: string; body: st
   return (
     <li className="flex gap-3 fig-card p-4">
       <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-[20px]">{icon}</span>
-      <span className="min-w-0"><b className="block text-[15px]">{title}{on && <span className="ml-1.5 text-[13px] font-bold text-good">받는 중</span>}</b><span className="mt-0.5 block text-[14px] text-muted">{body}</span></span>
+      <span className="min-w-0"><b className="block text-[15px]">{title}{on && <span className="ml-1.5 text-[14px] font-bold text-good">받는 중</span>}</b><span className="mt-0.5 block text-[14px] text-muted">{body}</span></span>
     </li>
   );
 }

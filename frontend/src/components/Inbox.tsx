@@ -37,7 +37,7 @@ function Card({ n }: { n: Item }) {
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline justify-between gap-2">
             <b className={`min-w-0 text-[16px] ${area ? "" : "truncate"}`}>{place ?? n.title}</b>
-            <span className="shrink-0 text-[13px] text-subtle">{!n.read_at && <b className="mr-1.5 text-brand-strong">새 알림</b>}{new Date(n.created_at).toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" })}</span>
+            <span className="shrink-0 text-[14px] text-subtle">{!n.read_at && <b className="mr-1.5 text-brand-strong">새 알림</b>}{new Date(n.created_at).toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" })}</span>
           </span>
           <span className="mt-0.5 line-clamp-2 text-[14px] text-muted">{place ? n.title : n.body}</span>
         </span>
@@ -46,10 +46,10 @@ function Card({ n }: { n: Item }) {
         <span key={r.label} className="mt-3 block rounded-[14px] bg-fill px-3.5 py-3">
           <span className="flex items-baseline justify-between gap-3"><span className="text-[14px] text-muted">{r.label}</span><b className={`tabular text-[14px] ${r.pct > 0 ? "text-bad" : tone}`}>{r.pct > 0 ? "▲" : "▼"} {Math.abs(r.pct)}%</b></span>
           <b className="tabular mt-0.5 block text-[20px]">{r.to}</b>
-          <span className="tabular block text-[13px] text-subtle">이전 {r.from}</span>
+          <span className="tabular block text-[14px] text-subtle">이전 {r.from}</span>
         </span>
       ))}
-      <span className="mt-3 flex items-center justify-between text-[14px]"><span className="text-[13px] text-subtle">{basis && `${basis} 기준`}</span><b className="text-brand-strong">{reply ? "답장 보기" : "내 자산에서 보기"} ›</b></span>
+      <span className="mt-3 flex items-center justify-between text-[14px]"><span className="text-[14px] text-subtle">{basis && `${basis} 기준`}</span><b className="text-brand-strong">{reply ? "답장 보기" : "내 자산에서 보기"} ›</b></span>
     </Link>
   );
 }

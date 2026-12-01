@@ -22,19 +22,22 @@ export function Outlook({ id, first }: { id?: string; first: Look | null }) {
   const at = o ? LEVELS.findIndex(([k]) => k === o.level) : -1;
   const tone = at > 2 ? "bg-bad text-bad" : at < 2 ? "bg-sign text-sign" : "bg-ink text-ink";
   const [bg, fg] = tone.split(" ");
+  const n = o ? { low: 1, mid: 2, high: 3 }[o.confidence] : 0;
   return (
     <section className="fig-card p-5" aria-labelledby="look">
-      <div className="flex items-baseline justify-between gap-3"><h2 id="look" className="text-[18px] font-bold">향후 집값 전망</h2><span className="text-[13px] text-subtle">1년 뒤, AI 예상</span></div>
+      <h2 id="look" className="text-[18px] font-bold">1년 뒤 집값 전망</h2>
       {o ? (
         <>
-          <p className={`mt-2 text-[24px] font-bold ${fg}`}>{at > 2 ? "▲ " : at < 2 ? "▼ " : ""}{LEVELS[at]?.[1]}</p>
-          <div className="mt-3 grid grid-cols-5 gap-1" aria-hidden>{LEVELS.map(([k], i) => <span key={k} className={`h-2 rounded-full ${i === at ? bg : "bg-fill-strong"}`} />)}</div>
-          <div className="mt-1.5 flex justify-between text-[12px] text-subtle" aria-hidden><span>하락</span><span>비슷</span><span>상승</span></div>
-          <ul className="mt-4 space-y-1.5 text-[15px]">{o.reasons.map((x) => <li key={x} className="flex gap-2"><span aria-hidden className="text-subtle">·</span>{x}</li>)}</ul>
-          <p className="mt-4 flex items-center justify-between gap-3 text-[13px] text-subtle"><span>확신 {SURE[o.confidence]}, {new Date(o.at).toLocaleDateString("ko-KR")} 기준</span>
-            {id && (next && next > new Date() ? <span>{next.toLocaleDateString("ko-KR", { month: "long", day: "numeric" })}부터 다시 보기</span>
-              : <button type="button" disabled={busy} onClick={() => void load()} className="press min-h-11 px-2 font-bold text-brand-strong disabled:opacity-60">{busy ? "보는 중…" : "다시 보기"}</button>)}</p>
-          <p className="text-[13px] text-subtle">거래 흐름으로 본 예상이라 틀릴 수 있어요.</p>
+          <div className="mt-4 grid grid-cols-5 gap-1.5" aria-hidden>{LEVELS.map(([k], i) => <span key={k} className={`h-2.5 rounded-full ${i === at ? bg : "bg-fill-strong"}`} />)}</div>
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            <div className="rounded-[14px] bg-fill px-4 py-3.5"><p className="text-[14px] text-muted">전망</p><p className={`mt-0.5 text-[21px] font-bold ${fg}`}>{LEVELS[at]?.[1]}</p></div>
+            <div className="rounded-[14px] bg-fill px-4 py-3.5"><p className="text-[14px] text-muted">확신도</p>
+              <p className="mt-0.5 flex items-center justify-between gap-2 text-[21px] font-bold">{SURE[o.confidence]}<span aria-hidden className="flex items-end gap-1">{[1, 2, 3].map((x) => <span key={x} className={`w-2 rounded-sm ${x <= n ? "bg-ink" : "bg-fill-strong"}`} style={{ height: 6 + x * 5 }} />)}</span></p></div>
+          </div>
+          <ul className="mt-4 divide-y divide-line border-t border-line text-[16px]">{o.reasons.map((x) => <li key={x} className="py-3">{x}</li>)}</ul>
+          {id && (next && next > new Date() ? <p className="rounded-[14px] bg-fill py-3 text-center text-[15px] text-muted">{next.toLocaleDateString("ko-KR", { month: "long", day: "numeric" })}부터 다시 볼 수 있어요</p>
+            : <button type="button" disabled={busy} onClick={() => void load()} className="press min-h-12 w-full rounded-[14px] bg-fill text-[15px] font-bold disabled:opacity-60">{busy ? "보는 중…" : "다시 보기"}</button>)}
+          <p className="mt-3 text-[14px] text-subtle">거래 흐름으로 본 AI 예상이라 틀릴 수 있어요</p>
         </>
       ) : (
         <button type="button" disabled={busy} onClick={() => void load()} className="press mt-3 min-h-12 w-full rounded-[14px] bg-fill text-[15px] font-bold disabled:opacity-60">{busy ? "AI가 보는 중…" : "AI 전망 보기"}</button>

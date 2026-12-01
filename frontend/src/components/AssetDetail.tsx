@@ -72,8 +72,7 @@ function Home({ d, save, remove }: { d: Detail; save: (b: Record<string, unknown
       {b ? (
         <section className="fig-card space-y-4 p-5" aria-labelledby="v">
           <div>
-            <p className="text-[14px] text-subtle">폭싹의 추천</p>
-            <h2 id="v" className="mt-1 text-[21px] font-bold leading-snug">{d.demolitionKnown ? verdictText(b) : "철거비를 알아야 비교할 수 있어요"}</h2>
+                        <h2 id="v" className="mt-1 text-[21px] font-bold leading-snug">{d.demolitionKnown ? verdictText(b) : "철거비를 알아야 비교할 수 있어요"}</h2>
           </div>
           {d.demolitionKnown && <CompareBars b={b} />}
           {d.draft && <Link href={`/analyses/${d.analysisId}`} className="flex min-h-11 items-center justify-between rounded-[14px] bg-warn-soft px-3.5 text-[14px] font-bold text-warn">질문에 답하면 더 정확해져요<span aria-hidden>›</span></Link>}
@@ -89,7 +88,7 @@ function Home({ d, save, remove }: { d: Detail; save: (b: Record<string, unknown
           {(["house", "land"] as Plan[]).map((k) => (
             <button key={k} type="button" role="radio" aria-checked={p.plan === k} disabled={busy} onClick={() => void run({ plan: k })}
               className={`press min-h-14 rounded-[14px] px-2 text-[16px] font-bold ${p.plan === k ? "bg-brand text-white" : "bg-fill"}`}>
-              {PLAN_LABEL[k]}{best === k && <span className={`block text-[13px] font-medium ${p.plan === k ? "text-white/85" : "text-brand-strong"}`}>폭싹 추천</span>}
+              {PLAN_LABEL[k]}{best === k && <span className={`block text-[14px] font-medium ${p.plan === k ? "text-white/85" : "text-brand-strong"}`}>폭싹 추천</span>}
             </button>
           ))}
         </div>
@@ -104,7 +103,7 @@ function Home({ d, save, remove }: { d: Detail; save: (b: Record<string, unknown
                   <li key={t.key} className="flex items-center gap-2">
                     <label className="flex min-h-16 min-w-0 flex-1 cursor-pointer items-center gap-3 py-2">
                       <input type="checkbox" className="h-6 w-6 shrink-0 accent-[var(--brand)]" checked={on} disabled={busy} onChange={(e) => void run({ step: t.key, on: e.target.checked })} />
-                      <span className={on ? "text-subtle line-through" : ""}><b className="block text-[15px]">{t.title}</b>{!on && <span className="text-[13px] text-subtle">{t.hint}</span>}</span>
+                      <span className={on ? "text-subtle line-through" : ""}><b className="block text-[15px]">{t.title}</b></span>
                     </label>
                     {t.tab && !on && <Link href={`/analyses/${d.analysisId}?tab=${t.tab}`} className="press grid min-h-11 shrink-0 place-items-center rounded-[14px] bg-fill px-3 text-[14px] font-bold">알아보기</Link>}
                   </li>
@@ -121,12 +120,11 @@ function Home({ d, save, remove }: { d: Detail; save: (b: Record<string, unknown
           <ul className="mt-1 divide-y divide-line">
             {d.areaTrades.map((t, i) => (
               <li key={i} className="flex items-baseline justify-between gap-3 py-3">
-                <span><b className="tabular block text-[17px]">{formatWon(t.amountWon)}</b><span className="text-[13px] text-subtle">{[t.landArea && `땅 ${t.landArea}㎡`, t.buildYear && `${t.buildYear}년 지음`].filter(Boolean).join(", ")}</span></span>
+                <span><b className="tabular block text-[17px]">{formatWon(t.amountWon)}</b><span className="text-[14px] text-subtle">{[t.landArea && `땅 ${t.landArea}㎡`, t.buildYear && `${t.buildYear}년 지음`].filter(Boolean).join(", ")}</span></span>
                 <span className="tabular shrink-0 text-[14px] text-muted">{t.dealDate.replaceAll("-", ".")}</span>
               </li>
             ))}
           </ul>
-          <p className="text-[13px] text-subtle">새로 팔린 집이 있으면 알려드려요. 정확한 위치는 공개되지 않아요.</p>
         </section>
       )}
 

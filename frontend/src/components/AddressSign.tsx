@@ -15,7 +15,7 @@ export function AddressPlate({ title, sub = "Enter the address", big }: { title:
     <div className={big ? "" : "inline-block max-w-full"}>
       <Plate size={big ? "lg" : "md"}>
         <p className={`truncate font-medium leading-tight text-white ${big ? (title.length > 13 ? "text-[26px]" : "text-[33px]") : "text-[25px]"}`}>{title}</p>
-        <p className={`font-medium text-white ${big ? "text-[14px]" : "text-[12px]"}`}>{sub}</p>
+        <p className={`font-medium text-white ${big ? "text-[14px]" : "text-[14px]"}`}>{sub}</p>
       </Plate>
     </div>
   );

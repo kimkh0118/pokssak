@@ -125,7 +125,7 @@ function TradeStatus({ label, t }: { label: string; t?: Info["houseTrades"] }) {
   if (!t) return null;
   if (!t.ok) return "error" in t ? <div className="mt-2"><ProviderErrorBox error={t.error} title={label} /></div> : null;
   return (
-    <p className="mt-2 text-[13px] text-subtle">
+    <p className="mt-2 text-[14px] text-subtle">
       {label}: {"data" in t ? `같은 구 최근 2년 ${t.data.length}건` : "조회됨"}
     </p>
   );

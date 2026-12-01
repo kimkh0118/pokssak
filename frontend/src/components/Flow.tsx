@@ -177,7 +177,7 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
               <span className={`block h-1.5 overflow-hidden rounded-full ${state === "done" ? "bg-sign" : "bg-line"}`}>
                 {state === "now" && <span className="block h-full rounded-full bg-sign" style={{ width: `${Math.round(((idx - g.first + 1) / (g.last - g.first + 1)) * 100)}%` }} />}
               </span>
-              <span className={`mt-1.5 block text-[13px] font-bold ${state === "now" ? "text-sign" : "text-subtle"}`}>{g.label}</span>
+              <span className={`mt-1.5 block text-[14px] font-bold ${state === "now" ? "text-sign" : "text-subtle"}`}>{g.label}</span>
             </li>
           );
         })}
@@ -199,7 +199,7 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
                   <li key={ad.id}>
                     <button type="button" disabled={busy} onClick={() => choose(ad)} className="press fig-pick flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left disabled:opacity-60">
                       <span>
-                        <span className="block text-[13px] font-semibold">{ad.roadAddr}</span>
+                        <span className="block text-[14px] font-semibold">{ad.roadAddr}</span>
                         <span className="flex flex-wrap items-center gap-1.5 text-[17px] font-bold">
                           {plateTitle(ad.jibunAddr, ad.roadAddr)} {ad.bdKdcd === "1" && <Pill tone="red">공동주택</Pill>}
                         </span>
@@ -314,7 +314,7 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
           <textarea id="notes" value={a.notes ?? ""} onChange={(e) => set("notes", e.target.value)} rows={6} maxLength={2000} aria-describedby="notes-privacy"
             placeholder="예: 비 오면 안방에 물이 새고, 차는 골목 입구까지만 들어와요."
             className="block w-full resize-none rounded-[14px] bg-white p-4 text-[17px] leading-relaxed ring-1 ring-line outline-none focus:ring-2 focus:ring-brand" />
-          <p id="notes-privacy" className="mt-3 text-[13px] leading-relaxed text-subtle">이름·전화번호는 쓰지 마세요. 집 상태 점수를 매기는 데만 쓰고, AI 서비스(Google Gemini 또는 Anthropic Claude)로 보내질 수 있어요.</p>
+          <p id="notes-privacy" className="mt-3 text-[14px] leading-relaxed text-subtle">이름·전화번호는 쓰지 마세요. AI(Gemini·Claude)가 읽고 점수를 매겨요.</p>
         </QPage>
       )}
     </div>
@@ -388,7 +388,7 @@ function LookupProgress() {
       <ul className="mt-3 space-y-1.5 text-[14px]">
         {LOOKUP_STEPS.map((label, i) => (
           <li key={label} className={`flex items-center gap-2 ${i > n ? "text-subtle" : "text-ink"}`}>
-            <span aria-hidden className={`grid h-5 w-5 place-items-center rounded-full text-[12px] font-bold ${i < n ? "bg-sign text-white" : i === n ? "border-2 border-sign border-t-transparent animate-spin motion-reduce:animate-none" : "bg-fill"}`}>{i < n ? "✓" : ""}</span>
+            <span aria-hidden className={`grid h-5 w-5 place-items-center rounded-full text-[14px] font-bold ${i < n ? "bg-sign text-white" : i === n ? "border-2 border-sign border-t-transparent animate-spin motion-reduce:animate-none" : "bg-fill"}`}>{i < n ? "✓" : ""}</span>
             {label}
           </li>
         ))}

@@ -7,17 +7,16 @@ export function verdictText(b: Pick<Base, "N_H" | "N_L" | "delta">) {
 }
 
 /** 두 방법으로 손에 남는 돈을 같은 자로 나란히 */
-export function CompareBars({ b, notes }: { b: Pick<Base, "N_H" | "N_L" | "delta">; notes?: [string, string] }) {
+export function CompareBars({ b }: { b: Pick<Base, "N_H" | "N_L" | "delta"> }) {
   const max = Math.max(b.N_H, b.N_L, 1), v = verdictOf(b);
   return (
     <span className="block space-y-3">
-      {([["그대로 팔면", b.N_H, "house", "bg-sign"], ["철거 후 팔면", b.N_L, "land", "bg-brand"]] as const).map(([label, n, k, c], i) => (
+      {([["그대로 팔면", b.N_H, "house", "bg-sign"], ["철거 후 팔면", b.N_L, "land", "bg-brand"]] as const).map(([label, n, k, c]) => (
         <span key={k} className="block">
-          <span className="flex items-baseline justify-between gap-3 text-[14px]">
-            <span className={v === k ? "font-bold" : "text-muted"}>{label}</span><b className="tabular text-[16px]">{formatWon(n)}</b>
+          <span className="flex items-baseline justify-between gap-3 text-[15px]">
+            <span className={v === k ? "font-bold" : "text-muted"}>{label}</span><b className="tabular text-[17px]">{formatWon(n)}</b>
           </span>
           <span aria-hidden className="mt-1 block h-3 rounded-full bg-fill"><span className={`block h-3 rounded-full transition-[width] duration-200 ${c} ${v !== k && v !== "close" ? "opacity-40" : ""}`} style={{ width: `${Math.max(0, (n / max) * 100)}%` }} /></span>
-          {notes && <span className="tabular mt-1 block text-[13px] text-subtle">{notes[i]}</span>}
         </span>
       ))}
     </span>

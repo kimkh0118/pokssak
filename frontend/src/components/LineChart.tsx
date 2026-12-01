@@ -83,7 +83,7 @@ export function LineChart({ title, labels, series, format, formatShort, note }: 
       <figcaption className="flex flex-wrap items-baseline justify-between gap-2">
         <span className="text-[15px] font-bold">{title}</span>
         {series.length > 1 && (
-          <span className="flex gap-3 text-[13px] text-muted" aria-hidden>
+          <span className="flex gap-3 text-[14px] text-muted" aria-hidden>
             {series.map((s) => <span key={s.key} className="flex items-center gap-1"><span className="inline-block h-0.5 w-4 rounded" style={{ background: s.color }} />{s.label}</span>)}
           </span>
         )}
@@ -113,7 +113,7 @@ export function LineChart({ title, labels, series, format, formatShort, note }: 
             onPointerMove={onMove} onPointerDown={onMove} onPointerLeave={() => setHover(null)} />
         </svg>
         {hover != null && (
-          <div className="pointer-events-none absolute top-1 z-10 rounded-lg bg-surface px-3 py-2 text-[13px] shadow-md ring-1 ring-line"
+          <div className="pointer-events-none absolute top-1 z-10 rounded-lg bg-surface px-3 py-2 text-[14px] shadow-md ring-1 ring-line"
             style={{ left: `${(x(hover) / W) * 100}%`, transform: `translateX(${x(hover) > W / 2 ? "-105%" : "5%"})` }}>
             <p className="font-bold">{labels[hover]}</p>
             {series.map((s) => (
@@ -125,8 +125,8 @@ export function LineChart({ title, labels, series, format, formatShort, note }: 
           </div>
         )}
       </div>
-      {note && <p className="mt-1 text-[13px] text-subtle">{note}</p>}
-      <details className="mt-1 text-[13px]">
+      {note && <p className="mt-1 text-[14px] text-subtle">{note}</p>}
+      <details className="mt-1 text-[14px]">
         <summary className="cursor-pointer text-muted">표로 보기</summary>
         <table className="mt-2 w-full text-left">
           <thead><tr className="text-subtle"><th className="py-1 pr-2 font-normal">기간</th>{series.map((s) => <th key={s.key} className="py-1 pr-2 font-normal">{s.label}</th>)}</tr></thead>

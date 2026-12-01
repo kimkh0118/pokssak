@@ -81,7 +81,7 @@ export function LoginForm() {
         </svg>
         Google로 계속하기
       </a>
-      {google === false && <p className="text-[13px] text-subtle">구글 로그인은 서버 설정 후 사용할 수 있어요.</p>}
+      {google === false && <p className="text-[14px] text-subtle">구글 로그인은 서버 설정 후 사용할 수 있어요.</p>}
 
       <div className="!mt-3">
         <button type="button" onClick={() => { enterAsGuest(); router.replace(guestNext); }}

@@ -3,13 +3,13 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
-import type { Base } from "@/lib/adjust";
+import type { Base } from "@/lib/compare";
 import { formatWon } from "@/lib/format";
 import { AddressPlate } from "./AddressSign";
 import { CompareBars, verdictText } from "./CompareBars";
 import { Notice, SampleBanner } from "./ui";
 
-type Shared = Base & { place: string; showAddress: boolean; adjusted: boolean; demolitionKnown: boolean; draft: boolean; sample: boolean; dataIssue: string | null; calculatedAt: string; expiresAt: string };
+type Shared = Base & { place: string; showAddress: boolean; adjusted?: boolean; demolitionKnown: boolean; draft: boolean; sample: boolean; dataIssue: string | null; calculatedAt: string; expiresAt: string };
 
 export function SharedResult({ token }: { token: string }) {
   const [d, setD] = useState<Shared | null>(null);

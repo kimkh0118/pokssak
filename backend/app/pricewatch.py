@@ -61,6 +61,26 @@ def baseline(watch_id: str, analysis_id: str) -> None:
             _snapshot(c, watch_id, analysis_id, v, base=True)
 
 
+def rebase(analysis_id: str) -> None:
+    """답·집 범위·자료 상태가 바뀌어 값이 달라진 것은 시세 변동이 아니므로 비교 기준을 새로 잡는다(알림 없음).
+    계산에 실패해도 앞 기록의 표시가 바뀌어 있어 다음 확인 때 알림 없이 기준이 다시 잡힌다."""
+    with dbm.connect() as c:
+        ids = [r["id"] for r in c.execute("SELECT id FROM watched_assets WHERE analysis_id = ? AND deleted_at IS NULL", (analysis_id,)).fetchall()]
+        for wid in ids:
+            c.execute("UPDATE price_snapshots SET rule = 'replaced' WHERE watch_id = ?", (wid,))
+    if not ids:
+        return
+    try:
+        v = _values(analysis_id)
+    except Exception as e:  # noqa: BLE001 — 기준값 실패가 답 저장을 막지 않게
+        log.warning("기준값 다시 잡기 실패: %s", type(e).__name__)
+        return
+    if v:
+        with dbm.connect() as c:
+            for wid in ids:
+                _snapshot(c, wid, analysis_id, v, base=True)
+
+
 def _pct(old: float | None, new: float | None) -> float | None:
     return (new / old - 1) * 100 if old and new else None
 

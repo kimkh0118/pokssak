@@ -128,3 +128,40 @@ def test_push_subscribe_requires_login_and_validates():
         c.post("/api/push/unsubscribe", json={"endpoint": sub["endpoint"]})
         with dbm.connect() as db:
             assert db.execute("SELECT count(*) FROM push_subscriptions").fetchone()[0] == 0
+
+
+def test_답을_바꿔_달라진_값은_알리지_않는다(monkeypatch):
+    sent = []
+    monkeypatch.setattr(pricewatch.push, "send", lambda uid, t, b, url="": sent.append(t) or 1)
+    with TestClient(app) as c:
+        _login(c, "rebase@example.com")
+        lk = lookup(c)
+        aid = c.post("/api/analyses", json={"lookupId": lk["id"], "answers": ANSWERS}).json()["id"]
+        before = c.get("/api/assets").json()["assets"][0]["price"]["house_value"]
+        c.put(f"/api/analyses/{aid}", json={"answers": ANSWERS | {"condition": "severe", "access": "none"}})
+        a = c.get("/api/assets").json()["assets"][0]
+        assert a["price"]["house_value"] < before * 0.97 and len(a["history"]) == 1  # 새 값이 기준
+        real = pricewatch._values
+        monkeypatch.setattr(pricewatch, "_values", lambda i: real(i) | {"houseSamples": 9})
+        assert pricewatch.check_all(refresh=False)["alerts"] == 0 and not sent
+        # 같은 집을 다른 답으로 다시 조회해도 알리지 않는다
+        c.post("/api/analyses", json={"lookupId": lk["id"], "answers": ANSWERS})
+        assert pricewatch.check_all(refresh=False)["alerts"] == 0 and not sent
+        # 그 뒤 실제 시세가 바뀌면 알린다
+        monkeypatch.setattr(pricewatch, "_values", lambda i: real(i) | {"houseSamples": 9, "house": before * 1.2})
+        assert pricewatch.check_all(refresh=False)["alerts"] == 1
+
+
+def test_기준값_계산이_실패해도_답은_저장되고_알리지_않는다(monkeypatch):
+    with TestClient(app) as c:
+        _login(c, "rebase2@example.com")
+        lk = lookup(c)
+        aid = c.post("/api/analyses", json={"lookupId": lk["id"], "answers": ANSWERS}).json()["id"]
+        real = pricewatch._values
+
+        def boom(_):
+            raise RuntimeError
+        monkeypatch.setattr(pricewatch, "_values", boom)
+        assert c.put(f"/api/analyses/{aid}", json={"answers": ANSWERS | {"condition": "severe"}}).status_code == 200
+        monkeypatch.setattr(pricewatch, "_values", lambda i: real(i) | {"houseSamples": 9})
+        assert pricewatch.check_all(refresh=False)["alerts"] == 0

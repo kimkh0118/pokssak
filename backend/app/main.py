@@ -461,23 +461,11 @@ def asset_detail(watch_id: str, request: Request):
     return _asset(lambda: assets.detail(u, watch_id))
 
 
-@app.put("/api/assets/{watch_id}/adjust")
-def asset_adjust(watch_id: str, body: dict, request: Request):
-    u = require_user(request)
-    return _asset(lambda: assets.set_adjust(u, watch_id, body))
-
-
-@app.delete("/api/assets/{watch_id}/adjust")
-def asset_adjust_clear(watch_id: str, request: Request):
-    u = require_user(request)
-    return _asset(lambda: assets.clear_adjust(u, watch_id))
-
-
 # ---------------------------------------------------------------- 결과 공유(만들기는 회원만, 열기는 링크를 받은 누구나)
 @app.post("/api/analyses/{analysis_id}/share")
 def share_create(analysis_id: str, body: dict, request: Request):
     u = require_user(request)
-    return _asset(lambda: assets.create_share(u, analysis_id, guest_of(request), body.get("showAddress") is True, body.get("useAdjusted") is True))
+    return _asset(lambda: assets.create_share(u, analysis_id, guest_of(request), body.get("showAddress") is True))
 
 
 @app.get("/api/analyses/{analysis_id}/share")
@@ -502,8 +490,9 @@ def share_open(token: str):
 def my_notifications(request: Request):
     u = require_user(request)
     with dbm.connect() as c:
-        rows = c.execute("SELECT id, event, title, body, asset_id, link, created_at, read_at FROM notifications WHERE user_id = ? "
-                         "AND event IN ('price_change', 'inquiry_reply') ORDER BY created_at DESC LIMIT 100", (u["id"],)).fetchall()
+        rows = c.execute("SELECT n.id, n.event, n.title, n.body, n.asset_id, n.link, n.created_at, n.read_at, w.id AS watch_id FROM notifications n "
+                         "LEFT JOIN watched_assets w ON w.asset_id = n.asset_id AND w.user_id = n.user_id AND w.deleted_at IS NULL WHERE n.user_id = ? "
+                         "AND n.event IN ('price_change', 'inquiry_reply') ORDER BY n.created_at DESC LIMIT 100", (u["id"],)).fetchall()
     return {"items": [dict(r) for r in rows]}
 
 

@@ -55,7 +55,7 @@ export function ResultView({ id }: { id: string }) {
 
       <DataIssue data={data} onDone={setData} />
       <Verdict data={data} />
-      <WatchCta blocked={blocked} share={!!cmp && !blocked} data={data} user={user} saved={saveState} onSaved={() => setSaveState("new")} />
+      <WatchCta share={!!cmp && !blocked} data={data} user={user} saved={saveState} onSaved={() => setSaveState("new")} />
 
       <div id="result-tabs" />
       <ResultTabs tab={tab} setTab={setTab} blocked={blocked} />
@@ -228,7 +228,7 @@ function Heard({ data }: { data: Analysis }) {
 }
 
 // 내 자산 저장 + 이 기기 알림. 로그인 전에는 로그인 유도.
-function WatchCta({ blocked, share, data, user, saved, onSaved }: { blocked: boolean; share: boolean; data: Analysis; user: User | null; saved: string | null; onSaved: () => void }) {
+function WatchCta({ share, data, user, saved, onSaved }: { share: boolean; data: Analysis; user: User | null; saved: string | null; onSaved: () => void }) {
   const [watch, setWatch] = useState<string | null | undefined>(undefined); // undefined 확인 중 · null 저장 전
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false);
@@ -242,7 +242,7 @@ function WatchCta({ blocked, share, data, user, saved, onSaved }: { blocked: boo
   if (!user) {
     return (
       <Link href={`/login?why=save&next=/analyses/${data.id}`} className="flex items-center justify-between gap-3 fig-card p-4">
-        <span><b className="block text-[15px]">내 자산에 저장할까요?</b><span className="text-[14px] text-subtle">로그인하면 금액 조정과 가격 알림을 쓸 수 있어요</span></span>
+        <span><b className="block text-[15px]">내 자산에 저장할까요?</b><span className="text-[14px] text-subtle">로그인하면 저장하고 가격 알림을 받아요</span></span>
         <span className="shrink-0 grid min-h-11 place-items-center rounded-[9px] bg-brand px-4 text-[14px] font-bold text-white">로그인</span>
       </Link>
     );
@@ -250,7 +250,7 @@ function WatchCta({ blocked, share, data, user, saved, onSaved }: { blocked: boo
   if (watch === null) {
     return (
       <div className="flex items-center justify-between gap-3 fig-card p-4">
-        <span><b className="block text-[15px]">내 자산으로 저장할까요?</b><span className="text-[14px] text-subtle">저장하면 금액을 직접 조정할 수 있어요</span></span>
+        <span><b className="block text-[15px]">내 자산으로 저장할까요?</b><span className="text-[14px] text-subtle">저장하면 가격이 바뀔 때 알려드려요</span></span>
         <Button className="shrink-0" disabled={busy} onClick={async () => {
           setBusy(true);
           try { const r = await api<{ id: string }>(`/api/analyses/${data.id}/save`, { method: "POST" }); setWatch(r.id); onSaved(); }
@@ -263,10 +263,9 @@ function WatchCta({ blocked, share, data, user, saved, onSaved }: { blocked: boo
   const btn = "press grid min-h-11 place-items-center rounded-[9px] text-[15px] font-bold";
   return (
     <section className="fig-card p-4" aria-label="이 집으로 할 수 있는 일">
-      <div className={`grid gap-2 ${blocked ? "" : "grid-cols-3"}`}>
-        {!blocked && <Link href={`/my/${watch}?tab=adjust`} className={`${btn} bg-brand text-white`}>금액 조정</Link>}
-        <Link href={`/my/${watch}`} className={`${btn} bg-fill`}>내 자산</Link>
-        {share && <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={`${btn} ${open ? "bg-ink text-white" : "bg-fill"}`}>공유</button>}
+      <div className={`grid gap-2 ${share ? "grid-cols-2" : ""}`}>
+        <Link href={`/my/${watch}`} className={`${btn} bg-fill`}>내 자산에서 보기</Link>
+        {share && <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={`${btn} ${open ? "bg-ink text-white" : "bg-fill"}`}>결과 공유</button>}
       </div>
       {open && <div className="mt-4 border-t border-line pt-4"><SharePanel analysisId={data.id} /></div>}
     </section>

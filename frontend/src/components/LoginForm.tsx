@@ -17,7 +17,6 @@ const ERRORS: Record<string, string> = {
 const WHY: Record<string, string> = {
   share: "결과 공유는 로그인한 뒤 쓸 수 있어요.",
   save: "집을 내 자산에 저장하려면 로그인해야 해요.",
-  adjust: "금액 조정은 로그인하고 내 자산에 저장한 집에서 쓸 수 있어요.",
   broker: "동네 중개사 연결은 로그인한 뒤 쓸 수 있어요.",
 };
 const WHY_PATH: [string, string][] = [

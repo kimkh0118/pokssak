@@ -68,6 +68,9 @@ def refresh(analysis_id: str, user, guest) -> dict:
     if rank[data_issue(new)] <= rank[data_issue(old)] and new["buildings"]["ok"] and new["land"]["ok"]:
         with dbm.connect() as c:
             c.execute("UPDATE analyses SET lookup_id = ?, updated_at = ? WHERE id = ?", (new["id"], now_iso(), analysis_id))
+        if data_issue(old):  # 빠진 자료가 채워져 달라진 값은 시세 변동이 아니다
+            from . import pricewatch
+            pricewatch.rebase(analysis_id)
     return get(analysis_id, user, guest)
 
 
@@ -149,15 +152,19 @@ def save_asset(user: dict, analysis_id: str) -> dict:
         an = c.execute("SELECT asset_id FROM analyses WHERE id = ? AND owner_user_id = ?", (analysis_id, user["id"])).fetchone()
         if not an:
             raise AccessError("이 분석에 접근할 수 없습니다.")
-        row = c.execute("SELECT id, deleted_at FROM watched_assets WHERE user_id = ? AND asset_id = ?", (user["id"], an["asset_id"])).fetchone()
+        row = c.execute("SELECT id, deleted_at, analysis_id FROM watched_assets WHERE user_id = ? AND asset_id = ?", (user["id"], an["asset_id"])).fetchone()
         if row:
             c.execute("UPDATE watched_assets SET analysis_id = ?, deleted_at = NULL WHERE id = ?", (analysis_id, row["id"]))
             out = {"id": row["id"], "created": False}
+            moved = row["analysis_id"] != analysis_id
         else:
             wid = str(uuid.uuid4())
             c.execute("INSERT INTO watched_assets VALUES (?, ?, ?, ?, ?, NULL)", (wid, user["id"], an["asset_id"], analysis_id, now_iso()))
             out = {"id": wid, "created": True}
+            moved = False
     from . import pricewatch  # 예상 가격 기준값(이후 변동 알림의 비교 대상)
+    if moved:  # 같은 집을 다시 조회해 답이 달라졌을 수 있다
+        pricewatch.rebase(analysis_id)
     try:
         pricewatch.baseline(out["id"], analysis_id)
     except Exception:  # noqa: BLE001 — 기준값 실패가 저장을 막지 않게
@@ -201,6 +208,9 @@ def update(analysis_id: str, user, guest, inputs: dict | None, answers: dict | N
             c.execute("UPDATE analyses SET answers = ?, updated_at = ? WHERE id = ?", (dbm.dumps(merged), now_iso(), analysis_id))
         else:
             c.execute("UPDATE analyses SET updated_at = ? WHERE id = ?", (now_iso(), analysis_id))
+    if answers:
+        from . import pricewatch
+        pricewatch.rebase(analysis_id)
     return get(analysis_id, user, guest)
 
 

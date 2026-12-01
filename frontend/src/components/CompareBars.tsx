@@ -1,4 +1,4 @@
-import { verdictOf, type Base } from "@/lib/adjust";
+import { verdictOf, type Base } from "@/lib/compare";
 import { formatWon } from "@/lib/format";
 
 export function verdictText(b: Pick<Base, "N_H" | "N_L" | "delta">) {

@@ -1,4 +1,4 @@
-"""내 자산 상세·금액 조정·공유 링크: 본인만 쓰고, 공유에는 요약만 담긴다."""
+"""내 자산 상세·공유 링크: 본인만 쓰고, 공유에는 요약만 담긴다."""
 
 from datetime import timedelta
 
@@ -21,24 +21,16 @@ def make(c):
     return aid, c.get("/api/assets").json()["assets"][0]["id"]
 
 
-def test_금액_조정은_내_자산_주인만():
+def test_내_자산_상세는_주인만():
     with TestClient(app) as c, TestClient(app) as other:
         login(c)
         aid, wid = make(c)
         d = c.get(f"/api/assets/{wid}").json()
-        assert d["base"] and d["adjust"] is None and d["history"]
-        vals = {"house": 100_000_000, "land": 200_000_000, "demolition": 30_000_000}
-        r = c.put(f"/api/assets/{wid}/adjust", json=vals).json()
-        assert r["adjusted"]["N_L"] == 200_000_000 - 30_000_000 - 1_800_000 - d["base"]["C_L"] + d["base"]["G"]
-        assert r["adjusted"]["M_H"] == 500_000 and r["base"] == d["base"]  # 공공자료 계산은 그대로
-        for bad in ({}, vals | {"house": 0}, vals | {"land": "1"}, vals | {"demolition": -1}, vals | {"house": True}):
-            assert c.put(f"/api/assets/{wid}/adjust", json=bad).status_code == 400
+        assert d["base"] and d["analysisId"] == aid
         login(other, "o@example.com")
         assert other.get(f"/api/assets/{wid}").status_code == 404
-        assert other.put(f"/api/assets/{wid}/adjust", json=vals).status_code == 404
-        assert c.delete(f"/api/assets/{wid}/adjust").json()["adjust"] is None
         c.delete(f"/api/assets/{wid}")
-        assert c.put(f"/api/assets/{wid}/adjust", json=vals).status_code == 404  # 내 자산에서 빼면 못 쓴다
+        assert c.get(f"/api/assets/{wid}").status_code == 404
 
 
 def test_공유는_로그인해야_만들고_요약만_담는다():
@@ -46,7 +38,6 @@ def test_공유는_로그인해야_만들고_요약만_담는다():
         login(c)
         aid, wid = make(c)
         assert other.post(f"/api/analyses/{aid}/share", json={}).status_code == 401
-        assert c.post(f"/api/analyses/{aid}/share", json={"useAdjusted": True}).status_code == 400
         s = c.post(f"/api/analyses/{aid}/share", json={}).json()
         r = other.get(f"/api/shared/{s['token']}")
         assert r.status_code == 200 and r.json()["showAddress"] is False
@@ -65,25 +56,19 @@ def test_공유는_로그인해야_만들고_요약만_담는다():
         assert other.get(f"/api/shared/{s2['token']}").status_code == 404
 
 
-def test_조정한_금액_공유와_탈퇴_뒤_정리():
+def test_내_자산에서_빼거나_탈퇴하면_공유가_닫힌다():
+    from app import auth
     with TestClient(app) as c:
         login(c)
         aid, wid = make(c)
-        c.put(f"/api/assets/{wid}/adjust", json={"house": 1e8, "land": 3e8, "demolition": 1e7})
-        s = c.post(f"/api/analyses/{aid}/share", json={"useAdjusted": True}).json()
-        p = c.get(f"/api/shared/{s['token']}").json()
-        assert p["adjusted"] and p["H"] == 1e8
-        c.post("/api/auth/logout")
-        assert c.get(f"/api/shared/{s['token']}").status_code == 200
-        c.post("/api/auth/login", json={"email": "own@example.com", "password": "password123"})
-        assert c.delete(f"/api/assets/{wid}").status_code == 200
-        assert c.get(f"/api/shared/{s['token']}").status_code == 404
-        from app import auth
+        t1 = c.post(f"/api/analyses/{aid}/share", json={}).json()["token"]
+        c.delete(f"/api/assets/{wid}")
+        assert c.get(f"/api/shared/{t1}").status_code == 404
+        t2 = c.post(f"/api/analyses/{aid}/share", json={}).json()["token"]
         with dbm.connect() as db:
             uid = db.execute("SELECT id FROM users").fetchone()["id"]
         auth.delete_account(uid)
-        with dbm.connect() as db:
-            assert db.execute("SELECT COUNT(*) AS n FROM asset_adjustments").fetchone()["n"] == 0
+        assert c.get(f"/api/shared/{t2}").status_code == 404
 
 
 def test_앞_도로_자료로_차량_진입을_채운다():

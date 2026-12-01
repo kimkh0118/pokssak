@@ -28,7 +28,8 @@ export function SiteHeader() {
 
   if (path.startsWith("/welcome") || path.startsWith("/login")) return null;
   // 탭 첫 화면이 아니면(계산 방법·약관·분석 결과 등) 휴대폰에서 뒤로 가기 버튼을 보여준다
-  const sub = !TABS.some((t) => t.href === path);
+  // 결과 화면에는 두지 않는다(끝난 질문 화면으로 되돌아가지 않게)
+  const sub = !TABS.some((t) => t.href === path) && !path.startsWith("/analyses/");
   function back() {
     if (window.history.length > 1) router.back();
     else router.replace("/");

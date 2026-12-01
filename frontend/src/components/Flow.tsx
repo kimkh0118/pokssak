@@ -42,6 +42,16 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
   const [watchId, setWatchId] = useState<string | null>(null);
   const [watch, setWatch] = useState<"idle" | "saving" | "new" | "existing">("idle");
 
+  // 결과를 본 뒤 휴대폰 뒤로 가기로 끝난 질문에 되돌아오면 홈으로 보낸다
+  useEffect(() => {
+    const home = () => {
+      try { if (sessionStorage.getItem("flow-done") && window.history.state?.flow) router.replace("/"); } catch {}
+    };
+    home();
+    window.addEventListener("pageshow", home);
+    return () => window.removeEventListener("pageshow", home);
+  }, [router]);
+
   // 횟수를 다 썼으면 주소를 찾기 전에 알린다(실제 제한은 서버가 다시 확인)
   useEffect(() => {
     let alive = true;
@@ -106,6 +116,7 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
     setError(null);
     try {
       const lk = await api<Lookup>("/api/lookup", { method: "POST", body: { mode, address: addr } });
+      try { sessionStorage.removeItem("flow-done"); } catch {}
       setLookup(lk);
       const road = roadAccess(lk);
       setA((s) => ({ ...s, access: road ?? undefined, accessFrom: road ? "road" : null }));
@@ -155,14 +166,15 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
       });
       const to = `/analyses/${out.id}${out.saved ? `?saved=${out.saved.created ? "new" : "existing"}` : ""}`;
       // 쌓인 질문 기록을 걷어 내고 이동: 결과에서 뒤로 가면 주소 화면 한 번이면 된다
+      try { sessionStorage.setItem("flow-done", "1"); } catch {}
       const depth = window.history.state?.flowDepth ?? 0;
       if (depth > 0) {
         let moved = false;
-        const move = () => { if (!moved) { moved = true; leaving.current = null; router.push(to); } };
+        const move = () => { if (!moved) { moved = true; leaving.current = null; router.replace(to); } };
         leaving.current = move;
         window.history.go(-depth);
         setTimeout(move, 700); // 브라우저가 뒤로 가기를 처리하지 않아도 결과로 넘어간다(‘계산하고 있어요’에 멈추지 않게)
-      } else router.push(to);
+      } else router.replace(to);
     } catch (e) {
       setError((e as Error).message);
       setBusy(false);

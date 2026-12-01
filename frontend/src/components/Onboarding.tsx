@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { LogoMark } from "./Logo";
 
-// 처음 여는 사람에게 보여주는 소개 3장 → 동의 → 로그인
+// 로그인하지 않고 새로 열면 나오는 소개 3장 → 로그인(또는 게스트). 처음 가입하는 사람의 동의는 로그인 뒤에 받는다
 const SLIDES = [
   { art: "sign", title: "주소 하나로 시작해요", body: "도로명이나 지번만 넣으면 공공자료로 집값·땅값·철거비를 바로 계산해요." },
   { art: "compare", title: "그대로 팔까,\n철거하고 팔까", body: "철거비와 중개보수를 뺀 예상 금액을 나란히 놓고 비교해 드려요." },
@@ -70,7 +70,7 @@ export function Onboarding() {
     <div className="fixed inset-0 z-40 flex flex-col brick-wall pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]">
       <div className="flex h-14 items-center justify-between px-5">
         <span className="flex items-center gap-1.5 text-[17px] font-bold text-[#b3462f]"><LogoMark size={20} />폭싹</span>
-        {!last && <Link href={agreeHref} className="px-1 py-2 text-[14px] font-bold text-subtle">건너뛰기</Link>}
+        {!last && <Link href={loginHref} className="px-1 py-2 text-[14px] font-bold text-subtle">건너뛰기</Link>}
       </div>
 
       <div ref={track} onScroll={(e) => setI(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
@@ -91,13 +91,10 @@ export function Onboarding() {
           {SLIDES.map((_, n) => <span key={n} className={`h-1.5 rounded-full transition-all duration-300 ${n === i ? "w-6 bg-brand" : "w-1.5 bg-fill-strong"}`} />)}
         </div>
         {last ? (
-          <Link href={agreeHref} className="press flex h-14 w-full items-center justify-center  fig-cta text-[17px] ">시작하기</Link>
+          <Link href={loginHref} className="press flex h-14 w-full items-center justify-center  fig-cta text-[17px] ">시작하기</Link>
         ) : (
           <button type="button" onClick={() => go(i + 1)} className="press h-14 w-full  fig-cta text-[17px]">다음</button>
         )}
-        <p className="mt-3 text-center text-[14px] text-subtle">
-          이미 계정이 있나요? <Link href={loginHref} className="font-bold text-ink underline underline-offset-2">로그인</Link>
-        </p>
       </div>
     </div>
   );

@@ -14,7 +14,10 @@ export function MemberGate() {
     fetch("/api/auth/me", { cache: "no-store" }).then((r) => r.json()).then((d) => {
       if (!alive) return;
       const here = encodeURIComponent(path + window.location.search);
-      if (!d.user) { if (isMemberPath(path) || (isEntryPath(path) && !isGuestEntry())) router.replace(`/login?next=${here}`); }
+      if (!d.user) {
+        if (isMemberPath(path)) router.replace(`/login?next=${here}`);
+        else if (isEntryPath(path) && !isGuestEntry()) router.replace(`/welcome?next=${here}`); // 새로 켰을 때: 소개 슬라이드 → 로그인·게스트
+      }
       else if (!d.user.consented) router.replace(`/welcome/agree?next=${here}`);
     }).catch(() => {});
     return () => { alive = false; };

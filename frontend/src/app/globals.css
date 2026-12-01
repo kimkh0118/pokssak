@@ -282,20 +282,10 @@ main summary { min-height: 44px; }
 .fig-cta:disabled { background: var(--fill-strong); color: #6b7684; text-shadow: none; opacity: 1; cursor: not-allowed; }
 
 /* 홈의 움직이는 검증 화면(TrustStory) */
-@keyframes ts-fill { from { width: 0; } to { width: 100%; } }
-.ts-fill { animation: ts-fill linear both; }
 @keyframes ts-up { from { opacity: 0; transform: translateY(18px); } }
 .ts-up { animation: ts-up 0.55s cubic-bezier(0.22, 1, 0.36, 1) both; }
 @keyframes ts-pop { from { opacity: 0; transform: scale(0.3); } 70% { transform: scale(1.12); } }
 .ts-pop { animation: ts-pop 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
-@keyframes ts-sign { from { opacity: 0; transform: translateX(-60px) rotate(-6deg); } }
-.ts-sign { animation: ts-sign 0.8s cubic-bezier(0.22, 1, 0.36, 1) both; }
-@keyframes ts-drop { to { opacity: 0.12; transform: scale(0.7); } }
-.ts-drop { color: #8f93c9; animation: ts-drop 0.5s ease-out both; }
-@keyframes ts-keep { to { color: #f0a63a; transform: scale(1.25); } }
-.ts-keep { color: #8f93c9; animation: ts-keep 0.6s cubic-bezier(0.22, 1, 0.36, 1) both; }
-@keyframes ts-bar { from { transform: scaleY(0); } }
-.ts-bar { transform-origin: bottom; animation: ts-bar 0.9s cubic-bezier(0.22, 1, 0.36, 1) both; }
 @keyframes ts-left { from { opacity: 0; transform: translateX(-30px); } }
 .ts-left { animation: ts-left 0.6s cubic-bezier(0.22, 1, 0.36, 1) both; }
 @keyframes ts-right { from { opacity: 0; transform: translateX(30px); } }

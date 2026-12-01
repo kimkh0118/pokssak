@@ -34,6 +34,11 @@ function safeNext(v: string | null) {
   return v && v.startsWith("/") && !v.startsWith("//") ? v : "/welcome/done";
 }
 
+function safeInner(v: string) {
+  const x = new URLSearchParams(v.split("?")[1] ?? "").get("next");
+  return x && x.startsWith("/") && !x.startsWith("//") ? x : "/";
+}
+
 export function LoginForm() {
   const router = useRouter();
   const params = useSearchParams();
@@ -52,7 +57,9 @@ export function LoginForm() {
   const why = error ? null : reasonOf(params.get("why"), next);
 
   // 게스트로 들어갈 곳: 회원 전용·가입 절차 화면이면 홈으로
-  const guestNext = params.get("error") === "guest_limit" || isPublicPath(next.split(/[?#]/)[0]) || isMemberPath(next.split(/[?#]/)[0]) ? "/" : next;
+  // 소개를 거쳐 왔으면(next=/welcome/done?next=…) 원래 열려던 화면으로
+  const inner = next.startsWith("/welcome") ? safeInner(next) : next;
+  const guestNext = params.get("error") === "guest_limit" || isPublicPath(inner.split(/[?#]/)[0]) || isMemberPath(inner.split(/[?#]/)[0]) ? "/" : inner;
 
   useEffect(() => {
     fetch("/api/auth/config").then((r) => r.json()).then((d) => setGoogle(!!d.google)).catch(() => setGoogle(false));

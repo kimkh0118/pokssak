@@ -58,7 +58,7 @@ sequenceDiagram
   B->>O: 건축물대장 · 토지 · 실거래 · 공시가격(동시에)
   Note over B,O: 최근 자료는 저장분 사용, 끊기면 예전 자료
   B->>D: 조회 자료 저장
-  U->>F: 질문 4~5개와 글
+  U->>F: 질문 6~7개(글 포함)
   F->>B: 결과 요청
   B->>AI: 글이 있으면 평가
   Note over B,AI: Gemini가 1.8초 넘게 걸리면 Claude도 함께, 안 되면 키워드

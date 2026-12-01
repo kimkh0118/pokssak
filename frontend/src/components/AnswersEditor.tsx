@@ -2,20 +2,12 @@
 
 import { useState } from "react";
 import { api, type Analysis, type Answers } from "@/lib/api";
+import { blockedBy } from "@/lib/blocked";
 import { QUESTIONS } from "@/lib/labels";
 import { toast } from "@/lib/toast";
 import { CheckList } from "./CheckList";
 import { Button, Notice } from "./ui";
 
-// 금액 계산을 막는 답(서버 eligibility.py 와 같은 조건) → 그 질문 바로 아래에 이유를 보여준다
-function blockedBy(a: Answers): Partial<Record<"ownership" | "usage" | "corporate" | "ownerMismatch", string>> {
-  return {
-    ...(a.ownership === "joint" && { ownership: "소유자 모두의 동의가 필요해 계산할 수 없어요" }),
-    ...(a.usage === "occupied" && { usage: "사는 사람이 있으면 계산할 수 없어요" }),
-    ...(a.corporate && { corporate: "법인은 세금이 달라 계산할 수 없어요" }),
-    ...(a.ownerMismatch && { ownerMismatch: "누가 받을 돈인지 정할 수 없어요" }),
-  };
-}
 const Why = ({ text }: { text?: string }) => (text ? <span role="alert" className="mt-1.5 block text-[14px] font-bold text-bad">{text}</span> : null);
 
 // 결과 화면에서 네 질문 답을 고치고 다시 계산

@@ -9,18 +9,21 @@ const ITEMS: { key: keyof Checks; label: string; options: [string, string][] }[]
   { key: "environment", label: "주변 환경", options: [["good", "좋음"], ["normal", "보통"], ["bad", "나쁨"]] },
 ];
 
-/** 집 상태 체크(선택): 고른 항목은 글보다 우선해 바로 점수가 된다. 다시 누르면 해제 */
+/** 네 항목을 모두 골랐는지. null 은 "모름"을 고른 것, 값이 없으면 아직 안 고른 것 */
+export const checksDone = (c?: Checks | null) => ITEMS.every((it) => c?.[it.key] !== undefined);
+
+/** 집 상태 체크: 고른 항목은 글보다 우선해 바로 점수가 된다. 모름은 점수에 넣지 않는다 */
 export function CheckList({ value, onChange }: { value?: Checks | null; onChange: (v: Checks) => void }) {
   return (
     <div className="space-y-4">
       {ITEMS.map((it) => (
         <div key={it.key} role="group" aria-label={it.label}>
           <span className="mb-1.5 block text-[15px] font-bold">{it.label}</span>
-          <div className="grid grid-cols-3 gap-2">
-            {it.options.map(([v, t]) => {
+          <div className="grid grid-cols-4 gap-2">
+            {[...it.options, [null, "모름"] as [null, string]].map(([v, t]) => {
               const on = value?.[it.key] === v;
               return (
-                <button key={v} type="button" aria-pressed={on} onClick={() => onChange({ ...value, [it.key]: on ? null : v })}
+                <button key={t} type="button" aria-pressed={on} onClick={() => onChange({ ...value, [it.key]: v })}
                   className={`press h-11 rounded-[14px] text-[14px] font-semibold ${on ? "bg-brand-soft text-brand-strong ring-2 ring-brand" : "bg-white text-ink ring-1 ring-line"}`}>{t}</button>
               );
             })}

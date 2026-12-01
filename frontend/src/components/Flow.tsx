@@ -5,7 +5,8 @@ import { toast } from "@/lib/toast";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api, type Address, type Answers, type Fetched, type Lookup } from "@/lib/api";
-import { CheckList } from "./CheckList";
+import { blockedBy } from "@/lib/blocked";
+import { CheckList, checksDone } from "./CheckList";
 import { AddressPlate, AddressSign, EXAMPLES, plateTitle } from "./AddressSign";
 import { BottomBar, Button, Notice, Pill, ProviderErrorBox } from "./ui";
 import { PublicInfo } from "./PublicInfo";
@@ -183,7 +184,9 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
 
   const set = <K extends keyof Answers>(k: K, v: Answers[K]) => setA((s) => ({ ...s, [k]: v }));
   const auto = a.accessFrom === "road"; // 앞 도로 자료로 채웠으면 차량 진입 질문을 건너뛴다
-  const total = auto ? 4 : 5;
+  const total = auto ? 6 : 7;
+  const block = blockedBy(a);
+  const ownerBlock = block.ownership ?? block.corporate ?? block.ownerMismatch;
   // 실제로 보이는 화면만 센다(앞 도로 자료가 있으면 차량 진입 질문이 없다)
   const shown = ORDER.filter((x) => x !== "intro" && !(x === "q4" && auto));
   const idx = shown.indexOf(step === "intro" ? "target" : step);
@@ -298,25 +301,24 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
       )}
 
       {step === "q1" && (
-        <QPage key="q1" total={total} n={1} title="누구 명의인가요?" back={back} next={() => goStep("q2")} disabled={!a.ownership || a.ownership === "joint"}>
+        <QPage key="q1" total={total} n={1} title="누구 명의인가요?" back={back} next={() => goStep("q2")} disabled={!a.ownership || !!ownerBlock}>
           <Options name="ownership" value={a.ownership} onChange={(v) => set("ownership", v)}
             options={[["single", "단독 소유", "상속받았어도 혼자 명의면 여기"], ["joint", "공동 소유", "가족·형제와 함께 명의"], ["other", "기타·잘 모르겠어요"]]} />
-          {a.ownership === "joint" && <Tell bad>팔거나 철거하려면 소유자 모두의 동의가 필요해서 금액 비교를 할 수 없어요.</Tell>}
           {a.ownership === "other" && <Tell>부동산 전체로 비교해 드려요. 나눠 가진 내 몫은 계산하지 않아요.</Tell>}
-          {(a.corporate || a.ownerMismatch) && <Tell bad>{a.corporate ? "법인 명의는 세금과 비용이 달라" : "건물과 땅 주인이 다르면 받을 사람이 달라"} 금액 비교를 할 수 없어요.</Tell>}
           <fieldset className="mt-4 rounded-[14px] bg-fill px-4 py-2 text-[15px]">
             <legend className="sr-only">해당하면 선택</legend>
             <label className="flex min-h-11 items-center gap-3"><input type="checkbox" className="h-5 w-5 accent-[#ac4838]" checked={!!a.corporate} onChange={(e) => set("corporate", e.target.checked)} />법인 명의예요</label>
             <label className="flex min-h-11 items-center gap-3"><input type="checkbox" className="h-5 w-5 accent-[#ac4838]" checked={!!a.ownerMismatch} onChange={(e) => set("ownerMismatch", e.target.checked)} />건물과 땅의 주인이 달라요</label>
           </fieldset>
+          {ownerBlock && <Tell bad>{ownerBlock}</Tell>}
         </QPage>
       )}
 
       {step === "q2" && (
-        <QPage key="q2" total={total} n={2} title="집이 비어 있나요?" back={back} next={() => goStep("q3")} disabled={!a.usage}>
+        <QPage key="q2" total={total} n={2} title="집이 비어 있나요?" back={back} next={() => goStep("q3")} disabled={!a.usage || !!block.usage}>
           <Options name="usage" value={a.usage} onChange={(v) => set("usage", v)}
             options={[["vacant", "비어 있어요", "짐만 남은 집도 여기"], ["occupied", "사람이 살고 있어요", "세입자나 다른 사람"], ["unknown", "잘 모르겠어요"]]} />
-          {a.usage === "occupied" && <Tell bad>사는 사람의 이사·보증금 문제가 먼저라 금액 비교를 할 수 없어요.</Tell>}
+          {block.usage && <Tell bad>{block.usage}</Tell>}
         </QPage>
       )}
 
@@ -343,13 +345,13 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
       )}
 
       {step === "checks" && (
-        <QPage key="checks" extra={1} title="아는 것만 골라 주세요" back={back} next={() => goStep("notes")} label={Object.values(a.checks ?? {}).some(Boolean) ? "다음" : "건너뛰기"}>
+        <QPage key="checks" total={total} n={total - 1} title="집을 자세히 알려 주세요" back={back} next={() => goStep("notes")} disabled={!checksDone(a.checks)}>
           <CheckList value={a.checks} onChange={(v) => set("checks", v)} />
         </QPage>
       )}
 
       {step === "notes" && (
-        <QPage key="notes" extra={2} title="더 알려 줄 내용이 있나요?" back={back} next={() => void submit()} disabled={busy} label={busy ? "계산하고 있어요…" : a.notes?.trim() ? "결과 보기" : "건너뛰고 결과 보기"}>
+        <QPage key="notes" total={total} n={total} title="더 알려 줄 내용이 있나요?" back={back} next={() => void submit()} disabled={busy} label={busy ? "계산하고 있어요…" : "결과 보기"}>
           <label htmlFor="notes" className="-mt-3 mb-3 block text-[15px] text-muted">집 상태에서 걱정되는 점이나 고친 곳을 적어 주세요. 없으면 비워 두세요.</label>
           <textarea id="notes" value={a.notes ?? ""} onChange={(e) => set("notes", e.target.value)} rows={6} maxLength={2000} aria-describedby="notes-privacy"
             placeholder="예: 비 오면 안방에 물이 새고, 차는 골목 입구까지만 들어와요."
@@ -373,7 +375,7 @@ function IntroCard({ total, onNext, onClose }: { total: number; onNext: () => vo
       className="m-auto w-[calc(100%-40px)] max-w-[360px] rounded-[14px] bg-white p-0 text-ink backdrop:bg-black/35">
       <div className="p-4">
         <h2 id="intro-title" className="px-3 pt-1 text-[21px] font-bold text-ink">잠깐, 질문이 있어요</h2>
-        <p className="mb-6 mt-1 px-3 text-[14px]">질문 {total}개와 건너뛸 수 있는 화면 2개예요</p>
+        <p className="mb-6 mt-1 px-3 text-[14px]">질문 {total}개에 답하면 결과가 나와요</p>
         <button type="button" onClick={onNext} className="press fig-cta h-[51px] w-full text-[16px]">질문 시작하기</button>
       </div>
     </dialog>
@@ -381,14 +383,14 @@ function IntroCard({ total, onNext, onClose }: { total: number; onNext: () => vo
 }
 
 /** 질문 한 장: 한 화면에 질문 하나, 아래에 이전·다음 */
-function QPage({ n, extra, total = 5, title, back, next, disabled, label = "다음", children }: {
-  n?: number; extra?: number; total?: number; title: string; back: () => void; next: () => void; disabled?: boolean; label?: string; children: React.ReactNode;
+function QPage({ n, total, title, back, next, disabled, label = "다음", children }: {
+  n: number; total: number; title: string; back: () => void; next: () => void; disabled?: boolean; label?: string; children: React.ReactNode;
 }) {
   const ref = useRef<HTMLHeadingElement>(null);
   useEffect(() => { window.scrollTo(0, 0); ref.current?.focus({ preventScroll: true }); }, []);
   return (
     <section className="fig-card p-5">
-      <p className="text-[14px] font-bold text-subtle">{n ? `질문 ${n} / ${total}` : `선택 ${extra} / 2 (건너뛸 수 있어요)`}</p>
+      <p className="text-[14px] font-bold text-subtle">질문 {n} / {total}</p>
       <h2 ref={ref} tabIndex={-1} className="mb-5 mt-1 text-[23px] font-bold leading-snug tracking-tight outline-none">{title}</h2>
       {children}
       <BottomBar>

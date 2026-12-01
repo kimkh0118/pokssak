@@ -37,7 +37,8 @@ def evaluate(answers: dict, checks: list[dict], scope: dict) -> dict:
 
     own = answers.get("ownership")
     if own != "single":
-        hold.append(f"소유 형태: {OWNERSHIP.get(own, '미응답')} — 공동·기타 소유는 자동 금액 추천을 보류합니다.")
+        hold.append("소유 형태: 공동소유 — 매각·철거는 소유자 전원의 동의가 필요해 금액을 비교하지 않습니다." if own == "joint"
+                    else f"소유 형태: {OWNERSHIP.get(own, '미응답')} — 명의 확인 전 자동 금액 추천을 보류합니다.")
         contacts.append("법무사·변호사 상담(공유자 동의·지분 정리)")
     if answers.get("corporate"):
         hold.append("법인 명의 — 자동 금액 추천 대상이 아닙니다.")

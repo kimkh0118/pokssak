@@ -6,7 +6,7 @@ from . import analyses, areatrades, comps, db as dbm, property as prop, valuatio
 from .clock import now_iso
 
 # 금액을 낼 수 없는 권리·대상 문제(화면의 LEGAL_KEYS 와 같은 목록)
-LEGAL = ("법인", "소유자가 다름", "임차인", "공동주택", "집합", "부산광역시", "주용도", "범위와 비용을 구분", "건축물대장에 등록", "건축물대장을 불러오지")
+LEGAL = ("공동소유", "법인", "소유자가 다름", "임차인", "공동주택", "집합", "부산광역시", "주용도", "범위와 비용을 구분", "건축물대장에 등록", "건축물대장을 불러오지")
 
 
 class AssetError(Exception):

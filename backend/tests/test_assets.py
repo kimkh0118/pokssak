@@ -95,6 +95,10 @@ def test_건축물대장에_없으면_그_이유를_알려준다():
     assert eligibility.evaluate(ans, down, {})["holdReasons"] == ["건축물대장을 불러오지 못함"]
     joint = eligibility.evaluate(ans | {"ownership": "joint"}, none, {})["holdReasons"]
     assert len(joint) == 2  # 답 때문에 막힌 이유도 함께
+    # 공동 소유는 금액을 막고, 명의를 모르면 막지 않는다
+    from app.assets import LEGAL
+    stop = lambda own: any(k in h for h in eligibility.evaluate(ans | {"ownership": own}, [], {})["holdReasons"] for k in LEGAL)
+    assert stop("joint") and not stop("other") and not stop("single")
 
 
 def test_이용할_수_없는_집은_내_자산에서_빠진다(monkeypatch):

@@ -298,10 +298,11 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
       )}
 
       {step === "q1" && (
-        <QPage key="q1" total={total} n={1} title="누구 명의인가요?" back={back} next={() => goStep("q2")} disabled={!a.ownership}>
+        <QPage key="q1" total={total} n={1} title="누구 명의인가요?" back={back} next={() => goStep("q2")} disabled={!a.ownership || a.ownership === "joint"}>
           <Options name="ownership" value={a.ownership} onChange={(v) => set("ownership", v)}
             options={[["single", "단독 소유", "상속받았어도 혼자 명의면 여기"], ["joint", "공동 소유", "가족·형제와 함께 명의"], ["other", "기타·잘 모르겠어요"]]} />
-          {(a.ownership === "joint" || a.ownership === "other") && <Tell>부동산 전체로 비교해 드려요. 나눠 가진 내 몫은 계산하지 않아요.</Tell>}
+          {a.ownership === "joint" && <Tell bad>팔거나 철거하려면 소유자 모두의 동의가 필요해서 금액 비교를 할 수 없어요.</Tell>}
+          {a.ownership === "other" && <Tell>부동산 전체로 비교해 드려요. 나눠 가진 내 몫은 계산하지 않아요.</Tell>}
           {(a.corporate || a.ownerMismatch) && <Tell bad>{a.corporate ? "법인 명의는 세금과 비용이 달라" : "건물과 땅 주인이 다르면 받을 사람이 달라"} 금액 비교를 할 수 없어요.</Tell>}
           <fieldset className="mt-4 rounded-[14px] bg-fill px-4 py-2 text-[15px]">
             <legend className="sr-only">해당하면 선택</legend>

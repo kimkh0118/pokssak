@@ -10,6 +10,7 @@ import { Button, Notice } from "./ui";
 // 금액 계산을 막는 답(서버 eligibility.py 와 같은 조건) → 그 질문 바로 아래에 이유를 보여준다
 function blockedBy(a: Answers): Partial<Record<"ownership" | "usage" | "corporate" | "ownerMismatch", string>> {
   return {
+    ...(a.ownership === "joint" && { ownership: "소유자 모두의 동의가 필요해 계산할 수 없어요" }),
     ...(a.usage === "occupied" && { usage: "사는 사람이 있으면 계산할 수 없어요" }),
     ...(a.corporate && { corporate: "법인은 세금이 달라 계산할 수 없어요" }),
     ...(a.ownerMismatch && { ownerMismatch: "누가 받을 돈인지 정할 수 없어요" }),
@@ -48,7 +49,7 @@ export function AnswersEditor({ data, onSaved }: { data: Analysis; onSaved: (a: 
         {Object.entries(QUESTIONS[k].options).map(([v, t]) => <option key={v} value={v}>{t}</option>)}
       </select>
       <Why text={block[k as "usage"]} />
-      {k === "ownership" && a.ownership !== "single" && <span className="mt-1.5 block text-[14px] font-normal text-muted">부동산 전체로 비교해요. 내 몫은 계산하지 않아요.</span>}
+      {k === "ownership" && a.ownership === "other" && <span className="mt-1.5 block text-[14px] font-normal text-muted">부동산 전체로 비교해요. 내 몫은 계산하지 않아요.</span>}
     </label>
   );
 

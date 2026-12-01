@@ -85,11 +85,6 @@ export function AnswersEditor({ data, onSaved }: { data: Analysis; onSaved: (a: 
               <option value="">선택</option><option value="no">없어요</option><option value="yes">있어요</option><option value="unknown">모름</option>
             </select>
           </label>
-          <label className="flex flex-wrap items-center gap-2">짐 정리 비용을 알고 있나요?
-            <select value={a.storageFollowup?.cleanupKnown ?? ""} onChange={(e) => set("storageFollowup", { ...a.storageFollowup, cleanupKnown: e.target.value })} className="h-11 rounded-[9px] bg-white px-3 ring-1 ring-line">
-              <option value="">선택</option><option value="yes">예</option><option value="no">아니요</option>
-            </select>
-          </label>
         </div>
       )}
       {error && <Notice tone="bad">{error}</Notice>}

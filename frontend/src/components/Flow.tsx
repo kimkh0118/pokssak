@@ -265,8 +265,6 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
             <div className="mt-4 space-y-4 rounded-[9px] bg-fill p-4 text-[15px]">
               <YesNo label="짐 외에 집을 쓰는 사람이 없나요?" value={{ no: "yes", yes: "no", unknown: "unknown" }[a.storageFollowup?.inUse ?? ""]}
                 onChange={(v) => set("storageFollowup", { ...a.storageFollowup, inUse: { yes: "no", no: "yes", unknown: "unknown" }[v] })} />
-              <YesNo label="짐 정리 비용을 알고 있나요?" value={a.storageFollowup?.cleanupKnown}
-                onChange={(v) => set("storageFollowup", { ...a.storageFollowup, cleanupKnown: v })} />
             </div>
           )}
         </QPage>

@@ -38,6 +38,7 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
   const [buildingKey, setBuildingKey] = useState<string | null>(null);
   const [costsSeparable, setCostsSeparable] = useState(false);
   const [a, setA] = useState<Partial<Answers>>({ corporate: false, ownerMismatch: false });
+  const [watchId, setWatchId] = useState<string | null>(null);
   const [watch, setWatch] = useState<"idle" | "saving" | "new" | "existing">("idle");
 
   // 첫 화면에서 주소를 넣고 넘어오면 바로 검색(예전에는 한 번 더 눌러야 했음)
@@ -98,6 +99,12 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
       setBuildingKey(lk.mainBuildings.length === 1 ? lk.mainBuildings[0].mgmBldrgstPk : null);
       setCostsSeparable(lk.mainBuildings.length <= 1 && !lk.mainBuildings.some((b) => (b.bylotCnt ?? 0) > 0));
       setWatch("idle");
+      setWatchId(null);
+      // 이미 내 자산에 있는 집이면 저장 버튼 대신 바로 알려준다(로그인한 경우만)
+      if (lk.mainBuildings.length <= 1) void fetch("/api/assets").then((r) => (r.ok ? r.json() : null)).then((d) => {
+        const own = (d?.assets as { id: string; pnu: string }[] | undefined)?.find((x) => x.pnu === lk.pnu);
+        if (own) { setWatchId(own.id); setWatch("existing"); }
+      }).catch(() => {});
       if (!retry) goStep("target");
     } catch (e) {
       setError((e as Error).message);
@@ -112,9 +119,10 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
     setWatch("saving");
     setError(null);
     try {
-      const out = await api<{ saved: { created: boolean } }>(`/api/lookups/${lookup.id}/watch`, {
+      const out = await api<{ saved: { id: string; created: boolean } }>(`/api/lookups/${lookup.id}/watch`, {
         method: "POST", body: { buildingKey, costsSeparable },
       });
+      setWatchId(out.saved.id);
       setWatch(out.saved.created ? "new" : "existing");
       toast(out.saved.created ? "내 자산에 저장했어요" : "이미 내 자산에 있어요");
     } catch (e) {
@@ -135,7 +143,13 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
       const to = `/analyses/${out.id}${out.saved ? `?saved=${out.saved.created ? "new" : "existing"}` : ""}`;
       // 쌓인 질문 기록을 걷어 내고 이동: 결과에서 뒤로 가면 주소 화면 한 번이면 된다
       const depth = window.history.state?.flowDepth ?? 0;
-      if (depth > 0) { leaving.current = () => router.push(to); window.history.go(-depth); } else router.push(to);
+      if (depth > 0) {
+        let moved = false;
+        const move = () => { if (!moved) { moved = true; leaving.current = null; router.push(to); } };
+        leaving.current = move;
+        window.history.go(-depth);
+        setTimeout(move, 700); // 브라우저가 뒤로 가기를 처리하지 않아도 결과로 넘어간다(‘계산하고 있어요’에 멈추지 않게)
+      } else router.push(to);
     } catch (e) {
       setError((e as Error).message);
       setBusy(false);
@@ -148,7 +162,10 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
   const total = auto ? 4 : 5;
   const multi = (lookup?.mainBuildings.length ?? 0) > 1;
   // 부산 단독·다가구주택이 아니면 다음 단계·내 자산 저장을 막는다(서버도 같은 규칙)
-  const notTarget = !!lookup?.checks.some((c) => (c.key === "type" || c.key === "busan") && c.status === "fail");
+  const noRegister = !!lookup && !lookup.buildings.ok && lookup.buildings.error.kind === "no_result"; // 건축물대장에 없는 집은 계산할 수 없다
+  const wrongType = !!lookup?.checks.some((c) => (c.key === "type" || c.key === "busan") && c.status === "fail");
+
+  const notTarget = wrongType || noRegister;
 
   return (
     <div className="mx-auto max-w-md">
@@ -169,7 +186,7 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
 
       {step === "address" && (
         <div className="space-y-5">
-          <h1 className="text-[26px] font-extrabold leading-tight tracking-tight">빈집 주소를 알려주세요</h1>
+          <h1 className="text-[26px] font-bold leading-tight tracking-tight">빈집 주소를 알려주세요</h1>
           <AddressSign value={q} onChange={setQ} onSubmit={(t) => void search(t)} busy={busy} autoFocus={!initialQuery} cta="주소 검색하기" example={!found && !busy} />
           {found && !found.ok && <ProviderErrorBox error={found.error} title="주소 검색" />}
           {found?.ok && (
@@ -183,7 +200,7 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
                     <button type="button" disabled={busy} onClick={() => choose(ad)} className="press fig-pick flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left disabled:opacity-60">
                       <span>
                         <span className="block text-[13px] font-semibold">{ad.roadAddr}</span>
-                        <span className="flex flex-wrap items-center gap-1.5 text-[17px] font-extrabold">
+                        <span className="flex flex-wrap items-center gap-1.5 text-[17px] font-bold">
                           {plateTitle(ad.jibunAddr, ad.roadAddr)} {ad.bdKdcd === "1" && <Pill tone="red">공동주택</Pill>}
                         </span>
                       </span>
@@ -205,7 +222,7 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
           {multi && !notTarget && (
             <fieldset className="space-y-2 rounded-2xl bg-warn-soft p-5">
               <legend className="sr-only">분석 대상 건물</legend>
-              <p className="text-[16px] font-extrabold">분석할 건물을 골라 주세요</p>
+              <p className="text-[16px] font-bold">분석할 건물을 골라 주세요</p>
               {lookup.mainBuildings.map((b) => (
                 <label key={b.mgmBldrgstPk} className={`flex cursor-pointer items-center justify-between rounded-xl bg-surface px-4 py-3 text-[15px] font-bold ${buildingKey === b.mgmBldrgstPk ? "ring-2 ring-brand" : ""}`}>
                   <span>{b.dongNm ?? b.mgmBldrgstPk} · {b.mainPurpsCdNm} · 연면적 {b.totArea}㎡</span>
@@ -221,7 +238,7 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
           {notTarget ? null : watch === "new" || watch === "existing" ? (
             <div className="flex items-center justify-between gap-3 fig-card p-4">
               <p className="text-[15px] font-bold">✓ {watch === "new" ? "내 자산에 저장했어요" : "이미 내 자산에 있어요"}</p>
-              <Link href="/my" className="shrink-0 text-[14px] font-bold text-brand-strong">내 자산 보기 ›</Link>
+              <Link href={watchId ? `/my/${watchId}` : "/my"} className="grid min-h-11 shrink-0 place-items-center text-[14px] font-bold text-brand-strong">내 자산 보기 ›</Link>
             </div>
           ) : (
             <button type="button" onClick={() => void saveWatch()} disabled={watch === "saving" || (multi && !buildingKey)}
@@ -229,7 +246,7 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
               <span aria-hidden className="text-brand">＋</span>{watch === "saving" ? "저장하는 중…" : "내 자산에 저장하기"}
             </button>
           )}
-          {notTarget && (
+          {wrongType && (
             <Notice tone="bad">폭싹은 <b>부산의 단독·다가구주택</b>만 분석해요. 다른 주소를 찾아 주세요.</Notice>
           )}
           <BottomBar>
@@ -249,7 +266,7 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
         <QPage key="q1" total={total} n={1} title="누구 명의인가요?" back={back} next={() => goStep("q2")} disabled={!a.ownership}>
           <Options name="ownership" value={a.ownership} onChange={(v) => set("ownership", v)}
             options={[["single", "단독 소유", "상속받았어도 혼자 명의면 여기"], ["joint", "공동 소유", "가족·형제와 함께 명의"], ["other", "기타·잘 모르겠어요"]]} />
-          <fieldset className="mt-4 rounded-[9px] bg-fill px-4 py-2 text-[15px]">
+          <fieldset className="mt-4 rounded-[14px] bg-fill px-4 py-2 text-[15px]">
             <legend className="sr-only">해당하면 선택</legend>
             <label className="flex min-h-11 items-center gap-3"><input type="checkbox" className="h-5 w-5 accent-[#ac4838]" checked={!!a.corporate} onChange={(e) => set("corporate", e.target.checked)} />법인 명의예요</label>
             <label className="flex min-h-11 items-center gap-3"><input type="checkbox" className="h-5 w-5 accent-[#ac4838]" checked={!!a.ownerMismatch} onChange={(e) => set("ownerMismatch", e.target.checked)} />건물과 땅의 주인이 달라요</label>
@@ -296,7 +313,7 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
           <label htmlFor="notes" className="-mt-3 mb-3 block text-[15px] text-muted">집 상태에서 걱정되는 점이나 고친 곳을 적어 주세요. 없으면 비워 두세요.</label>
           <textarea id="notes" value={a.notes ?? ""} onChange={(e) => set("notes", e.target.value)} rows={6} maxLength={2000} aria-describedby="notes-privacy"
             placeholder="예: 비 오면 안방에 물이 새고, 차는 골목 입구까지만 들어와요."
-            className="block w-full resize-none rounded-[9px] bg-white p-4 text-[17px] leading-relaxed ring-1 ring-line outline-none focus:ring-2 focus:ring-brand" />
+            className="block w-full resize-none rounded-[14px] bg-white p-4 text-[17px] leading-relaxed ring-1 ring-line outline-none focus:ring-2 focus:ring-brand" />
           <p id="notes-privacy" className="mt-3 text-[13px] leading-relaxed text-subtle">이름·전화번호는 쓰지 마세요. 집 상태 점수를 매기는 데만 쓰고, AI 서비스(Google Gemini 또는 Anthropic Claude)로 보내질 수 있어요.</p>
         </QPage>
       )}
@@ -310,9 +327,9 @@ function IntroCard({ total, onNext, onClose }: { total: number; onNext: () => vo
   useEffect(() => { const d = ref.current; if (d && !d.open) d.showModal(); }, []);
   return (
     <dialog ref={ref} aria-labelledby="intro-title" onCancel={onClose} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
-      className="m-auto w-[calc(100%-40px)] max-w-[360px] rounded-[9px] bg-white p-0 text-ink shadow-[2px_2px_10px_rgba(0,0,0,.25)] backdrop:bg-black/35">
+      className="m-auto w-[calc(100%-40px)] max-w-[360px] rounded-[14px] bg-white p-0 text-ink backdrop:bg-black/35">
       <div className="p-4">
-        <h2 id="intro-title" className="px-3 pt-1 text-[21px] font-bold text-black">잠깐, 질문이 있어요</h2>
+        <h2 id="intro-title" className="px-3 pt-1 text-[21px] font-bold text-ink">잠깐, 질문이 있어요</h2>
         <p className="mb-6 mt-1 px-3 text-[14px]">{total}개만 답하면 결과를 볼 수 있어요</p>
         <button type="button" onClick={onNext} className="press fig-cta h-[51px] w-full text-[16px]">질문 시작하기</button>
       </div>
@@ -329,7 +346,7 @@ function QPage({ n, total = 5, title, back, next, disabled, label = "다음", ch
   return (
     <section className="fig-card p-5">
       <p className="text-[14px] font-bold text-subtle">{n ? `질문 ${n} / ${total}` : "선택"}</p>
-      <h2 ref={ref} tabIndex={-1} className="mb-5 mt-1 text-[23px] font-extrabold leading-snug tracking-tight outline-none">{title}</h2>
+      <h2 ref={ref} tabIndex={-1} className="mb-5 mt-1 text-[23px] font-bold leading-snug tracking-tight outline-none">{title}</h2>
       {children}
       <BottomBar>
         <Button variant="secondary" size="lg" className="w-28" onClick={back}>이전</Button>
@@ -345,7 +362,7 @@ function Options<T extends string>({ name, value, options, onChange }: { name: s
       {options.map(([v, label, desc]) => {
         const on = value === v;
         return (
-          <label key={v} className={`press flex min-h-14 cursor-pointer items-center gap-3 rounded-[9px] px-4 py-2.5 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-sign ${on ? "bg-brand-soft ring-2 ring-brand" : "bg-white ring-1 ring-line"}`}>
+          <label key={v} className={`press flex min-h-14 cursor-pointer items-center gap-3 rounded-[14px] px-4 py-2.5 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-sign ${on ? "bg-brand-soft ring-2 ring-brand" : "bg-white ring-1 ring-line"}`}>
             <input type="radio" name={name} className="sr-only" checked={on} onChange={() => onChange(v)} />
             <span className="flex-1"><span className="block text-[17px] font-bold">{label}</span>{desc && <span className="block text-[14px] text-muted">{desc}</span>}</span>
             <span aria-hidden className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-[14px] font-bold text-white ${on ? "bg-brand" : "ring-2 ring-line"}`}>{on ? "✓" : ""}</span>
@@ -366,7 +383,7 @@ function LookupProgress() {
   }, []);
   return (
     <div role="status" aria-live="polite" className="mt-4 fig-card p-5">
-      <p className="text-[16px] font-extrabold">공공자료 6종을 확인하고 있어요</p>
+      <p className="text-[16px] font-bold">공공자료 6종을 확인하고 있어요</p>
       <p className="mt-0.5 text-[14px] text-subtle">기관 서버 상태에 따라 5~15초 걸려요.</p>
       <ul className="mt-3 space-y-1.5 text-[14px]">
         {LOOKUP_STEPS.map((label, i) => (

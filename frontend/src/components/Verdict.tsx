@@ -11,7 +11,7 @@ import { OPTION_LABEL, STATUS_LABEL } from "@/lib/labels";
 // 숫자를 감추는 경우는 소유·점유·대상 범위 같은 권리·대상 문제로 막힌 경우뿐이다.
 
 // 금액을 낼 수 없는 경우: 권리(공동·법인·소유자 불일치), 점유자 거주, 대상 아님(부산 외·공동주택·용도), 건물·필지 범위 불명확
-export const LEGAL_KEYS = ["소유 형태", "법인", "소유자가 다름", "임차인", "공동주택", "집합", "부산광역시", "주용도", "범위와 비용을 구분"];
+export const LEGAL_KEYS = ["소유 형태", "법인", "소유자가 다름", "임차인", "공동주택", "집합", "부산광역시", "주용도", "범위와 비용을 구분", "건축물대장에 등록", "건축물대장을 불러오지"];
 
 /** 추천 이유 한 줄: 실제 계산에 쓰인 값과 점수 항목에서만 고른다 */
 function reasonOf(data: Analysis, close: boolean): string {
@@ -33,6 +33,8 @@ const BLOCK_TEXT: [string, string, string][] = [
   ["법인", "법인 명의예요", "세금과 비용이 개인과 달라요."],
   ["소유자가 다름", "건물과 땅의 주인이 달라요", "누가 받을 돈인지 정할 수 없어요."],
   ["임차인", "집이 비어 있나요? — 사람이 살고 있어요", "이사·보증금 문제를 먼저 풀어야 해요."],
+  ["건축물대장에 등록", "건축물대장에 등록된 건물이 없어요", "건물 넓이와 지은 해를 몰라 계산할 수 없어요. 구청 건축과에서 확인해 주세요."],
+  ["건축물대장을 불러오지", "건축물대장을 불러오지 못했어요", "기관 서버가 응답하지 않았어요. 잠시 뒤 다시 조회해 주세요."],
   ["범위와 비용을 구분", "건물이나 땅이 여러 개로 잡혀 있어요", "한 건물의 값과 철거비만 따로 나눌 수 없어요. 건물이 여러 채면 주소를 다시 조회해서 골라 주세요."],
 ];
 const ANSWER_KEYS = ["소유 형태", "법인", "소유자가 다름", "임차인"];
@@ -47,7 +49,7 @@ export function Verdict({ data }: { data: Analysis }) {
     return (
       <section className={`fig-card p-5`} aria-labelledby="status">
         <p className="text-[14px] font-bold"><span className="rounded-full bg-fill px-2.5 py-1">{STATUS_LABEL[r.status]}</span></p>
-        <h2 id="status" className="mt-3 text-[24px] font-extrabold leading-snug">
+        <h2 id="status" className="mt-3 text-[24px] font-bold leading-snug">
           {r.status === "conditional" ? `${OPTION_LABEL[r.executionRecommendation!]}이 더 남아요` : "두 방법의 차이가 작아서 아직 한쪽을 고르기 어려워요"}
         </h2>
         {b && <p className="mt-2 text-[15px] leading-snug text-muted">{reasonOf(data, r.status !== "conditional")}</p>}
@@ -63,11 +65,11 @@ export function Verdict({ data }: { data: Analysis }) {
     return (
       <section className="fig-card p-5" aria-labelledby="status">
         <p className="text-[14px] font-bold"><span className="rounded-full bg-fill px-2.5 py-1">금액 비교 불가</span></p>
-        <h2 id="status" className="mt-3 text-[24px] font-extrabold leading-snug">아래 이유 때문에 금액을 계산하지 못했어요</h2>
+        <h2 id="status" className="mt-3 text-[24px] font-bold leading-snug">아래 이유 때문에 금액을 계산하지 못했어요</h2>
         <ul className="mt-4 space-y-2">
           {legal.map((h) => {
             const t = BLOCK_TEXT.find(([k]) => h.includes(k));
-            return <li key={h} className="rounded-[9px] bg-bad-soft px-4 py-3"><b className="block text-[15px] text-bad">{t?.[1] ?? h}</b>{t && <span className="text-[14px] text-muted">{t[2]}</span>}</li>;
+            return <li key={h} className="rounded-[14px] bg-bad-soft px-4 py-3"><b className="block text-[15px] text-bad">{t?.[1] ?? h}</b>{t && <span className="text-[14px] text-muted">{t[2]}</span>}</li>;
           })}
         </ul>
         {legal.some((h) => ANSWER_KEYS.some((k) => h.includes(k))) && <p className="mt-3 text-[14px] text-muted">잘못 골랐다면 답을 바꾸면 바로 계산돼요.</p>}
@@ -102,7 +104,7 @@ export function Verdict({ data }: { data: Analysis }) {
       ) : (
         <h2 id="status" className="mt-1 text-[21px] font-bold leading-snug">주변 거래가 없어서 아직 금액을 계산할 수 없어요</h2>
       )}
-      <p className="mt-4 text-[13px] leading-relaxed text-subtle">중개보수를 뺀 예상값이에요(세금 별도)<Tip title="예상값이에요"><p>실제 금액은 공인중개사 상담과 철거 견적으로 확인하세요.</p><p>판매가격·거래 성사·지원금을 보장하지 않아요.</p></Tip></p>
+      <p className="mt-4 text-[13px] leading-relaxed text-subtle">예상값이에요<Tip title="예상값이에요"><p>실제 금액은 공인중개사 상담과 철거 견적으로 확인하세요.</p><p>판매가격·거래 성사·지원금을 보장하지 않아요.</p></Tip></p>
     </section>
   );
 }
@@ -110,7 +112,7 @@ export function Verdict({ data }: { data: Analysis }) {
 /** '빨리 팔고 싶어요'를 골랐을 때만: 금액은 바꾸지 않고 철거에 걸리는 시간만 알려준다 */
 function FastNote({ data, delta }: { data: Analysis; delta: number }) {
   if (data.answers.direction !== "fast") return null;
-  return <p className="mt-2 rounded-[9px] bg-fill px-3.5 py-2.5 text-[14px]"><b>빨리 팔고 싶다면</b> {delta > 0 ? "철거하는 기간만큼 늦어질 수 있어요." : "그대로 팔면 철거를 기다리지 않아도 돼요."}</p>;
+  return <p className="mt-2 rounded-[14px] bg-fill px-3.5 py-2.5 text-[14px]"><b>빨리 팔고 싶다면</b> {delta > 0 ? "철거하는 기간만큼 늦어질 수 있어요." : "그대로 팔면 철거를 기다리지 않아도 돼요."}</p>;
 }
 
 const rangeText = (p: Compare["ranges"]["N_H"]) => (p && p[0] !== p[1] ? `예상 범위 ${formatWon(p[0])} ~ ${formatWon(p[1])}` : null);
@@ -126,13 +128,13 @@ function Numbers({ b, ranges, demolitionKnown }: { ranges: Compare["ranges"]; b:
   }
   return (
     <div className="mt-4 grid grid-cols-2 gap-2">
-      <div className="rounded-[9px] bg-fill p-3.5">
+      <div className="rounded-[14px] bg-fill p-3.5">
         <p className="text-[14px] text-subtle">그대로 팔면</p>
-        <p className="num-in tabular mt-1 text-[18px] font-extrabold leading-tight">{formatWon(b.N_H)}</p>
+        <p className="num-in tabular mt-1 text-[18px] font-bold leading-tight">{formatWon(b.N_H)}</p>
       </div>
-      <div className="rounded-[9px] bg-fill p-3.5">
+      <div className="rounded-[14px] bg-fill p-3.5">
         <p className="text-[14px] text-subtle">철거 후 팔면</p>
-        <p className="num-in tabular mt-1 text-[18px] font-extrabold leading-tight">{formatWon(b.L - b.M_L - b.C_L + b.G)} − 철거비</p>
+        <p className="num-in tabular mt-1 text-[18px] font-bold leading-tight">{formatWon(b.L - b.M_L - b.C_L + b.G)} − 철거비</p>
         <p className="text-[13px] text-subtle">건물 면적을 몰라요</p>
       </div>
     </div>

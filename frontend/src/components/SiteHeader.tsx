@@ -35,7 +35,7 @@ export function SiteHeader() {
   }
 
   return (
-    <header className="sticky top-[-45px] z-30 bg-[#ecf4f5]/90 pt-[env(safe-area-inset-top)] backdrop-blur">
+    <header className="sticky top-[-22px] z-30 bg-[#f4f5f7]/90 pt-[env(safe-area-inset-top)] backdrop-blur">
       <div className="brick-strip" aria-hidden />
       <div className="mx-auto flex h-12 max-w-3xl items-center justify-between gap-3 px-4">
         {sub && (
@@ -43,7 +43,7 @@ export function SiteHeader() {
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6" /></svg>
           </button>
         )}
-        <Link href="/" className="flex shrink-0 items-center gap-2 text-[18px] font-extrabold tracking-tight max-md:mr-auto">
+        <Link href="/" className="flex shrink-0 items-center gap-2 text-[18px] font-bold tracking-tight max-md:mr-auto">
           <LogoMark />
           <Wordmark />
         </Link>
@@ -57,7 +57,7 @@ export function SiteHeader() {
           ))}
         </nav>
         {user === undefined ? <span className="h-8 w-16" aria-hidden /> : user ? (
-          <Link href="/more" className="grid h-9 w-9 place-items-center rounded-full bg-sign text-[14px] font-extrabold text-white" aria-label={`내 계정 ${user.email}`}>
+          <Link href="/more" className="grid h-9 w-9 place-items-center rounded-full bg-sign text-[14px] font-bold text-white" aria-label={`내 계정 ${user.email}`}>
             {user.email[0]?.toUpperCase()}
           </Link>
         ) : (

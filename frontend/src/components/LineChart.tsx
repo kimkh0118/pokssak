@@ -81,7 +81,7 @@ export function LineChart({ title, labels, series, format, formatShort, note }: 
   return (
     <figure className="m-0">
       <figcaption className="flex flex-wrap items-baseline justify-between gap-2">
-        <span className="text-[15px] font-extrabold">{title}</span>
+        <span className="text-[15px] font-bold">{title}</span>
         {series.length > 1 && (
           <span className="flex gap-3 text-[13px] text-muted" aria-hidden>
             {series.map((s) => <span key={s.key} className="flex items-center gap-1"><span className="inline-block h-0.5 w-4 rounded" style={{ background: s.color }} />{s.label}</span>)}

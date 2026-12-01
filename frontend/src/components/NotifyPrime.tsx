@@ -24,10 +24,10 @@ const LOSSES = [
 function Bell() {
   return (
     <div className="relative mx-auto grid h-28 w-28 place-items-center rounded-[32px] bg-surface shadow-[0_12px_30px_-12px_rgba(60,40,30,.3)] ring-1 ring-line">
-      <svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="#90302f" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className="onb-ring">
+      <svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="#b3462f" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className="onb-ring">
         <path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
       </svg>
-      <span className="absolute -right-2 -top-2 grid h-7 min-w-7 place-items-center rounded-full bg-bad px-1.5 text-[14px] font-extrabold text-white shadow">3</span>
+      <span className="absolute -right-2 -top-2 grid h-7 min-w-7 place-items-center rounded-full bg-bad px-1.5 text-[14px] font-bold text-white shadow">3</span>
     </div>
   );
 }
@@ -82,7 +82,7 @@ export function NotifyPrime() {
       <div className="mx-auto max-w-md space-y-6 pt-4 text-center">
         <Bell />
         <div>
-          <h1 className="text-[24px] font-extrabold">알림이 켜져 있어요</h1>
+          <h1 className="text-[24px] font-bold">알림이 켜져 있어요</h1>
           <p className="mt-2 text-[15px] text-muted">이 기기로 가격 변동·공시가격·문의 답장을 알려드려요.</p>
         </div>
         <ul className="stagger space-y-2 text-left">{GAINS.map((g) => <Gain key={g.title} {...g} on />)}</ul>
@@ -96,7 +96,7 @@ export function NotifyPrime() {
       <div className="mx-auto max-w-md space-y-6 pt-10 text-center">
         <div className="onb-pop mx-auto grid h-24 w-24 place-items-center rounded-full bg-[#e7f6ee] text-[44px]">✓</div>
         <div>
-          <h1 className="text-[24px] font-extrabold">알림을 켰어요</h1>
+          <h1 className="text-[24px] font-bold">알림을 켰어요</h1>
           <p className="mt-2 text-[15px] text-muted">시험 알림을 보냈어요.</p>
         </div>
         <button type="button" className={primary} onClick={leave}>계속하기</button>
@@ -109,12 +109,12 @@ export function NotifyPrime() {
       <div className="mx-auto max-w-md space-y-6 pt-4">
         <div className="text-center">
           <p className="text-[40px]" aria-hidden>🔕</p>
-          <h1 className="mt-2 text-[24px] font-extrabold leading-tight">알림 없이 쓰면<br />이런 걸 놓쳐요</h1>
+          <h1 className="mt-2 text-[24px] font-bold leading-tight">알림 없이 쓰면<br />이런 걸 놓쳐요</h1>
         </div>
         <ul className="stagger space-y-2">
           {LOSSES.map((l) => (
             <li key={l.title} className="flex gap-3 fig-card p-4">
-              <span aria-hidden className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-bad-soft text-[14px] font-extrabold text-bad">✕</span>
+              <span aria-hidden className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-bad-soft text-[14px] font-bold text-bad">✕</span>
               <span><b className="block text-[15px]">{l.title}</b><span className="mt-0.5 block text-[14px] text-muted">{l.body}</span></span>
             </li>
           ))}
@@ -133,7 +133,7 @@ export function NotifyPrime() {
     <div className="mx-auto max-w-md space-y-6 pt-4">
       <Bell />
       <div className="text-center">
-        <h1 className="text-[24px] font-extrabold leading-tight">알림을 켜면<br />이런 걸 먼저 알려드려요</h1>
+        <h1 className="text-[24px] font-bold leading-tight">알림을 켜면<br />이런 걸 먼저 알려드려요</h1>
         <p className="mt-2 text-[14px] text-subtle">광고 알림은 보내지 않아요.</p>
       </div>
       <ul className="stagger space-y-2">{GAINS.map((g) => <Gain key={g.title} {...g} />)}</ul>
@@ -187,7 +187,7 @@ export function NotifyBanner({ from }: { from: string }) {
   return (
     <Link href={`/notify?next=${encodeURIComponent(from)}`} className="press flex items-center gap-3 fig-card p-4">
       <svg aria-hidden className="text-sign" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15ZM10 20.5a2 2 0 0 0 4 0" /></svg>
-      <span className="min-w-0 flex-1"><b className="block text-[15px]">알림이 꺼져 있어요</b><span className="block text-[14px] text-subtle">가격이 바뀌면 알려드려요</span></span>
+      <span className="min-w-0 flex-1"><b className="block text-[15px]">알림이 꺼져 있어요</b><span className="block text-[14px] text-subtle">가격 변동과 동네 거래를 알려드려요</span></span>
       <span aria-hidden className="text-[20px] text-subtle">›</span>
     </Link>
   );

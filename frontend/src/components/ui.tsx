@@ -18,13 +18,13 @@ export function Button({
   const styles = {
     primary: "fig-cta",
     dark: "bg-ink text-white hover:opacity-90",
-    secondary: "bg-white text-ink ring-1 ring-black shadow-[2px_2px_8px_rgba(0,0,0,.15)]",
+    secondary: "bg-fill text-ink hover:bg-fill-strong",
     ghost: "text-brand-strong hover:underline",
   }[variant];
-  const sizes = size === "lg" ? "min-h-13 rounded-[9px] px-5 text-[17px]" : "min-h-11 rounded-[9px] px-4 text-[15px]";
+  const sizes = size === "lg" ? "min-h-13 rounded-[14px] px-5 text-[17px]" : "min-h-11 rounded-[14px] px-4 text-[15px]";
   return (
     <button
-      className={`inline-flex items-center justify-center font-bold transition-[transform,background-color,opacity,box-shadow] duration-150 active:scale-[0.97] disabled:cursor-not-allowed disabled:![background:#cdd9d8] disabled:!text-subtle disabled:![text-shadow:none] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${sizes} ${styles} ${className}`}
+      className={`inline-flex items-center justify-center font-bold transition-[transform,background-color,opacity,box-shadow] duration-150 active:scale-[0.97] disabled:cursor-not-allowed disabled:![background:#e5e8eb] disabled:!text-subtle disabled:![text-shadow:none] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${sizes} ${styles} ${className}`}
       {...rest}
     >
       {children}
@@ -68,7 +68,7 @@ export function Pill({ children, tone = "gray" }: { children: ReactNode; tone?: 
 export function SampleBanner() {
   return (
     <div role="status" className="mb-5 flex items-center gap-2 rounded-xl bg-sample-soft px-4 py-3 text-[14px] text-sample">
-      <span className="rounded-md bg-sample px-1.5 py-0.5 text-[12px] font-extrabold text-white">예시</span>
+      <span className="rounded-md bg-sample px-1.5 py-0.5 text-[12px] font-bold text-white">예시</span>
       <span>가상의 주소·거래 사례로 만든 화면이에요. 실제 공공데이터 조회 결과가 아닙니다.</span>
     </div>
   );
@@ -77,10 +77,10 @@ export function SampleBanner() {
 export function ProviderErrorBox({ error, title, onRetry, busy }: { error: ProviderError; title?: string; onRetry?: () => void; busy?: boolean }) {
   // 기관 서버가 잠깐 끊긴 경우: 코드·영문 대신 쉬운 말과 다시 불러오기
   if (["upstream", "network", "rate_limit"].includes(error.kind)) return (
-    <div role="alert" className="rounded-[9px] bg-warn-soft p-4">
+    <div role="alert" className="rounded-[14px] bg-warn-soft p-4">
       <p className="text-[15px] font-bold">{title ? `${title}을 불러오지 못했어요` : "자료를 불러오지 못했어요"}</p>
       <p className="mt-1 text-[14px] text-muted">기관 서버가 잠깐 응답하지 않아요.</p>
-      {onRetry && <button type="button" disabled={busy} onClick={onRetry} className="press mt-3 min-h-11 rounded-[9px] bg-white px-4 text-[15px] font-bold ring-1 ring-line disabled:opacity-60">{busy ? "불러오는 중…" : "다시 불러오기"}</button>}
+      {onRetry && <button type="button" disabled={busy} onClick={onRetry} className="press mt-3 min-h-11 rounded-[14px] bg-white px-4 text-[15px] font-bold ring-1 ring-line disabled:opacity-60">{busy ? "불러오는 중…" : "다시 불러오기"}</button>}
     </div>
   );
   return (
@@ -125,7 +125,7 @@ export function ChoiceGroup<T extends string>({
           return (
             <label
               key={o.value}
-              className={`flex min-h-12 cursor-pointer items-center justify-center rounded-[9px] bg-white px-3 py-2.5 text-center text-[15px] font-semibold shadow-[2px_2px_10px_rgba(0,0,0,.18)] transition has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-sign ${on ? "text-brand-strong ring-2 ring-brand" : "text-ink"}`}
+              className={`flex min-h-12 cursor-pointer items-center justify-center rounded-[14px] bg-white px-3 py-2.5 text-center text-[15px] font-semibold transition has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-sign ${on ? "text-brand-strong ring-2 ring-brand" : "text-ink"}`}
             >
               <span>
                 {o.label}
@@ -144,7 +144,7 @@ export function Stat({ label, value, sub, tone }: { label: string; value: ReactN
   return (
     <div className="rounded-xl bg-fill p-3.5">
       <p className="text-[13px] font-semibold text-subtle">{label}</p>
-      <p className={`num-in tabular mt-1 text-[17px] font-extrabold ${tone === "blue" ? "text-brand-strong" : tone === "red" ? "text-bad" : "text-ink"}`}>{value}</p>
+      <p className={`num-in tabular mt-1 text-[17px] font-bold ${tone === "blue" ? "text-brand-strong" : tone === "red" ? "text-bad" : "text-ink"}`}>{value}</p>
       {sub && <p className="mt-0.5 text-[13px] text-subtle">{sub}</p>}
     </div>
   );

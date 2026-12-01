@@ -25,25 +25,25 @@ function dayOf(iso: string) {
 }
 
 function Card({ n }: { n: Item }) {
-  const reply = n.event === "inquiry_reply";
-  const { place, rows, basis } = reply ? { place: undefined, rows: [], basis: undefined } : parse(n.body);
+  const reply = n.event === "inquiry_reply", area = n.event === "area_trade";
+  const { place, rows, basis } = reply || area ? { place: undefined, rows: [], basis: undefined } : parse(n.body);
   const up = rows[0] && rows[0].pct > 0, tone = "text-sign";
   return (
     <Link href={n.link ?? (reply ? "/inquiry" : n.watch_id ? `/my/${n.watch_id}` : "/my")} className={`press block fig-card p-4 ${n.read_at ? "" : "outline-2 outline-brand"}`}>
       <span className="flex items-start gap-3">
-        <span aria-hidden className={`grid h-11 w-11 shrink-0 place-items-center rounded-full text-[20px] font-extrabold ${reply ? "bg-fill text-ink" : up ? "bg-bad-soft text-bad" : "bg-[#e9e9f7] text-sign"}`}>
-          {reply || !rows.length ? <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{reply ? <path d="M4 5h16v11H9l-5 4z" /> : <path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15ZM10 20.5a2 2 0 0 0 4 0" />}</svg> : up ? "▲" : "▼"}
+        <span aria-hidden className={`grid h-11 w-11 shrink-0 place-items-center rounded-full text-[20px] font-bold ${reply ? "bg-fill text-ink" : up ? "bg-bad-soft text-bad" : "bg-[#ecedfb] text-sign"}`}>
+          {reply || !rows.length ? <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{area ? <path d="M4 11 12 4l8 7M6 10v10h12V10M10 20v-5h4v5" /> : reply ? <path d="M4 5h16v11H9l-5 4z" /> : <path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15ZM10 20.5a2 2 0 0 0 4 0" />}</svg> : up ? "▲" : "▼"}
         </span>
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline justify-between gap-2">
-            <b className="min-w-0 truncate text-[16px]">{place ?? n.title}</b>
+            <b className={`min-w-0 text-[16px] ${area ? "" : "truncate"}`}>{place ?? n.title}</b>
             <span className="shrink-0 text-[13px] text-subtle">{!n.read_at && <b className="mr-1.5 text-brand-strong">새 알림</b>}{new Date(n.created_at).toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" })}</span>
           </span>
           <span className="mt-0.5 line-clamp-2 text-[14px] text-muted">{place ? n.title : n.body}</span>
         </span>
       </span>
       {rows.map((r) => (
-        <span key={r.label} className="mt-3 block rounded-[9px] bg-fill px-3.5 py-3">
+        <span key={r.label} className="mt-3 block rounded-[14px] bg-fill px-3.5 py-3">
           <span className="flex items-baseline justify-between gap-3"><span className="text-[14px] text-muted">{r.label}</span><b className={`tabular text-[14px] ${r.pct > 0 ? "text-bad" : tone}`}>{r.pct > 0 ? "▲" : "▼"} {Math.abs(r.pct)}%</b></span>
           <b className="tabular mt-0.5 block text-[20px]">{r.to}</b>
           <span className="tabular block text-[13px] text-subtle">이전 {r.from}</span>
@@ -73,7 +73,7 @@ export function Inbox() {
   if (user === undefined) return <div className="mx-auto h-24 max-w-md animate-pulse rounded-2xl bg-fill" />;
   if (!user) return (
     <div className="mx-auto max-w-md fig-card p-6 text-center">
-      <p className="text-[17px] font-extrabold">알림은 로그인한 뒤 볼 수 있어요</p>
+      <p className="text-[17px] font-bold">알림은 로그인한 뒤 볼 수 있어요</p>
       <Link className="mt-4 inline-flex h-11 items-center  fig-cta px-6" href="/login?next=/notifications">로그인</Link>
     </div>
   );
@@ -86,18 +86,18 @@ export function Inbox() {
 
   return (
     <div className="mx-auto max-w-md space-y-4">
-      <h1 className="text-[24px] font-extrabold">알림</h1>
+      <h1 className="text-[24px] font-bold">알림</h1>
       <NotifyBanner from="/notifications" />
       {error && <Notice tone="bad">{error}</Notice>}
       {items?.length === 0 && (
         <div className="fig-card p-6 text-center">
           <p className="font-bold">아직 알림이 없어요</p>
-          <p className="mt-1 text-[14px] text-subtle">내 자산 가격이 바뀌면 알려드려요.</p>
+          <p className="mt-1 text-[14px] text-subtle">내 자산 가격이 바뀌거나 동네 집이 팔리면 알려드려요.</p>
         </div>
       )}
       {groups.map(([day, list]) => (
         <section key={day} aria-label={day}>
-          <h2 className="mb-2 text-[15px] font-extrabold">{day}</h2>
+          <h2 className="mb-2 text-[15px] font-bold">{day}</h2>
           <ul className="space-y-3">{list.map((n) => <li key={n.id}><Card n={n} /></li>)}</ul>
         </section>
       ))}

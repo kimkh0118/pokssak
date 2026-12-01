@@ -76,14 +76,14 @@ export function InquiryList() {
   return (
     <div className="mx-auto max-w-md space-y-5">
       <div>
-        <h1 className="text-[24px] font-extrabold">문의하기</h1>
+        <h1 className="text-[24px] font-bold">문의하기</h1>
         <p className="mt-1 text-[14px] text-subtle">답장이 오면 알림으로 알려드려요.</p>
       </div>
       <Link href="/inquiry/new" className="press flex h-13 items-center justify-center  fig-cta py-3.5 text-[16px] ">
         새 문의 쓰기
       </Link>
       <section>
-        <h2 className="text-[17px] font-extrabold">내 문의</h2>
+        <h2 className="text-[17px] font-bold">내 문의</h2>
         {!!items?.length && <div className="mt-3"><TypeChips value={type} onChange={setType} items={items} /></div>}
         {err && <div className="mt-3"><Notice tone="bad">{err}</Notice></div>}
         {items === null && !err ? <div className="mt-3 h-20 animate-pulse rounded-2xl bg-fill" /> : items?.length === 0 ? (
@@ -123,10 +123,10 @@ export function InquiryNew() {
     }
   }
 
-  const input = "mt-2 block w-full rounded-[9px] bg-white px-3.5 text-[16px] ring-1 ring-line font-normal outline-none focus:ring-2 focus:ring-brand";
+  const input = "mt-2 block w-full rounded-[14px] bg-white px-3.5 text-[16px] ring-1 ring-line font-normal outline-none focus:ring-2 focus:ring-brand";
   return (
     <form onSubmit={submit} className="mx-auto max-w-md space-y-5">
-      <h1 className="text-[24px] font-extrabold">새 문의</h1>
+      <h1 className="text-[24px] font-bold">새 문의</h1>
       <fieldset>
         <legend className="text-[14px] font-bold">문의 종류</legend>
         <div className="mt-2 flex flex-wrap gap-2">
@@ -177,7 +177,7 @@ export function InquiryDetail({ id }: { id: string; sent?: boolean }) {
     <div className="mx-auto max-w-md space-y-5">
       <div>
         <div className="flex items-center gap-2"><span className="text-[14px] font-bold text-subtle">{q.category}</span><StatusPill answered={!!q.reply} /></div>
-        <h1 className="mt-1.5 text-[22px] font-extrabold leading-snug">{q.title}</h1>
+        <h1 className="mt-1.5 text-[22px] font-bold leading-snug">{q.title}</h1>
         {admin && <p className="mt-1 text-[14px] text-subtle">보낸 사람 {q.email}</p>}
       </div>
 
@@ -188,7 +188,7 @@ export function InquiryDetail({ id }: { id: string; sent?: boolean }) {
         </div>
         {q.reply ? (
           <div className="mr-8 rounded-2xl rounded-tl-md bg-surface p-4 shadow-sm ring-1 ring-line">
-            <p className="text-[13px] font-extrabold text-brand-strong">폭싹 운영자</p>
+            <p className="text-[13px] font-bold text-brand-strong">폭싹 운영자</p>
             <p className="mt-1 whitespace-pre-wrap text-[15px] leading-relaxed">{q.reply}</p>
             <p className="mt-2 text-[12px] text-subtle">{fmtDate(q.repliedAt!)}</p>
           </div>
@@ -223,7 +223,7 @@ function ReplyBox({ q, onDone }: { q: InquiryItem; onDone: (q: InquiryItem) => v
     }}>
       <label className="text-[14px] font-bold" htmlFor="reply">{q.reply ? "답장 고치기" : "답장 쓰기"}</label>
       <textarea id="reply" value={text} onChange={(e) => setText(e.target.value)} rows={5} maxLength={2000} placeholder="답장을 적어 주세요"
-        className="block w-full resize-none rounded-xl bg-white shadow-[2px_2px_10px_rgba(0,0,0,.15)] p-3 text-[15px] leading-relaxed outline-none focus:ring-2 focus:ring-brand" />
+        className="block w-full resize-none rounded-xl bg-white p-3 text-[15px] leading-relaxed outline-none focus:ring-2 focus:ring-brand" />
       {err && <p role="alert" className="text-[14px] font-bold text-bad">{err}</p>}
       <button type="submit" disabled={busy || text.trim().length < 2}
         className="press h-12 w-full  fig-cta text-[15px] disabled:opacity-40">{busy ? "보내는 중…" : "답장 보내기"}</button>

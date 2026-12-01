@@ -20,7 +20,7 @@ import time
 import uuid
 from datetime import timedelta
 
-from . import analyses, db as dbm, property as prop, push, valuation
+from . import analyses, areatrades, db as dbm, property as prop, push, valuation
 from .clock import KST, now, now_iso
 from .settings import settings
 
@@ -59,6 +59,15 @@ def baseline(watch_id: str, analysis_id: str) -> None:
     if v:
         with dbm.connect() as c:
             _snapshot(c, watch_id, analysis_id, v, base=True)
+
+
+def area_baseline(watch_id: str, analysis_id: str) -> None:
+    """내 자산에 저장할 때 이미 있던 동네 거래는 알리지 않는다."""
+    with dbm.connect() as c:
+        row = c.execute("SELECT lookup_id FROM analyses WHERE id = ?", (analysis_id,)).fetchone()
+        lk = prop.get_lookup(row["lookup_id"]) if row else None
+        if lk and not c.execute("SELECT 1 FROM area_trades_seen WHERE watch_id = ?", (watch_id,)).fetchone():
+            areatrades.fresh(c, watch_id, lk)
 
 
 def rebase(analysis_id: str) -> None:
@@ -136,8 +145,6 @@ def _check_all(refresh: bool) -> dict:
                 alerts = _alerts(last, v | {"houseSamples": 0} if changed else v) if last else []
                 _snapshot(c, w["id"], w["analysis_id"], v, base=not last or changed or bool(alerts))
                 out["checked"] += 1
-                if not last:
-                    continue
                 name = w["road_addr"] or w["jibun_addr"] or "내 자산"
                 for title, body in alerts:
                     c.execute("INSERT INTO notifications (id, user_id, dedupe_key, asset_id, program_id, event, title, body, created_at) "
@@ -147,10 +154,32 @@ def _check_all(refresh: bool) -> dict:
             for title, body in alerts:
                 push.send(w["user_id"], title, f"{name} — {body}", url=f"/analyses/{w['analysis_id']}")
                 out["alerts"] += 1
+            _area_alert(w, out)
         except Exception as e:  # noqa: BLE001 — 한 집이 실패해도 나머지는 계속
             out["failed"] += 1
             log.warning("내 자산 가격 확인 실패(%s): %s", w["id"], type(e).__name__)
     return out
+
+
+def _area_alert(w, out: dict) -> None:
+    """같은 동에서 새로 신고된 집 거래 알림. 같은 동에 내 집이 여러 채면 한 번만."""
+    with dbm.connect() as c:
+        row = c.execute("SELECT lookup_id FROM analyses WHERE id = ?", (w["analysis_id"],)).fetchone()
+    lk = prop.get_lookup(row["lookup_id"]) if row else None
+    if not lk:
+        return
+    with dbm.connect() as c:
+        new = areatrades.fresh(c, w["id"], lk)
+        if not new:
+            return
+        title, body = areatrades.message(new)
+        mark = ",".join(sorted(areatrades.key(t) for t in new))
+        n = c.execute("INSERT OR IGNORE INTO notifications (id, user_id, dedupe_key, asset_id, program_id, event, title, body, created_at) "
+                      "VALUES (?, ?, ?, ?, NULL, 'area_trade', ?, ?, ?)",
+                      (str(uuid.uuid4()), w["user_id"], f"area:{w['user_id']}:{mark}", w["asset_id"], title, body, now_iso())).rowcount
+    if n:
+        push.send(w["user_id"], title, body, url=f"/my/{w['id']}")
+        out["alerts"] += 1
 
 
 def _alerts(last, v: dict) -> list[tuple[str, str]]:

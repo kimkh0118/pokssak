@@ -26,7 +26,7 @@ function Art({ kind }: { kind: (typeof SLIDES)[number]["art"] }) {
       <div className="flex w-64 items-end justify-center gap-6">
         {[{ h: 120, c: "bg-sign", l: "그대로", v: "1.2억" }, { h: 168, c: "bg-brand", l: "철거 후", v: "1.6억" }].map((b, i) => (
           <div key={b.l} className="flex flex-col items-center gap-2">
-            <span className="text-[15px] font-extrabold tabular">{b.v}</span>
+            <span className="text-[15px] font-bold tabular">{b.v}</span>
             <span className={`onb-bar w-20 rounded-t-xl ${b.c}`} style={{ height: b.h, animationDelay: `${0.1 + i * 0.12}s` }} />
             <span className="text-[14px] font-bold text-muted">{b.l}</span>
           </div>
@@ -35,10 +35,10 @@ function Art({ kind }: { kind: (typeof SLIDES)[number]["art"] }) {
     );
   return (
     <div className="relative grid h-40 w-40 place-items-center rounded-[40px] bg-surface shadow-[0_12px_30px_-10px_rgba(60,40,30,.25)] ring-1 ring-line">
-      <svg width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="#90302f" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className="onb-ring">
+      <svg width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="#b3462f" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className="onb-ring">
         <path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
       </svg>
-      <span className="absolute -right-3 -top-3 rounded-full bg-bad px-2.5 py-1 text-[14px] font-extrabold text-white shadow">+3.4%</span>
+      <span className="absolute -right-3 -top-3 rounded-full bg-bad px-2.5 py-1 text-[14px] font-bold text-white shadow">+3.4%</span>
     </div>
   );
 }
@@ -69,7 +69,7 @@ export function Onboarding() {
   return (
     <div className="fixed inset-0 z-40 flex flex-col brick-wall pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]">
       <div className="flex h-14 items-center justify-between px-5">
-        <span className="flex items-center gap-1.5 text-[17px] font-extrabold text-[#90302f]"><LogoMark size={20} />폭싹</span>
+        <span className="flex items-center gap-1.5 text-[17px] font-bold text-[#b3462f]"><LogoMark size={20} />폭싹</span>
         {!last && <Link href={agreeHref} className="px-1 py-2 text-[14px] font-bold text-subtle">건너뛰기</Link>}
       </div>
 
@@ -79,7 +79,7 @@ export function Onboarding() {
           <section key={s.title} aria-label={`${n + 1} / ${SLIDES.length}`} className="flex w-full shrink-0 snap-center flex-col px-7">
             <div className="grid flex-1 place-items-center">{i === n || Math.abs(i - n) === 1 ? <div key={i === n ? "on" : "off"} className={i === n ? "onb-pop" : ""}><Art kind={s.art} /></div> : null}</div>
             <div className="pb-6">
-              <h1 className="whitespace-pre-line text-[28px] font-extrabold leading-[1.25] tracking-tight">{s.title}</h1>
+              <h1 className="whitespace-pre-line text-[28px] font-bold leading-[1.25] tracking-tight">{s.title}</h1>
               <p className="mt-3 text-[16px] leading-relaxed text-muted">{s.body}</p>
             </div>
           </section>

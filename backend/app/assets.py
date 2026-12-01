@@ -1,18 +1,12 @@
-"""내 자산 상세·결과 공유.
-공유는 만든 때의 요약만 저장하고 30일 뒤 닫힌다."""
+"""내 자산 상세와 처리 진행표."""
 
 from __future__ import annotations
 
-import secrets
-from datetime import timedelta
+from . import analyses, areatrades, comps, db as dbm, property as prop, valuation
+from .clock import now_iso
 
-from . import analyses, db as dbm, valuation
-from .clock import now, now_iso
-
-SHARE_DAYS = 30
-MAX_SHARES = 10
 # 금액을 낼 수 없는 권리·대상 문제(화면의 LEGAL_KEYS 와 같은 목록)
-LEGAL = ("소유 형태", "법인", "소유자가 다름", "임차인", "공동주택", "집합", "부산광역시", "주용도", "범위와 비용을 구분")
+LEGAL = ("소유 형태", "법인", "소유자가 다름", "임차인", "공동주택", "집합", "부산광역시", "주용도", "범위와 비용을 구분", "건축물대장에 등록", "건축물대장을 불러오지")
 
 
 class AssetError(Exception):
@@ -84,53 +78,11 @@ def detail(user: dict, watch_id: str) -> dict:
     with dbm.connect() as c:
         w, prog = _watch(c, user, watch_id), progress(c, watch_id)
     data = analyses.get(w["analysis_id"], user, None)
+    with dbm.connect() as c:
+        row = c.execute("SELECT lookup_id FROM analyses WHERE id = ?", (w["analysis_id"],)).fetchone()
+    lk = prop.get_lookup(row["lookup_id"]) or {}
     b = _calc(data)
     return {"id": w["id"], "analysisId": w["analysis_id"], "createdAt": w["created_at"], "roadAddr": w["road_addr"], "jibunAddr": w["jibun_addr"],
             "draft": bool(data["answers"].get("draft")), "base": b, "blocked": b is None and bool(data["result"]["calc"]),
             "demolitionKnown": bool((data["result"]["calc"] or {}).get("demolitionKnown")),
-            "progress": prog, "updatedAt": data["updatedAt"]}
-
-
-# ---------------------------------------------------------------- 공유
-def create_share(user: dict, analysis_id: str, guest: str | None, show_address: bool) -> dict:
-    data = analyses.get(analysis_id, user, guest)
-    b = _calc(data)
-    if not b:
-        raise AssetError("금액이 계산된 결과만 공유할 수 있어요.")
-    known = data["result"]["calc"]["demolitionKnown"]
-    a = data["address"]
-    payload = {"place": a.get("roadAddr") if show_address else " ".join(x for x in ("부산", a.get("sggNm"), a.get("emdNm")) if x),
-               "showAddress": show_address, "demolitionKnown": known, "draft": bool(data["answers"].get("draft")),
-               "sample": data["mode"] == "sample", "dataIssue": data["dataIssue"], "calculatedAt": data["updatedAt"],
-               **{k: b[k] for k in ("H", "L", "D", "M_H", "M_L", "N_H", "N_L", "delta")}}
-    token, t = secrets.token_urlsafe(18), now()
-    with dbm.connect() as c:
-        c.execute("DELETE FROM shares WHERE expires_at <= ?", (t.isoformat(),))
-        n = c.execute("SELECT COUNT(*) AS n FROM shares WHERE user_id = ? AND analysis_id = ?", (user["id"], analysis_id)).fetchone()["n"]
-        if n >= MAX_SHARES:
-            raise AssetError(f"공유 링크는 집마다 {MAX_SHARES}개까지예요. 안 쓰는 링크를 지워 주세요.")
-        expires = (t + timedelta(days=SHARE_DAYS)).isoformat()
-        c.execute("INSERT INTO shares VALUES (?, ?, ?, ?, ?, ?)", (token, user["id"], analysis_id, dbm.dumps(payload), t.isoformat(), expires))
-    return {"token": token, "place": payload["place"], "expiresAt": expires}
-
-
-def list_shares(user: dict, analysis_id: str) -> list[dict]:
-    with dbm.connect() as c:
-        rows = c.execute("SELECT token, payload, expires_at FROM shares WHERE user_id = ? AND analysis_id = ? AND expires_at > ? ORDER BY created_at DESC",
-                         (user["id"], analysis_id, now().isoformat())).fetchall()
-    return [{"token": r["token"], "expiresAt": r["expires_at"], "place": dbm.loads(r["payload"])["place"]} for r in rows]
-
-
-def delete_share(user: dict, token: str) -> None:
-    with dbm.connect() as c:
-        n = c.execute("DELETE FROM shares WHERE token = ? AND user_id = ?", (token, user["id"])).rowcount
-    if not n:
-        raise analyses.NotFound("공유 링크를 찾을 수 없어요.")
-
-
-def open_share(token: str) -> dict:
-    with dbm.connect() as c:
-        r = c.execute("SELECT payload, expires_at FROM shares WHERE token = ? AND expires_at > ?", (token, now().isoformat())).fetchone()
-    if not r:
-        raise analyses.NotFound("공유가 끝났거나 없는 링크예요. 보낸 분께 다시 요청해 주세요.")
-    return dbm.loads(r["payload"]) | {"expiresAt": r["expires_at"]}
+            "areaTrades": areatrades.recent(lk), "dong": comps.dong_group((lk.get("address") or {}).get("emdNm")), "progress": prog, "updatedAt": data["updatedAt"]}

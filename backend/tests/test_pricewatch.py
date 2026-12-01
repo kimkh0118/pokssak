@@ -165,3 +165,50 @@ def test_기준값_계산이_실패해도_답은_저장되고_알리지_않는�
         assert c.put(f"/api/analyses/{aid}", json={"answers": ANSWERS | {"condition": "severe"}}).status_code == 200
         monkeypatch.setattr(pricewatch, "_values", lambda i: real(i) | {"houseSamples": 9})
         assert pricewatch.check_all(refresh=False)["alerts"] == 0
+
+
+def test_동네에서_새로_팔린_집만_한_번_알린다(monkeypatch):
+    from app import areatrades, property as prop
+    sent = []
+    monkeypatch.setattr(pricewatch.push, "send", lambda uid, t, b, url="": sent.append((t, b, url)) or 1)
+    with TestClient(app) as c:
+        _login(c, "area@example.com")
+        lk = lookup(c)
+        aid = c.post("/api/analyses", json={"lookupId": lk["id"], "answers": ANSWERS}).json()["id"]
+        wid = c.get("/api/assets").json()["assets"][0]["id"]
+        real = prop.get_lookup
+        dong = lk["address"]["emdNm"]
+        extra: list = []
+
+        def patched(i):
+            d = real(i)
+            if d:
+                d["houseTrades"]["data"] = [*extra, *d["houseTrades"]["data"]]
+            return d
+        monkeypatch.setattr(prop, "get_lookup", patched)
+        assert pricewatch.check_all(refresh=False)["alerts"] == 0  # 저장할 때 있던 거래는 알리지 않는다
+
+        def trade(day, amount, **k):
+            return {"dealDate": day, "umdNm": dong, "jibunMasked": "1*", "landArea": 80.0, "floorArea": 60.0, "buildYear": 1985,
+                    "amountWon": amount, "houseType": "단독", **k}
+        extra += [trade("2026-10-10", 120_000_000), trade("2026-10-11", 1, cancelled=True), trade("2026-10-11", 2, shareDeal=True),
+                  trade("2026-10-12", 3, umdNm="먼동"), trade("2025-01-01", 4), trade("2026-10-13", 5, houseType="다세대")]
+        pricewatch.check_all(refresh=False)
+        assert sent == [(f"{dong} 집이 1억 2,000만 원에 팔렸어요", "땅 80㎡, 1985년 지음, 10월 10일 계약", f"/my/{wid}")]
+        assert pricewatch.check_all(refresh=False)["alerts"] == 0  # 다시 알리지 않는다
+        kept = list(extra)
+        extra.clear()
+        pricewatch.check_all(refresh=False)
+        extra += kept
+        assert pricewatch.check_all(refresh=False)["alerts"] == 0  # 자료가 빠졌다 돌아와도 알리지 않는다
+        extra += [trade("2026-10-14", 90_000_000), trade("2026-10-15", 95_000_000)]
+        pricewatch.check_all(refresh=False)
+        assert len(sent) == 2 and "집 2채가 팔렸어요" in sent[1][0]
+        items = c.get("/api/notifications").json()["items"]
+        assert [i["event"] for i in items] == ["area_trade"] * 2 and items[0]["watch_id"] == wid
+        assert c.get("/api/notifications/unread").json()["count"] == 2
+        d = c.get(f"/api/assets/{wid}").json()
+        assert d["areaTrades"][0]["amountWon"] == 95_000_000 and "jibunMasked" not in d["areaTrades"][0]
+        c.delete(f"/api/assets/{wid}")
+        extra.append(trade("2026-10-16", 70_000_000))
+        assert pricewatch.check_all(refresh=False)["alerts"] == 0  # 내 자산에서 빼면 멈춘다

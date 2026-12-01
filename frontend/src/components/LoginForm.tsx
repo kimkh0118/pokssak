@@ -15,7 +15,6 @@ const ERRORS: Record<string, string> = {
 
 // 왜 로그인이 필요한지: 누른 기능(why) → 가려던 화면(next) 순으로 알려준다
 const WHY: Record<string, string> = {
-  share: "결과 공유는 로그인한 뒤 쓸 수 있어요.",
   save: "집을 내 자산에 저장하려면 로그인해야 해요.",
   broker: "동네 중개사 연결은 로그인한 뒤 쓸 수 있어요.",
 };
@@ -63,7 +62,7 @@ export function LoginForm() {
       <div className="mt-6 flex flex-1 flex-col justify-center space-y-6">
       <div>
         <span className="grid h-16 w-16 place-items-center rounded-[22px] bg-surface shadow-sm ring-1 ring-line"><LogoMark size={34} /></span>
-        <h1 className="mt-5 text-[28px] font-extrabold leading-tight tracking-tight">{why ? "로그인이 필요해요" : <>로그인하고<br />시작해요</>}</h1>
+        <h1 className="mt-5 text-[28px] font-bold leading-tight tracking-tight">{why ? "로그인이 필요해요" : <>로그인하고<br />시작해요</>}</h1>
         <p className="mt-2 text-[16px] leading-snug text-muted">{why ?? "내 자산을 저장하고 가격이 바뀌면 알림을 받을 수 있어요."}</p>
       </div>
 
@@ -86,7 +85,7 @@ export function LoginForm() {
 
       <div className="!mt-3">
         <button type="button" onClick={() => { enterAsGuest(); router.replace(guestNext); }}
-          className="press h-14 w-full rounded-[9px] text-[16px] font-bold text-ink ring-1 ring-ink/25">게스트로 둘러보기</button>
+          className="press h-14 w-full rounded-[14px] text-[16px] font-bold text-ink ring-1 ring-ink/25">게스트로 둘러보기</button>
         <p className="mt-3 text-center text-[14px] text-muted">게스트는 결과를 1번 볼 수 있어요.</p>
       </div>
 

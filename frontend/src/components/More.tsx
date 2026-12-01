@@ -35,12 +35,12 @@ export function More() {
 
   return (
     <div className="mx-auto max-w-md space-y-5">
-      <h1 className="text-[24px] font-extrabold">더보기</h1>
+      <h1 className="text-[24px] font-bold">더보기</h1>
 
       <section className="fig-card p-4">
         {user === undefined ? <div className="h-12 animate-pulse rounded-xl bg-fill" /> : user ? (
           <div className="flex items-center gap-3">
-            <span className="grid h-11 w-11 place-items-center rounded-full bg-sign text-[17px] font-extrabold text-white">{user.email[0]?.toUpperCase()}</span>
+            <span className="grid h-11 w-11 place-items-center rounded-full bg-sign text-[17px] font-bold text-white">{user.email[0]?.toUpperCase()}</span>
             <span className="min-w-0 flex-1"><b className="block truncate">{user.email}</b><span className="text-[14px] text-subtle">로그인됨</span></span>
             <button className="rounded-lg bg-fill px-3 py-2 text-[14px] font-bold"
               onClick={async () => { await api("/api/auth/logout", { method: "POST" }); toast("로그아웃했어요"); router.replace("/welcome"); }}>로그아웃</button>

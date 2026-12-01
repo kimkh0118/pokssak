@@ -26,7 +26,12 @@ def evaluate(answers: dict, checks: list[dict], scope: dict) -> dict:
         elif c["status"] == "unknown" and c["key"] != "scope":
             hold.append(f"{c['label']} 확인 필요: {c['detail']}")
     scope_check = next((c for c in checks if c["key"] == "scope"), None)
-    if scope_check and scope_check["status"] != "pass":
+    no_register = any(c["key"] == "type" and "표제부가 없습니다" in c["detail"] for c in checks)
+    if no_register:
+        hold = ["건축물대장에 등록된 건물이 없음"]
+    elif scope_check and "확인하지 못" in scope_check["detail"]:
+        hold = ["건축물대장을 불러오지 못함"]
+    elif scope_check and scope_check["status"] != "pass":
         if not scope.get("buildingKey") or not scope.get("costsSeparable"):
             hold.append("분석할 건물·필지 범위와 비용을 구분할 수 없음(대상 건물 선택과 비용 구분 확인 필요)")
 

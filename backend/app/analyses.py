@@ -154,6 +154,7 @@ def _baseline(watch_id: str, analysis_id: str, moved: bool) -> None:
         if moved:  # 같은 집을 다시 조회해 답이 달라졌을 수 있다
             pricewatch.rebase(analysis_id)
         pricewatch.baseline(watch_id, analysis_id)
+        pricewatch.area_baseline(watch_id, analysis_id)
     except Exception:  # noqa: BLE001 — 기준값 실패가 저장을 막지 않게
         pass
 

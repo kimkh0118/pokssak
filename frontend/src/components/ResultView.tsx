@@ -12,12 +12,10 @@ import { AnswersEditor } from "./AnswersEditor";
 import { LEGAL_KEYS, Verdict } from "./Verdict";
 import { LineChart } from "./LineChart";
 import { AddressPlate, plateTitle } from "./AddressSign";
-import { SharePanel } from "./SharePanel";
 import { PublicInfo } from "./PublicInfo";
 import { Button, Notice, SampleBanner } from "./ui";
 
 const w = (v: number | null | undefined) => (v == null ? "미확인" : formatWon(v));
-const pair = (p: [number, number] | null | undefined) => (!p ? "미확인" : p[0] === p[1] ? w(p[0]) : `${w(p[0])} ~ ${w(p[1])}`);
 
 export function ResultView({ id }: { id: string }) {
   const params = useSearchParams();
@@ -37,7 +35,7 @@ export function ResultView({ id }: { id: string }) {
     api<{ user: User | null }>("/api/auth/me").then((r) => setUser(r.user)).catch(() => {});
   }, [id]);
 
-  if (error) return <div className="mx-auto max-w-xl py-10 text-center"><p className="text-[20px] font-extrabold">결과를 열 수 없어요</p><p className="mt-2 text-muted">{error}</p></div>;
+  if (error) return <div className="mx-auto max-w-xl py-10 text-center"><p className="text-[20px] font-bold">결과를 열 수 없어요</p><p className="mt-2 text-muted">{error}</p></div>;
   if (!data) return <div className="mx-auto max-w-3xl space-y-3" aria-busy="true"><span className="sr-only">불러오는 중</span>{[0, 1, 2].map((i) => <div key={i} className="h-40 animate-pulse rounded-2xl bg-fill" />)}</div>;
 
   const r = data.result;
@@ -55,7 +53,7 @@ export function ResultView({ id }: { id: string }) {
 
       <DataIssue data={data} onDone={setData} />
       <Verdict data={data} />
-      <WatchCta share={!!cmp && !blocked} data={data} user={user} saved={saveState} onSaved={() => setSaveState("new")} />
+      <WatchCta data={data} user={user} saved={saveState} onSaved={() => setSaveState("new")} />
 
       <div id="result-tabs" />
       <ResultTabs tab={tab} setTab={setTab} blocked={blocked} />
@@ -63,15 +61,14 @@ export function ResultView({ id }: { id: string }) {
       {tab === "summary" && (
         <div className="space-y-4">
           {!blocked && <section aria-labelledby="cmp" className="panel">
-            <h2 id="cmp" className="text-[18px] font-extrabold">남는 돈은 이렇게 계산했어요</h2>
+            <h2 id="cmp" className="text-[18px] font-bold">얼마가 남나요?</h2>
             {cmp ? <CompareTable data={data} cmp={cmp} /> : <Notice>주변 거래 자료가 없어 비교할 수 없어요.</Notice>}
           </section>}
-          {!blocked && cmp && <Breakeven cmp={cmp} known={!!r.calc?.demolitionKnown} costsComplete={!!r.calc?.costsComplete} />}
           {!blocked && <Heard data={data} onDone={setData} />}
           {!blocked && <Evidence data={data} />}
           {!blocked && <NextSteps go={setTab} better={cmp && r.calc?.demolitionKnown && Math.abs(cmp.base.delta) >= 0.03 * Math.max(Math.abs(cmp.base.N_H), Math.abs(cmp.base.N_L), 1) ? (cmp.base.delta > 0 ? "demolish" : cmp.base.delta < 0 ? "broker" : null) : null} />}
           <details id="answers-box" className="panel group" open={(data.answers as { draft?: boolean }).draft || blocked || undefined}>
-            <summary className="flex cursor-pointer list-none items-center justify-between text-[16px] font-extrabold">
+            <summary className="flex cursor-pointer list-none items-center justify-between text-[16px] font-bold">
               질문 답 바꾸기<span aria-hidden className="text-subtle transition group-open:rotate-90">›</span>
             </summary>
             <div className="mt-3"><AnswersEditor key={`a-${data.updatedAt}`} data={data} onSaved={setData} /></div>
@@ -82,7 +79,7 @@ export function ResultView({ id }: { id: string }) {
       {tab === "price" && (
         <div className="space-y-4">
           <section aria-labelledby="ref" className="panel">
-            <h2 id="ref" className="text-[18px] font-extrabold">예상 집값·땅값<Tip title="예상 집값·땅값"><p>주변 거래 비교, 땅값 + 남은 건물값, 공시가격 비율의 세 방법을 함께 계산해요.</p><p>공인중개사가 쓰는 방법과 비슷하지만 감정평가는 아니에요.</p></Tip></h2>
+            <h2 id="ref" className="text-[18px] font-bold">예상 집값·땅값<Tip title="예상 집값·땅값"><p>주변 거래와 공시가격을 함께 봤어요. 감정평가는 아니에요.</p></Tip></h2>
             <div className="mt-2 divide-y divide-line">
               <RefCard r={data.reference.house} title="그대로 팔 때 예상가" />
               <RefCard r={data.reference.land} title="철거 후 땅 예상가" />
@@ -94,7 +91,7 @@ export function ResultView({ id }: { id: string }) {
 
       {tab === "demolish" && (
         <div className="space-y-4">
-          {blocked ? <Notice>권리·대상 문제를 먼저 정리해야 해서 철거비를 계산하지 않았어요.</Notice> : <DemolitionEstimate data={data} />}
+          {blocked ? <Notice>권리·대상 문제를 먼저 정리해야 해서 철거비를 계산하지 않았어요.</Notice> : <><DemolitionEstimate data={data} />{cmp && <Breakeven cmp={cmp} />}</>}
           <Programs />
         </div>
       )}
@@ -128,11 +125,11 @@ type Tab = (typeof TAB_LIST)[number][0];
 function ResultTabs({ tab, setTab, blocked }: { tab: Tab; setTab: (t: Tab) => void; blocked: boolean }) {
   const list = blocked ? TAB_LIST.filter(([k]) => k !== "price") : TAB_LIST;
   return (
-    <div role="tablist" aria-label="결과 보기" className="sticky top-[calc(48px+env(safe-area-inset-top))] z-20 -mx-4 bg-[#ecf4f5]/95 px-4 py-2 backdrop-blur">
-      <div className="grid rounded-xl bg-fill-strong p-1" style={{ gridTemplateColumns: `repeat(${list.length}, minmax(0, 1fr))` }}>
+    <div role="tablist" aria-label="결과 보기" className="sticky top-[calc(48px+env(safe-area-inset-top))] z-20 -mx-4 border-b border-line bg-[#f4f5f7]/95 px-4 backdrop-blur">
+      <div className="grid" style={{ gridTemplateColumns: `repeat(${list.length}, minmax(0, 1fr))` }}>
         {list.map(([k, label]) => (
           <button key={k} role="tab" aria-selected={tab === k} onClick={() => { setTab(k); toTabs(); }}
-            className={`h-11 rounded-lg text-[14px] font-bold transition ${tab === k ? "bg-surface text-ink shadow-sm" : "text-muted"}`}>{label}</button>
+            className={`h-12 border-b-2 text-[15px] transition-colors ${tab === k ? "border-ink font-bold text-ink" : "border-transparent font-medium text-subtle"}`}>{label}</button>
         ))}
       </div>
     </div>
@@ -158,21 +155,20 @@ function Evidence({ data }: { data: Analysis }) {
   ];
   const missing = rows.filter((x) => !x[2][0]).length;
   return (
-    <section className="fig-card p-5" aria-labelledby="evi">
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 id="evi" className="text-[18px] font-extrabold">계산에 쓴 자료</h2>
-        <span className="tabular shrink-0 text-[13px] text-subtle">{new Date(data.updatedAt).toLocaleDateString("ko-KR")} 계산</span>
-      </div>
-      <ul className="mt-3 grid grid-cols-2 gap-2">
+    <details className="group fig-card px-5">
+      <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between text-[16px] font-bold">
+        <span>계산에 쓴 자료{missing > 0 && <span className="ml-2 text-[13px] font-medium text-warn">부족 {missing}개</span>}</span><span aria-hidden className="text-subtle transition-transform group-open:rotate-90">›</span>
+      </summary>
+      <ul className="grid grid-cols-2 gap-2">
         {rows.map(([name, , [ok, text]]) => (
-          <li key={name} className="rounded-[9px] bg-fill px-3.5 py-3">
+          <li key={name} className="rounded-[14px] bg-fill px-3.5 py-3">
             <span className="block text-[13px] text-muted">{name}</span>
             <span className={`mt-0.5 block text-[15px] font-bold ${ok ? "text-good" : "text-warn"}`}><span aria-hidden>{ok ? "✓ " : "! "}</span>{text}</span>
           </li>
         ))}
       </ul>
-      <p className="mt-3 text-[13px] text-subtle">출처 국토교통부{missing > 0 && ", !는 오차가 클 수 있어요"}</p>
-    </section>
+      <p className="py-4 text-[13px] text-subtle">{new Date(data.updatedAt).toLocaleDateString("ko-KR")} 계산, 출처 국토교통부{missing > 0 && ", !는 오차가 클 수 있어요"}</p>
+    </details>
   );
 }
 
@@ -193,10 +189,10 @@ function AiRetry({ data, onDone }: { data: Analysis; onDone: (a: Analysis) => vo
     } catch (e) { toast((e as Error).message, { tone: "bad" }); } finally { setBusy(false); }
   }
   return (
-    <div className="mt-2 rounded-[9px] bg-warn-soft px-3.5 py-3">
+    <div className="mt-2 rounded-[14px] bg-warn-soft px-3.5 py-3">
       <p className="text-[14px] font-bold text-warn">AI가 글을 읽지 못했어요</p>
       <p className="text-[13px] text-muted">키워드로 대신 읽어서 놓친 내용이 있을 수 있어요.</p>
-      <button type="button" disabled={busy} onClick={() => void run()} className="press mt-2 min-h-11 rounded-[9px] bg-white px-4 text-[14px] font-bold ring-1 ring-line disabled:opacity-60">{busy ? "AI가 읽는 중…" : "AI로 다시 읽기"}</button>
+      <button type="button" disabled={busy} onClick={() => void run()} className="press mt-2 min-h-11 rounded-[14px] bg-white px-4 text-[14px] font-bold ring-1 ring-line disabled:opacity-60">{busy ? "AI가 읽는 중…" : "AI로 다시 읽기"}</button>
     </div>
   );
 }
@@ -221,13 +217,13 @@ function Heard({ data, onDone }: { data: Analysis; onDone: (a: Analysis) => void
   };
   return (
     <section className="panel" aria-labelledby="heard">
-      <h2 id="heard" className="text-[18px] font-extrabold">내 답변이 이렇게 반영됐어요</h2>
+      <h2 id="heard" className="text-[18px] font-bold">내 답변이 이렇게 반영됐어요</h2>
       <h3 className="mt-3 text-[14px] font-bold text-muted">고른 답</h3>
       {picked.length ? <ul className="divide-y divide-line">{picked.map(row)}</ul> : <p className="py-2 text-[15px] text-muted">집값을 바꾼 답이 없어요</p>}
       <h3 className="mt-3 text-[14px] font-bold text-muted">쓴 글 {c.notes && <span className="font-normal text-subtle">{c.source === "ai" ? "AI가 읽음" : "AI 없이 키워드로 읽음"}</span>}</h3>
       {!c.notes ? <p className="py-2 text-[15px] text-muted">적은 글이 없어요</p> : (
         <>
-          <blockquote className="mt-2 line-clamp-4 whitespace-pre-line rounded-[9px] bg-fill px-4 py-3 text-[15px]">{c.notes}</blockquote>
+          <blockquote className="mt-2 line-clamp-4 whitespace-pre-line rounded-[14px] bg-fill px-4 py-3 text-[15px]">{c.notes}</blockquote>
           <ul className="divide-y divide-line">
             {text.map(row)}
             {ignored.map((h) => (
@@ -253,10 +249,9 @@ function Heard({ data, onDone }: { data: Analysis; onDone: (a: Analysis) => void
 }
 
 // 내 자산 저장 + 이 기기 알림. 로그인 전에는 로그인 유도.
-function WatchCta({ share, data, user, saved, onSaved }: { share: boolean; data: Analysis; user: User | null; saved: string | null; onSaved: () => void }) {
+function WatchCta({ data, user, saved, onSaved }: { data: Analysis; user: User | null; saved: string | null; onSaved: () => void }) {
   const [watch, setWatch] = useState<string | null | undefined>(undefined); // undefined 확인 중 · null 저장 전
   const [busy, setBusy] = useState(false);
-  const [open, setOpen] = useState(false);
   useEffect(() => {
     if (!user) return;
     fetch("/api/assets").then((r) => (r.ok ? r.json() : null)).then((d) => {
@@ -268,7 +263,7 @@ function WatchCta({ share, data, user, saved, onSaved }: { share: boolean; data:
     return (
       <Link href={`/login?why=save&next=/analyses/${data.id}`} className="flex items-center justify-between gap-3 fig-card p-4">
         <span><b className="block text-[15px]">내 자산에 저장할까요?</b><span className="text-[14px] text-subtle">로그인하면 저장하고 가격 알림을 받아요</span></span>
-        <span className="shrink-0 grid min-h-11 place-items-center rounded-[9px] bg-brand px-4 text-[14px] font-bold text-white">로그인</span>
+        <span className="shrink-0 grid min-h-11 place-items-center rounded-[14px] bg-brand px-4 text-[14px] font-bold text-white">로그인</span>
       </Link>
     );
   }
@@ -285,21 +280,9 @@ function WatchCta({ share, data, user, saved, onSaved }: { share: boolean; data:
     );
   }
   if (!watch) return null;
-  const btn = "press grid min-h-11 place-items-center rounded-[9px] text-[15px] font-bold";
   return (
-    <section className="fig-card p-4" aria-label="이 집으로 할 수 있는 일">
-      <div className={`grid gap-2 ${share ? "grid-cols-2" : ""}`}>
-        <Link href={`/my/${watch}`} className={`${btn} bg-fill`}>내 자산에서 보기</Link>
-        {share && <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={`${btn} ${open ? "bg-ink text-white" : "bg-fill"}`}>결과 공유</button>}
-      </div>
-      {open && <div className="mt-4 border-t border-line pt-4"><SharePanel analysisId={data.id} /></div>}
-    </section>
+    <Link href={`/my/${watch}`} className="press flex min-h-14 items-center justify-between fig-card px-5 text-[15px] font-bold">내 자산에서 보기<span aria-hidden className="text-subtle">›</span></Link>
   );
-}
-
-// 위에 붙어 따라오는 구역 이동 탭. 지금 보이는 구역을 표시한다.
-function Explain({ title, children }: { title: string; children: React.ReactNode }) {
-  return <div className="mt-1"><Tip title={title} label={title}>{children}</Tip></div>;
 }
 
 function CompareTable({ data, cmp }: { data: Analysis; cmp: Compare }) {
@@ -332,43 +315,24 @@ function CompareTable({ data, cmp }: { data: Analysis; cmp: Compare }) {
             </tr>
           ))}
           <tr className="border-t-2 border-ink/15 text-[14px] sm:text-[15px]">
-            <th scope="row" className="py-3 pr-2 text-left font-extrabold">남는 돈</th>
-            <td className={`py-3 pr-2 font-extrabold ${better === "H" ? "text-brand-strong" : ""}`}>{w(b.N_H)}</td>
-            <td className={`py-3 font-extrabold ${better === "L" ? "text-brand-strong" : ""}`}>{known ? w(b.N_L) : "—"}</td>
+            <th scope="row" className="py-3 pr-2 text-left font-bold">남는 돈</th>
+            <td className={`py-3 pr-2 font-bold ${better === "H" ? "text-brand-strong" : ""}`}>{w(b.N_H)}</td>
+            <td className={`py-3 font-bold ${better === "L" ? "text-brand-strong" : ""}`}>{known ? w(b.N_L) : "—"}</td>
           </tr>
         </tbody>
       </table>
       {known && cmp.overlap && <p className="mt-1 text-[13px] text-warn">예상 범위가 겹쳐서 결과가 바뀔 수 있어요.</p>}
-      <div className="mt-2">
-        <Explain title="계산식·범위·빠진 비용">
-          <p>그대로 팔 때 = 예상 판매가 − 중개보수 (범위 {pair(cmp.ranges.N_H)})</p>
-          {known && <p>철거 후 = 예상 땅값 − 예상 철거비 − 중개보수 (범위 {pair(cmp.ranges.N_L)})</p>}
-          <p>중개보수: {r.brokerageRule.name}({r.brokerageRule.effective} 시행) 상한요율.</p>
-          <p>빠진 비용: 세금, 보유·관리비, 금융비, 짐 정리비, 과거 취득비용, 대출·보증금 정산. 최종 실수령액이 아니에요.</p>
-        </Explain>
-      </div>
+      <p className="mt-3 text-[13px] text-subtle">세금과 짐 정리비 등은 빠져 있어요.</p>
     </div>
   );
 }
 
-// 철거비 손익분기점 하나만: 철거비가 이 금액보다 적으면 철거 후 판매가 유리
-function Breakeven({ cmp, known }: { cmp: Compare; known: boolean; costsComplete?: boolean }) {
-  const b = cmp.base;
+// 철거비가 이보다 적으면 철거 후 판매가 유리
+function Breakeven({ cmp }: { cmp: Compare }) {
+  const v = cmp.base.D_star;
   return (
-    <section className="panel" aria-labelledby="be">
-      <p id="be" className="text-[14px] font-bold text-subtle">철거비 손익 기준</p>
-      {b.D_star <= 0 ? (
-        <p className="mt-1 text-[15px] font-bold">철거비가 없어도 그대로 파는 쪽이 나아요</p>
-      ) : (
-        <>
-          <p className="num-in tabular mt-1 text-[24px] font-extrabold">{formatWon(b.D_star)}</p>
-          <p className="text-[14px] text-muted">이보다 적게 들면 철거가 이득{known && <>, 예상 <b className="tabular text-ink">{formatWon(b.D)}</b></>}</p>
-        </>
-      )}
-      <Explain title="계산식">
-        <p>기준 금액 = 예상 땅값 − 예상 판매가 − (땅 중개보수 − 집 중개보수)</p>
-        <p>= {formatWon(b.L)} − {formatWon(b.H)} − ({formatWon(b.M_L)} − {formatWon(b.M_H)})</p>
-      </Explain>
+    <section className="panel">
+      <p className="text-[15px] text-muted">{v <= 0 ? "철거비가 없어도 그대로 파는 쪽이 나아요" : <>철거비가 <b className="tabular text-ink">{formatWon(v)}</b>보다 적으면 철거가 더 남아요</>}</p>
     </section>
   );
 }
@@ -388,7 +352,7 @@ function DataIssue({ data, onDone }: { data: Analysis; onDone: (a: Analysis) => 
   }
   const t = { failed: "주변 거래를 불러오지 못해 임시로 계산했어요", partial: "일부 달의 거래가 빠졌어요", stale: "저장해 둔 주변 거래로 계산했어요" }[data.dataIssue];
   return (
-    <div role="status" className="rounded-[9px] bg-warn-soft p-4">
+    <div role="status" className="rounded-[14px] bg-warn-soft p-4">
       <p className="text-[15px] font-bold text-warn">{t}</p>
       <div className="mt-2 flex items-center gap-3">
         <Button variant="secondary" className="shrink-0 whitespace-nowrap" disabled={busy} onClick={() => void retry()}>{busy ? "불러오는 중…" : "다시 불러오기"}</Button>
@@ -404,18 +368,15 @@ function NextSteps({ go, better }: { go: (t: Tab) => void; better: "broker" | "d
     ["철거 진행하기", "철거 견적·지원금", "demolish"],
   ];
   return (
-    <section aria-labelledby="next">
-      <h2 id="next" className="text-[24px] font-bold leading-tight text-black">어떤 업체가 필요하세요?</h2>
-      <ul className="mt-4 space-y-4">
+    <section aria-labelledby="next" className="panel">
+      <h2 id="next" className="text-[18px] font-bold">다음에 할 일</h2>
+      <ul className="mt-2 divide-y divide-line">
         {steps.map(([k, t, tab]) => (
           <li key={t}>
             <button type="button" onClick={() => { go(tab); toTabs(); }}
-              className="press fig-pick relative block w-full px-5 py-3.5 text-left">
-              <span className="block text-[13px] font-semibold">{k}</span>
-              <span className="block text-[17px] font-semibold">{t}</span>
-              {better === tab && (
-                <span className="absolute right-5 top-0 h-[34px] w-[30px] bg-[url(/design/ribbon.svg)] bg-[length:100%_100%] pt-1 text-center text-[12px] font-semibold text-white">추천</span>
-              )}
+              className="press flex min-h-16 w-full items-center justify-between gap-3 text-left">
+              <span><span className="block text-[16px] font-bold">{t}{better === tab && <span className="ml-2 rounded-full bg-brand-soft px-2 py-0.5 text-[12px] text-brand-strong">추천</span>}</span><span className="block text-[13px] text-subtle">{k}</span></span>
+              <span aria-hidden className="text-subtle">›</span>
             </button>
           </li>
         ))}
@@ -424,14 +385,13 @@ function NextSteps({ go, better }: { go: (t: Tab) => void; better: "broker" | "d
   );
 }
 
-const AGREE = { good: "세 방법이 비슷해요", check: "방법별 차이가 커요", single: "한 가지 방법으로만 계산했어요" } as const;
 
 
 /** 상태 점수: 기본 예상가 → 항목별 +/− → 최종 예상가 */
 function ScoreBar({ lo, hi, base, score }: { lo: number; hi: number; base: number; score: number }) {
   return (
     <div className="mt-3">
-      <div className="relative h-2.5 rounded-full bg-gradient-to-r from-[#f0cabf] via-[#dacfcb] to-[#cf8a79]" role="img"
+      <div className="relative h-2.5 rounded-full bg-fill-strong" role="img"
         aria-label={`집 상태 점수 ${score}점(100점 만점)`}>
         <span className="absolute left-1/2 top-1/2 h-4 w-0.5 -translate-y-1/2 bg-muted/50" aria-hidden />
         <span className="absolute top-1/2 h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand-strong shadow ring-2 ring-white transition-[left] duration-500"
@@ -451,9 +411,9 @@ function ConditionBreakdown({ base, final, c, range }: { base: number; final: nu
   const pts = (i: ConditionAssessment["items"][number]) => i.points ?? i.score;
   return (
     <div className="mt-3">
-      <p className="whitespace-nowrap text-[14px] font-extrabold">집 상태 점수 {c.score != null && <span className="tabular text-[18px] text-brand-strong">{c.score}점</span>}<span className="text-[13px] font-bold text-subtle"> / 100</span><Tip title="집 상태 점수"><p>모든 집은 50점에서 시작해요. 50점은 공공자료로 계산한 값 그대로예요.</p><p>1점 내려갈 때마다 0.5% 낮아지고, 1점 올라갈 때마다 0.24% 높아져요. 가장 낮으면 −25%, 가장 높으면 +12%예요.</p><p>주변 집 거래가 최근 2년에 5건 이하면 살 사람이 적다고 보고 점수를 낮춰요(3~5건 −4점, 1~2건 −8점, 없음 −14점). 땅도 잘 안 팔리면 절반만 낮춰요. 그만큼 철거 후 땅으로 파는 쪽이 유리해져요.</p><p>‘질문 답 바꾸기’에서 집 상태를 더 알려 주면 정확해져요.</p></Tip></p>
+      <p className="whitespace-nowrap text-[14px] font-bold">집 상태 점수 {c.score != null && <span className="tabular text-[18px] text-brand-strong">{c.score}점</span>}<span className="text-[13px] font-bold text-subtle"> / 100</span><Tip title="집 상태 점수"><p>모든 집은 50점에서 시작해요. 집 상태가 좋으면 오르고, 문제가 있으면 내려가요.</p></Tip></p>
             {range && c.score != null && <ScoreBar lo={range.min} hi={range.max} base={base} score={c.score} />}
-      <details className="group mt-3 rounded-[9px] bg-fill px-4 py-1">
+      <details className="group mt-3 rounded-[14px] bg-fill px-4 py-1">
       <summary className="flex cursor-pointer list-none items-center justify-between text-[15px] font-bold">점수 내역 <span aria-hidden className="transition-transform group-open:rotate-90">›</span></summary>
       <ul className="mt-2 space-y-1.5 text-[14px]">
         <li className="flex justify-between text-muted"><span>기본 점수</span><span className="tabular font-semibold">50점</span></li>
@@ -471,12 +431,12 @@ function ConditionBreakdown({ base, final, c, range }: { base: number; final: nu
         ))}
         {c.notes && c.heard?.length === 0 && <li className="text-[13px] text-subtle">{c.source === "ai" ? "AI가 쓴 글에서 점수에 넣을 내용을 찾지 못했어요." : "AI가 글을 읽지 못해 키워드로 찾았지만 없었어요."}</li>}
         {c.items.length === 0 && <li className="text-[13px] text-subtle">가격에 영향을 줄 상태가 없었어요.</li>}
-        {c.score != null && <li className="flex justify-between border-t border-line pt-1.5 font-extrabold"><span>합계</span><span className="tabular">{c.score}점</span></li>}
+        {c.score != null && <li className="flex justify-between border-t border-line pt-1.5 font-bold"><span>합계</span><span className="tabular">{c.score}점</span></li>}
       </ul>
       <div className="mt-3 rounded-lg bg-surface px-3 py-2.5 text-[14px]">
-        <p className="flex justify-between text-muted"><span>공공자료 기본 예상가</span><span className="tabular">{formatWon(base)}</span></p>
-        <p className="mt-1 flex items-baseline justify-between text-[15px] font-extrabold">
-          <span>확정 예상가 <span className={`tabular text-[13px] ${pct > 0 ? "text-good" : pct < 0 ? "text-bad" : "text-subtle"}`}>{pct > 0 ? "+" : ""}{pct}%</span></span>
+        <p className="flex justify-between text-muted"><span>상태 반영 전</span><span className="tabular">{formatWon(base)}</span></p>
+        <p className="mt-1 flex items-baseline justify-between text-[15px] font-bold">
+          <span>최종 예상가 <span className={`tabular text-[13px] ${pct > 0 ? "text-good" : pct < 0 ? "text-bad" : "text-subtle"}`}>{pct > 0 ? "+" : ""}{pct}%</span></span>
           <span className="tabular">{formatWon(final)}</span>
         </p>
       </div>
@@ -500,7 +460,7 @@ function Trades({ decisions }: { decisions: Reference["decisions"] }) {
   );
   return (
     <div className="mt-3">
-      <details className="group rounded-[9px] bg-fill px-4">
+      <details className="group rounded-[14px] bg-fill px-4">
         <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between text-[15px] font-bold">
           참고한 주변 거래 {used.length}건 <span aria-hidden className="transition-transform group-open:rotate-90">›</span>
         </summary>
@@ -524,40 +484,17 @@ function RefCard({ r, title }: { r: Reference; title: string }) {
   return (
     <div className="py-5 first:pt-3 last:pb-0">
       <p className="text-[14px] font-bold text-subtle">{title}</p>
-      <p className="num-in tabular mt-1 text-[22px] font-extrabold">{r.value == null ? "산정 보류" : formatWon(r.value)}</p>
+      <p className="num-in tabular mt-1 text-[22px] font-bold">{r.value == null ? "산정 보류" : formatWon(r.value)}</p>
       {r.condition && r.baseValue != null && <ConditionBreakdown base={r.baseValue} final={r.value!} c={r.condition} range={r.baseRange} />}
       {r.condition && r.baseRange ? null : r.condition && r.range ? (
         <p className="text-[13px] text-subtle">상태 반영 범위 {formatWon(r.range.min)} ~ {formatWon(r.range.max)}</p>
       ) : est && v?.range ? (
-        <p className="text-[13px] text-subtle">추정 범위 {formatWon(v.range.min)} ~ {formatWon(v.range.max)}
-          {v.agreement && <span className={v.agreement === "check" ? " font-bold text-warn" : ""}> · {AGREE[v.agreement]}</span>}</p>
+        <p className="text-[13px] text-subtle">예상 범위 {formatWon(v.range.min)} ~ {formatWon(v.range.max)}</p>
       ) : (
-        <p className="text-[13px] text-subtle">{r.status === "median" ? `${r.sampleSize}건 단가 중앙값` : r.status === "single" ? "단일 사례 환산값" : "자료 부족"}
-          {r.range && ` · 관측 범위 ${formatWon(r.range.min)} ~ ${formatWon(r.range.max)}`}</p>
+        <p className="text-[13px] text-subtle">{r.status === "median" ? `주변 거래 ${r.sampleSize}건 기준` : r.status === "single" ? "주변 거래 1건 기준" : "자료가 부족해요"}
+          {r.range && `, ${formatWon(r.range.min)} ~ ${formatWon(r.range.max)}`}</p>
       )}
-      {est && v && (
-        <details className="group mt-3 rounded-[9px] bg-fill px-4 py-1">
-          <summary className="flex cursor-pointer list-none items-center justify-between text-[15px] font-bold">
-            어떻게 계산했나요? <span aria-hidden className="transition-transform group-open:rotate-90">›</span>
-          </summary>
-        <div className="mt-2 space-y-2">
-          <ul className="space-y-1.5 text-[14px]">
-            {v.methods.filter((m) => m.value).map((m) => (
-              <li key={m.key} className="rounded-lg bg-fill px-3 py-2">
-                <span className="flex items-baseline justify-between gap-2">
-                  <b>{m.name}</b>
-                  <span className="tabular font-bold">{formatWon(m.value!)}{m.share != null && <span className="ml-1 text-[12px] font-normal text-subtle">반영 {Math.round(m.share * 100)}%</span>}</span>
-                </span>
-                <span className="block text-[13px] text-muted">{m.detail}</span>
-              </li>
-            ))}
-          </ul>
-          <p className="text-[13px] text-muted">이 땅의 보정: {v.factors.map((f) => `${f.label} ${f.factor === 1 ? "±0%" : `${f.factor > 1 ? "+" : ""}${Math.round((f.factor - 1) * 100)}%`}`).join(", ")}</p>
-          {r.notes.map((n) => <p key={n} className="text-[13px] text-warn">{n}</p>)}
-          {r.extended && <p className="text-[13px] text-muted">{r.extended.note}: {r.extended.sampleSize}건 · {formatWon(r.extended.value)}</p>}
-        </div>
-        </details>
-      )}
+      {est && v?.agreement === "check" && <p className="mt-2 text-[14px] text-warn">자료마다 차이가 커서 오차가 클 수 있어요.</p>}
       {!est && r.notes.map((n) => <p key={n} className="mt-1 text-[13px] text-warn">{n}</p>)}
       {r.decisions.some((d) => d.included) && (
 <Trades decisions={r.decisions} />
@@ -570,7 +507,7 @@ function RefCard({ r, title }: { r: Reference; title: string }) {
 function Programs() {
   return (
     <section aria-labelledby="prog" className="panel">
-      <h2 id="prog" className="text-[18px] font-extrabold">철거비 지원 받기<Tip title="철거비 지원"><p>구·군청이 빈집 철거비 일부를 지원해요. 빈집애는 정부의 통합 신청 창구이고, 심사와 지원은 구·군청이 해요.</p></Tip></h2>
+      <h2 id="prog" className="text-[18px] font-bold">철거비 지원 받기<Tip title="철거비 지원"><p>구·군청이 빈집 철거비 일부를 지원해요. 빈집애는 정부의 통합 신청 창구이고, 심사와 지원은 구·군청이 해요.</p></Tip></h2>
             <BinzibeLink />
     </section>
   );
@@ -600,7 +537,7 @@ function PriceTrend({ data }: { data: Analysis }) {
   if (!off.length && !tr.length) {
     return (
       <section aria-labelledby="trend" className="panel">
-        <h2 id="trend" className="text-[18px] font-extrabold">가격 변동</h2>
+        <h2 id="trend" className="text-[18px] font-bold">가격 변동</h2>
         <p className="mt-2 text-[14px] text-muted">이 분석에는 가격 기록이 없어요. 주소를 다시 조회하면 연도별 공식 가격과 동네 거래 흐름을 볼 수 있어요.</p>
       </section>
     );
@@ -610,7 +547,7 @@ function PriceTrend({ data }: { data: Analysis }) {
   return (
     <section aria-labelledby="trend" className="panel space-y-6">
       <div>
-        <h2 id="trend" className="text-[18px] font-extrabold">가격 변동<Tip title="가격 변동"><p>지금까지의 기록이에요. 앞으로의 가격을 예측한 값이 아니에요.</p><p>공시가격은 정부가 매년 정하는 값이라 실제 거래가보다 보통 낮아요. 집 공시가격은 단독·다가구 주택만 있어요.</p><p>거래가 적은 분기는 값이 크게 흔들리고, 거래가 없으면 값이 없어요.</p></Tip></h2>
+        <h2 id="trend" className="text-[18px] font-bold">가격 변동<Tip title="가격 변동"><p>지금까지의 기록이에요. 앞으로의 가격을 예측한 값이 아니에요.</p><p>공시가격은 정부가 매년 정하는 값이라 실제 거래가보다 보통 낮아요. 집 공시가격은 단독·다가구 주택만 있어요.</p><p>거래가 적은 분기는 값이 크게 흔들리고, 거래가 없으면 값이 없어요.</p></Tip></h2>
         <p className="mt-1 text-[14px] text-subtle">{summary && <>최근 5년 <b className="text-ink">{summary}</b></>}</p>
       </div>
       {off.length > 0 && (
@@ -640,12 +577,12 @@ function DemolitionEstimate({ data }: { data: Analysis }) {
   return (
     <section aria-labelledby="demo-est" className="panel">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="demo-est" className="text-[18px] font-extrabold">예상 철거비</h2>
+        <h2 id="demo-est" className="text-[18px] font-bold">예상 철거비</h2>
         <span className="text-[13px] font-bold text-subtle">견적 아님</span>
       </div>
-      <p className="num-in tabular mt-1 text-[24px] font-extrabold">{formatWon(e.min)} ~ {formatWon(e.max)}</p>
-      <p className="mt-1 text-[14px] text-muted">계산값 <b className="tabular text-ink">{formatWon(e.mid)}</b></p>
-      <ul className="mt-3 space-y-1 text-[14px]">
+      <p className="num-in tabular mt-1 text-[24px] font-bold">{formatWon(e.min)} ~ {formatWon(e.max)}</p>
+      <details className="group mt-3 rounded-[14px] bg-fill px-4"><summary className="flex min-h-12 cursor-pointer list-none items-center justify-between text-[15px] font-bold">항목별로 보기<span aria-hidden className="transition-transform group-open:rotate-90">›</span></summary>
+      <ul className="space-y-1 pb-3 text-[14px]">
         {e.items.map((i) => (
           <li key={i.label} className="flex flex-wrap items-baseline justify-between gap-x-3 border-t border-line pt-1.5 first:border-t-0">
             <span><b>{i.label}</b> <span className="text-subtle">{i.note}</span></span>
@@ -653,6 +590,7 @@ function DemolitionEstimate({ data }: { data: Analysis }) {
           </li>
         ))}
       </ul>
+      </details>
     </section>
   );
 }
@@ -707,14 +645,14 @@ function BrokerConnect({ data, user }: { data: Analysis; user: User | null }) {
       </span>
       <span className="flex shrink-0 gap-1.5">
         {mapLinks(o).map(([label, href]) => (
-          <a key={label} href={href} target="_blank" rel="noopener noreferrer" className="grid min-h-11 place-items-center rounded-[9px] bg-fill px-3 text-[14px] font-bold hover:bg-fill-strong">{label}</a>
+          <a key={label} href={href} target="_blank" rel="noopener noreferrer" className="grid min-h-11 place-items-center rounded-[14px] bg-fill px-3 text-[14px] font-bold hover:bg-fill-strong">{label}</a>
         ))}
       </span>
     </li>
   );
   return (
     <section aria-labelledby="broker" className="panel">
-      <h2 id="broker" className="text-[18px] font-extrabold">공인중개사 연결</h2>
+      <h2 id="broker" className="text-[18px] font-bold">공인중개사 연결</h2>
       <p className="mt-1 text-[14px] text-muted">내 정보는 업체에 보내지 않아요.</p>
       {state === "login" && (
         <div className="mt-3 rounded-xl bg-fill p-4">
@@ -732,19 +670,19 @@ function BrokerConnect({ data, user }: { data: Analysis; user: User | null }) {
       {state === "error" && msg && <Notice tone="bad">{msg}</Notice>}
       {state === "ok" && list && (
         <div className="mt-3 space-y-4">
-          <div className="flex items-center justify-between gap-3 rounded-[9px] bg-fill px-4 py-3">
+          <div className="flex items-center justify-between gap-3 rounded-[14px] bg-fill px-4 py-3">
             <Tip title="문의 문구" label="문의 문구 보기"><p>{inquiry}</p></Tip>
             <Button variant="secondary" onClick={() => void copy()}>{copied ? "복사했어요" : "문구 복사"}</Button>
           </div>
           {list.sameDong.length > 0 && (
             <div>
-              <p className="text-[14px] font-extrabold">{list.dong} 사무소 {list.sameDong.length}곳{list.sortedBy === "distance" && <span className="ml-1 text-[13px] font-bold text-subtle">가까운 순</span>}</p>
+              <p className="text-[14px] font-bold">{list.dong} 사무소 {list.sameDong.length}곳{list.sortedBy === "distance" && <span className="ml-1 text-[13px] font-bold text-subtle">가까운 순</span>}</p>
               <ul className="mt-1">{list.sameDong.map((o) => <Row key={o.regNo + o.name} o={o} />)}</ul>
             </div>
           )}
           {list.nearby.length > 0 && (
             <details open={list.sameDong.length === 0}>
-              <summary className="cursor-pointer text-[14px] font-extrabold">{list.sgg}의 다른 사무소 보기</summary>
+              <summary className="cursor-pointer text-[14px] font-bold">{list.sgg}의 다른 사무소 보기</summary>
               <ul className="mt-1">{list.nearby.map((o) => <Row key={o.regNo + o.name} o={o} />)}</ul>
             </details>
           )}

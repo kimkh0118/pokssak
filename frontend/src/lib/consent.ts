@@ -8,13 +8,13 @@ export const CONSENT_ITEMS: { key: ConsentKey; label: string; required: boolean;
   { key: "age14", label: "만 14세 이상이에요", required: true },
   { key: "terms", label: "서비스 이용약관 동의", required: true, doc: "terms" },
   { key: "privacy", label: "개인정보 수집·이용 동의", required: true, doc: "privacy" },
-  { key: "notify", label: "내 자산 가격 변동 알림 받기", required: false },
+  { key: "notify", label: "내 자산 가격·동네 거래 알림 받기", required: false },
 ];
 
 /** 개인정보 수집·이용 동의 화면에 그대로 보여주는 요약(개인정보처리방침과 같은 내용) */
 export const PRIVACY_SUMMARY = [
   { title: "수집 항목", body: "이메일, 구글 계정 식별값(구글 로그인 시), 비밀번호 해시(이메일 가입 시), 조회한 주소·답변·집 상태 설명·입력 금액, 내 자산, 알림 받을 기기 정보" },
-  { title: "이용 목적", body: "로그인, 처리 방안 비교 계산과 결과 저장, 집 상태 점수 산정(설명은 AI 서비스 Google Gemini 또는 Anthropic Claude로 전송될 수 있음), 내 자산 가격 변동 알림" },
+  { title: "이용 목적", body: "로그인, 처리 방안 비교 계산과 결과 저장, 집 상태 점수 산정(설명은 AI 서비스 Google Gemini 또는 Anthropic Claude로 전송될 수 있음), 내 자산 가격 변동과 동네 거래 알림" },
   { title: "보유 기간", body: "회원 탈퇴 때까지. 탈퇴하면 바로 지워요(더보기 → 회원 탈퇴)." },
   { title: "동의 거부", body: "동의하지 않을 수 있어요. 다만 필수 항목에 동의하지 않으면 서비스를 이용할 수 없어요." },
 ];

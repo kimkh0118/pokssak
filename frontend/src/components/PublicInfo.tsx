@@ -85,9 +85,20 @@ export function PublicInfo({ lookup, compact, onWall, onRetry, busy }: { lookup:
           {land.ok && <Row k="땅 넓이" v={pyeong(land.data.lndpclAr)} />}
           {land.ok && <Row k="앞 도로" v={roadText(land.data.roadSideCodeNm)} />}
         </div>
+      ) : b.error.kind === "no_result" ? (
+        <div role="alert" className="fig-card p-5">
+          <p className="text-[17px] font-bold">건축물대장에 등록된 건물이 없어요</p>
+          <p className="mt-1 text-[14px] text-muted">건물 넓이·층수·지은 해를 알 수 없어서 집값과 철거비를 계산하지 못해요.</p>
+          <ul className="mt-3 list-disc space-y-1 pl-5 text-[14px]">
+            <li>허가나 신고 없이 지은 오래된 집일 수 있어요</li>
+            <li>건물이 옆 번지로 등록돼 있을 수 있어요</li>
+            <li>새로 짓거나 허문 내용이 아직 반영되지 않았을 수 있어요</li>
+          </ul>
+          <p className="mt-3 text-[14px] font-bold">구청 건축과나 정부24에서 건축물대장을 확인해 보세요.</p>
+        </div>
       ) : <ProviderErrorBox error={b.error} title="건축물대장" onRetry={onRetry} busy={busy} />}
       {!land.ok && <ProviderErrorBox error={land.error} title="토지 자료" onRetry={b.ok ? onRetry : undefined} busy={busy} />}
-      <details className="group rounded-[9px] bg-white shadow-[2px_2px_10px_rgba(0,0,0,.15)] px-4 py-1 text-[14px]">
+      <details className="group rounded-[14px] bg-white px-4 py-1 text-[14px]">
         <summary className="flex cursor-pointer list-none items-center justify-between font-bold text-muted">
           자세한 공공자료 <span aria-hidden className="transition-transform group-open:rotate-90">›</span>
         </summary>

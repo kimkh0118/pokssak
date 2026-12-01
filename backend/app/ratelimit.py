@@ -15,11 +15,9 @@ RULES = [
     ("update", "PUT", lambda p: p.startswith("/api/analyses/"), 10, 60, 300),
     ("refresh", "POST", lambda p: p.startswith("/api/analyses/") and p.endswith("/refresh"), 4, 20, 100),
     ("watch", "POST", lambda p: p.startswith("/api/lookups/"), 8, 40, 100),
-    ("share", "POST", lambda p: p.startswith("/api/analyses/") and p.endswith("/share"), 10, 40, 100),
     ("inquiry", "POST", lambda p: p == "/api/inquiries", 3, 15, 30),
     ("brokers", "GET", lambda p: p.startswith("/api/analyses/") and p.endswith("/brokers"), 10, 60, 100),
     ("auth", "POST", lambda p: p in ("/api/auth/login", "/api/auth/signup"), 5, 20, 100),
-    ("shared", "GET", lambda p: p.startswith("/api/shared/"), 30, 200, 3000),
 ]
 _hits: dict[str, deque] = {}
 _lock = threading.Lock()

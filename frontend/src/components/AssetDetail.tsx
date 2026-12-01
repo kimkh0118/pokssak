@@ -1,18 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { verdictOf, type Base } from "@/lib/compare";
 import { PLAN_LABEL, STEPS, summary, type Plan, type Progress } from "@/lib/plans";
+import { formatWon } from "@/lib/format";
 import { toast } from "@/lib/toast";
 import { AddressPlate, plateTitle } from "./AddressSign";
 import { CompareBars, verdictText } from "./CompareBars";
-import { SharePanel } from "./SharePanel";
 import { Notice } from "./ui";
 
-export type Detail = { id: string; analysisId: string; roadAddr: string; jibunAddr: string; draft: boolean; base: Base | null; blocked: boolean; demolitionKnown: boolean; progress: Progress };
+export type Detail = { id: string; analysisId: string; roadAddr: string; jibunAddr: string; draft: boolean; base: Base | null; blocked: boolean; demolitionKnown: boolean; progress: Progress; dong: string;
+  areaTrades: { dealDate: string; umdNm: string; amountWon: number; landArea: number | null; buildYear: number | null }[] };
 
 export function AssetDetail({ id }: { id: string }) {
   const router = useRouter();
@@ -52,7 +53,7 @@ export function AssetDetail({ id }: { id: string }) {
 function NoCalc({ d }: { d: Detail }) {
   return (
     <section className="panel">
-      <p className="text-[17px] font-extrabold">{d.blocked ? "권리·대상 문제를 먼저 정리해야 해요" : "아직 금액을 계산할 수 없어요"}</p>
+      <p className="text-[17px] font-bold">{d.blocked ? "권리·대상 문제를 먼저 정리해야 해요" : "아직 금액을 계산할 수 없어요"}</p>
       <p className="mt-1 text-[14px] text-muted">{d.blocked ? "결과 화면에서 이유를 확인해 주세요." : "비교할 주변 거래가 부족해요."}</p>
       <Link href={`/analyses/${d.analysisId}`} className="press mt-4 flex h-12 items-center justify-center fig-cta">결과 보기</Link>
     </section>
@@ -60,7 +61,6 @@ function NoCalc({ d }: { d: Detail }) {
 }
 
 function Home({ d, save, remove }: { d: Detail; save: (b: Record<string, unknown>) => Promise<boolean>; remove: () => void }) {
-  const [open, setOpen] = useState(useSearchParams().get("tab") === "share");
   const [busy, setBusy] = useState(false);
   const { base: b, progress: p } = d;
   const best = b && d.demolitionKnown ? verdictOf(b) : null;
@@ -75,21 +75,17 @@ function Home({ d, save, remove }: { d: Detail; save: (b: Record<string, unknown
             <h2 id="v" className="mt-1 text-[21px] font-bold leading-snug">{d.demolitionKnown ? verdictText(b) : "철거비를 알아야 비교할 수 있어요"}</h2>
           </div>
           {d.demolitionKnown && <CompareBars b={b} />}
-          {d.draft && <Link href={`/analyses/${d.analysisId}`} className="flex min-h-11 items-center justify-between rounded-[9px] bg-warn-soft px-3.5 text-[14px] font-bold text-warn">질문에 답하면 더 정확해져요<span aria-hidden>›</span></Link>}
-          <div className="grid grid-cols-2 gap-2">
-            <Link href={`/analyses/${d.analysisId}`} className="press grid min-h-11 place-items-center rounded-[9px] bg-fill text-[15px] font-bold">전체 결과</Link>
-            <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={`press min-h-11 rounded-[9px] text-[15px] font-bold ${open ? "bg-ink text-white" : "bg-fill"}`}>공유</button>
-          </div>
-          {open && <div className="border-t border-line pt-4"><SharePanel analysisId={d.analysisId} /></div>}
+          {d.draft && <Link href={`/analyses/${d.analysisId}`} className="flex min-h-11 items-center justify-between rounded-[14px] bg-warn-soft px-3.5 text-[14px] font-bold text-warn">질문에 답하면 더 정확해져요<span aria-hidden>›</span></Link>}
+            <Link href={`/analyses/${d.analysisId}`} className="press grid min-h-11 place-items-center rounded-[14px] bg-fill text-[15px] font-bold">전체 결과</Link>
         </section>
       ) : <NoCalc d={d} />}
 
       <section className="fig-card p-5" aria-labelledby="plan">
-        <h2 id="plan" className="text-[18px] font-extrabold">어떻게 처리할까요?</h2>
+        <h2 id="plan" className="text-[18px] font-bold">어떻게 처리할까요?</h2>
         <div role="radiogroup" aria-labelledby="plan" className="mt-3 grid grid-cols-2 gap-2">
           {(["house", "land"] as Plan[]).map((k) => (
             <button key={k} type="button" role="radio" aria-checked={p.plan === k} disabled={busy} onClick={() => void run({ plan: k })}
-              className={`press min-h-14 rounded-[9px] px-2 text-[16px] font-bold ${p.plan === k ? "bg-brand text-white" : "bg-fill"}`}>
+              className={`press min-h-14 rounded-[14px] px-2 text-[16px] font-bold ${p.plan === k ? "bg-brand text-white" : "bg-fill"}`}>
               {PLAN_LABEL[k]}{best === k && <span className={`block text-[13px] font-medium ${p.plan === k ? "text-white/85" : "text-brand-strong"}`}>폭싹 추천</span>}
             </button>
           ))}
@@ -107,7 +103,7 @@ function Home({ d, save, remove }: { d: Detail; save: (b: Record<string, unknown
                       <input type="checkbox" className="h-6 w-6 shrink-0 accent-[var(--brand)]" checked={on} disabled={busy} onChange={(e) => void run({ step: t.key, on: e.target.checked })} />
                       <span className={on ? "text-subtle line-through" : ""}><b className="block text-[15px]">{t.title}</b>{!on && <span className="text-[13px] text-subtle">{t.hint}</span>}</span>
                     </label>
-                    {t.tab && !on && <Link href={`/analyses/${d.analysisId}?tab=${t.tab}`} className="press grid min-h-11 shrink-0 place-items-center rounded-[9px] bg-fill px-3 text-[14px] font-bold">알아보기</Link>}
+                    {t.tab && !on && <Link href={`/analyses/${d.analysisId}?tab=${t.tab}`} className="press grid min-h-11 shrink-0 place-items-center rounded-[14px] bg-fill px-3 text-[14px] font-bold">알아보기</Link>}
                   </li>
                 );
               })}
@@ -115,6 +111,21 @@ function Home({ d, save, remove }: { d: Detail; save: (b: Record<string, unknown
           </div>
         ) : <p className="mt-3 text-[14px] text-subtle">고르면 해야 할 일을 순서대로 알려드려요.</p>}
       </section>
+
+      {d.areaTrades.length > 0 && (
+        <section className="fig-card p-5" aria-labelledby="area">
+          <h2 id="area" className="text-[18px] font-bold">{d.dong}에서 팔린 집</h2>
+          <ul className="mt-1 divide-y divide-line">
+            {d.areaTrades.map((t, i) => (
+              <li key={i} className="flex items-baseline justify-between gap-3 py-3">
+                <span><b className="tabular block text-[17px]">{formatWon(t.amountWon)}</b><span className="text-[13px] text-subtle">{[t.landArea && `땅 ${t.landArea}㎡`, t.buildYear && `${t.buildYear}년 지음`].filter(Boolean).join(", ")}</span></span>
+                <span className="tabular shrink-0 text-[14px] text-muted">{t.dealDate.replaceAll("-", ".")}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="text-[13px] text-subtle">새로 팔린 집이 있으면 알려드려요. 정확한 위치는 공개되지 않아요.</p>
+        </section>
+      )}
 
       <NameForm name={p.nickname} save={save} />
       <div className="flex justify-center gap-2">
@@ -136,8 +147,8 @@ function NameForm({ name, save }: { name: string | null; save: (b: Record<string
     <form className="fig-card p-4" onSubmit={async (e) => { e.preventDefault(); if (!same && await save({ nickname: v.trim() || null })) { (document.activeElement as HTMLElement | null)?.blur(); toast("집 이름을 저장했어요"); } }}>
       <label htmlFor="nick" className="text-[15px] font-bold">집 이름</label>
       <div className="mt-2 flex gap-2">
-        <input id="nick" value={v} maxLength={20} onChange={(e) => setV(e.target.value)} placeholder="예: 할머니 집" className="h-11 min-w-0 flex-1 rounded-[9px] bg-fill px-3.5 text-[16px] outline-none focus-visible:outline-2 focus-visible:outline-brand" />
-        <button type="submit" disabled={same} className="press min-h-11 shrink-0 rounded-[9px] bg-ink px-4 text-[15px] font-bold text-white disabled:bg-fill disabled:text-subtle">저장</button>
+        <input id="nick" value={v} maxLength={20} onChange={(e) => setV(e.target.value)} placeholder="예: 할머니 집" className="h-11 min-w-0 flex-1 rounded-[14px] bg-fill px-3.5 text-[16px] outline-none focus-visible:outline-2 focus-visible:outline-brand" />
+        <button type="submit" disabled={same} className="press min-h-11 shrink-0 rounded-[14px] bg-ink px-4 text-[15px] font-bold text-white disabled:bg-fill disabled:text-subtle">저장</button>
       </div>
     </form>
   );

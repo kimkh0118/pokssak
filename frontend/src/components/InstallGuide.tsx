@@ -13,7 +13,7 @@ function Steps({ guide }: { guide: { steps: React.ReactNode[]; note?: string } }
       <ol className="mt-2 space-y-2">
         {guide.steps.map((s, i) => (
           <li key={i} className="flex gap-2.5 text-[14px] leading-snug">
-            <span aria-hidden className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-sign text-[13px] font-extrabold text-white">{i + 1}</span>
+            <span aria-hidden className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-sign text-[13px] font-bold text-white">{i + 1}</span>
             <span className="pt-0.5">{s}</span>
           </li>
         ))}

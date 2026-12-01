@@ -3,8 +3,8 @@
 // 도로명 주소 표지판: 회색 테두리 흰 판 안의 남색 화살표(피그마)
 export function Plate({ children, size = "lg" }: { children: React.ReactNode; size?: "lg" | "md" }) {
   return (
-    <div className="rounded-[9px] border-2 border-[#999] bg-white p-[3px]">
-      <div className={`road-sign bg-sign ${size === "lg" ? "px-2.5 py-2.5 pr-8" : "px-2 py-1.5 pr-8"}`}>{children}</div>
+    <div>
+      <div className={`road-sign bg-sign ${size === "lg" ? "px-5 py-4 pr-10" : "px-2 py-1.5 pr-8"}`}>{children}</div>
     </div>
   );
 }
@@ -90,7 +90,7 @@ export function AddressSign({
         {busy ? "찾는 중…" : cta}
       </button>
       {example && <button type="button" disabled={busy} onClick={() => { onChange(EXAMPLE); onSubmit(EXAMPLE); }}
-        className="press flex min-h-12 w-full items-center justify-between gap-3 rounded-[9px] bg-white px-4 text-left ring-1 ring-line disabled:opacity-60">
+        className="press flex min-h-12 w-full items-center justify-between gap-3 rounded-[14px] bg-white px-4 text-left ring-1 ring-line disabled:opacity-60">
         <span className="text-[15px]"><span className="mr-2 text-muted">예시</span><b>{EXAMPLE}</b></span>
         <span className="shrink-0 text-[14px] font-bold text-brand-strong">이 주소로 해보기</span>
       </button>}

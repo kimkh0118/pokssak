@@ -42,8 +42,8 @@ export function MyAssets() {
   return (
     <div className="mx-auto max-w-md space-y-4 pb-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-[24px] font-extrabold">내 자산 {assets.length > 0 && <span className="text-subtle">{assets.length}</span>}</h1>
-        {assets.length > 0 && <Link href="/analyze" className="press grid min-h-11 place-items-center rounded-[9px] bg-white px-4 text-[14px] font-bold ring-1 ring-line">＋ 집 추가</Link>}
+        <h1 className="text-[24px] font-bold">내 자산 {assets.length > 0 && <span className="text-subtle">{assets.length}</span>}</h1>
+        {assets.length > 0 && <Link href="/analyze" className="press grid min-h-11 place-items-center rounded-[14px] bg-white px-4 text-[14px] font-bold ring-1 ring-line">＋ 집 추가</Link>}
       </div>
       {error ? <Notice tone="bad">{error}</Notice> : assets.length === 0 && (
         <div className="fig-card p-6 text-center">
@@ -67,7 +67,7 @@ export function MyAssets() {
                 {!d ? <span className="mt-3 block h-6 animate-pulse rounded bg-fill" /> : d === "failed" ? null : (
                   <span className={`mt-3 block text-[14px] ${s ? "text-muted" : "font-bold"}`}>{blocked ? "금액이 막혀 있어요. 이유 보고 고치기" : d.base && d.demolitionKnown ? verdictText(d.base) : "비교할 자료가 부족해요"}</span>
                 )}
-                {!s && !blocked && <span className="mt-3 flex min-h-11 items-center justify-center rounded-[9px] bg-fill text-[15px] font-bold">처리 방법 정하기</span>}
+                {!s && !blocked && <span className="mt-3 flex min-h-11 items-center justify-center rounded-[14px] bg-fill text-[15px] font-bold">처리 방법 정하기</span>}
               </Link>
             </li>
           );

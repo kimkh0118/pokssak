@@ -19,7 +19,7 @@ export function HomeWatchlist() {
   return (
     <section aria-labelledby="watch">
       <div className="flex items-baseline justify-between">
-        <h2 id="watch" className="text-[17px] font-extrabold">내 자산</h2>
+        <h2 id="watch" className="text-[17px] font-bold">내 자산</h2>
         <Link href="/my" className="text-[14px] font-bold text-subtle">전체 보기 ›</Link>
       </div>
       <ul className="mt-3 space-y-2">

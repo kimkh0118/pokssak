@@ -45,7 +45,7 @@ export function AnswersEditor({ data, onSaved }: { data: Analysis; onSaved: (a: 
     <label className="block text-[15px] font-bold">
       <span className="flex items-center justify-between gap-2">{label}{block[k as "usage"] && <span className="shrink-0 rounded-full bg-bad px-2.5 py-0.5 text-[12px] text-white">수정 필요</span>}</span>
       <select value={a[k] as string} onChange={(e) => { set(k, e.target.value as Answers[K]); if (k === "access") set("accessFrom", null); }}
-        className={`mt-1.5 block h-12 w-full rounded-[9px] border-r-12 border-transparent bg-white bg-clip-padding pl-3 text-[16px] font-normal ring-1 ${block[k as "usage"] ? "!ring-2 ring-bad" : "ring-line"}`}>
+        className={`mt-1.5 block h-12 w-full rounded-[14px] border-r-12 border-transparent bg-white bg-clip-padding pl-3 text-[16px] font-normal ring-1 ${block[k as "usage"] ? "!ring-2 ring-bad" : "ring-line"}`}>
         {Object.entries(QUESTIONS[k].options).map(([v, t]) => <option key={v} value={v}>{t}</option>)}
       </select>
       <Why text={block[k as "usage"]} />
@@ -62,13 +62,13 @@ export function AnswersEditor({ data, onSaved }: { data: Analysis; onSaved: (a: 
         {select("direction", "어떻게 팔고 싶으세요?")}
         <label className="block text-[15px] font-bold">비어 있던 기간(개월, 선택)
           <input type="number" min={0} value={a.vacancyMonths ?? ""} onChange={(e) => set("vacancyMonths", e.target.value === "" ? null : Number(e.target.value))}
-            className="mt-1.5 block h-12 w-full rounded-[9px] bg-white px-3 text-[16px] font-normal ring-1 ring-line" />
+            className="mt-1.5 block h-12 w-full rounded-[14px] bg-white px-3 text-[16px] font-normal ring-1 ring-line" />
         </label>
         <CheckList value={a.checks} onChange={(v) => set("checks", v)} />
         <label className="block text-[15px] font-bold">더 알려 줄 내용(선택)
           <textarea value={a.notes ?? ""} onChange={(e) => set("notes", e.target.value)} rows={4} maxLength={2000}
             placeholder="예: 비 오면 안방에 물이 새요. 작년에 보일러를 새로 바꿨어요."
-            className="mt-1 block w-full resize-none rounded-[9px] bg-white p-3.5 text-[16px] ring-1 ring-line font-normal leading-relaxed" />
+            className="mt-1 block w-full resize-none rounded-[14px] bg-white p-3.5 text-[16px] ring-1 ring-line font-normal leading-relaxed" />
         </label>
       </div>
       <div className="space-y-2 rounded-xl bg-fill p-3 text-[14px]">

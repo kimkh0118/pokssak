@@ -123,3 +123,10 @@ def test_잠금에서도_공유_링크는_열린다(monkeypatch):
         assert c.get("/api/shared/none").status_code == 404
         assert c.post("/api/analyses/x/share", json={}).status_code == 401
         assert c.get("/api/assets/x").status_code == 401
+
+
+def test_하루_한도는_관리자만_없다(monkeypatch):
+    from app import analyses
+    monkeypatch.setattr(settings, "member_daily_results", 0)
+    assert analyses.limit_reached({"id": "a", "isAdmin": False}, None) == "member"
+    assert analyses.limit_reached({"id": "b", "isAdmin": True}, None) is None

@@ -71,6 +71,8 @@ def refresh(analysis_id: str, user, guest) -> dict:
 
 def limit_reached(user: dict | None, guest: str | None) -> str | None:
     """새 결과를 더 볼 수 없으면 이유('guest'·'member'). 이미 본 결과를 다시 여는 것은 세지 않는다."""
+    if user and user.get("isAdmin"):  # 관리자는 한도 없음
+        return None
     if user:
         return "member" if ai_usage.used("result:" + ai_usage.digest(user["id"]), today_kst().isoformat()) >= settings.member_daily_results else None
     if not guest:

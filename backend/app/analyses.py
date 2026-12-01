@@ -90,7 +90,7 @@ def count_result(user: dict | None) -> None:
         ai_usage.add("result:" + ai_usage.digest(user["id"]), today_kst().isoformat())
 
 
-def create(lookup_id: str, answers: dict, scope: dict, user: dict | None, guest_token: str | None) -> dict:
+def create(lookup_id: str, answers: dict, scope: dict, user: dict | None, guest_token: str | None, later=None) -> dict:
     lk = get_lookup(lookup_id)
     if not lk:
         raise NotFound("조회 기록을 찾을 수 없습니다. 주소부터 다시 진행해 주세요.")
@@ -109,7 +109,7 @@ def create(lookup_id: str, answers: dict, scope: dict, user: dict | None, guest_
         c.execute("INSERT INTO analyses VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                   (aid, asset_id, lookup_id, user["id"] if user else None, None if user else token_hash(guest_token or ""),
                    dbm.dumps({**answers, "scope": scope}), engine.RULE_VERSION, now, now))
-    saved = save_asset(user, aid) if user else None
+    saved = save_asset(user, aid, later) if user else None
     return {"id": aid, "saved": saved}
 
 
@@ -129,12 +129,12 @@ def road_access(lk: dict) -> str | None:
     return "none" if "맹지" in name else None
 
 
-def watch_from_lookup(lookup_id: str, scope: dict, user: dict) -> dict:
+def watch_from_lookup(lookup_id: str, scope: dict, user: dict, later=None) -> dict:
     """정보 확인 단계에서 바로 내 자산으로 저장(질문은 나중에)."""
     lk = get_lookup(lookup_id)
     acc = road_access(lk) if lk else None
     answers = DRAFT_ANSWERS | ({"access": acc, "accessFrom": "road"} if acc else {})
-    out = create(lookup_id, answers, scope, user, None)
+    out = create(lookup_id, answers, scope, user, None, later)
     return {"analysisId": out["id"], "saved": out["saved"]}
 
 
@@ -146,7 +146,22 @@ def claim(user: dict, analysis_id: str, guest: str | None) -> None:
                       (user["id"], analysis_id, token_hash(guest)))
 
 
-def save_asset(user: dict, analysis_id: str) -> dict:
+def _run(later, fn, *args) -> None:
+    """기준 가격 계산처럼 화면에 바로 필요 없는 일은 응답을 보낸 뒤에 한다(later = BackgroundTasks.add_task)."""
+    later(fn, *args) if later else fn(*args)
+
+
+def _baseline(watch_id: str, analysis_id: str, moved: bool) -> None:
+    from . import pricewatch  # 예상 가격 기준값(이후 변동 알림의 비교 대상)
+    try:
+        if moved:  # 같은 집을 다시 조회해 답이 달라졌을 수 있다
+            pricewatch.rebase(analysis_id)
+        pricewatch.baseline(watch_id, analysis_id)
+    except Exception:  # noqa: BLE001 — 기준값 실패가 저장을 막지 않게
+        pass
+
+
+def save_asset(user: dict, analysis_id: str, later=None) -> dict:
     """로그인 사용자의 조회 완료 시 내 자산으로 자동 저장(같은 범위는 중복 저장하지 않음)."""
     with dbm.connect() as c:
         an = c.execute("SELECT asset_id FROM analyses WHERE id = ? AND owner_user_id = ?", (analysis_id, user["id"])).fetchone()
@@ -162,13 +177,7 @@ def save_asset(user: dict, analysis_id: str) -> dict:
             c.execute("INSERT INTO watched_assets VALUES (?, ?, ?, ?, ?, NULL)", (wid, user["id"], an["asset_id"], analysis_id, now_iso()))
             out = {"id": wid, "created": True}
             moved = False
-    from . import pricewatch  # 예상 가격 기준값(이후 변동 알림의 비교 대상)
-    if moved:  # 같은 집을 다시 조회해 답이 달라졌을 수 있다
-        pricewatch.rebase(analysis_id)
-    try:
-        pricewatch.baseline(out["id"], analysis_id)
-    except Exception:  # noqa: BLE001 — 기준값 실패가 저장을 막지 않게
-        pass
+    _run(later, _baseline, out["id"], analysis_id, moved)
     return out
 
 
@@ -191,7 +200,7 @@ def inputs_of(analysis_id: str) -> dict:
     return {r["field"]: dbm.loads(r["payload"]) for r in rows}
 
 
-def update(analysis_id: str, user, guest, inputs: dict | None, answers: dict | None) -> dict:
+def update(analysis_id: str, user, guest, inputs: dict | None, answers: dict | None, later=None) -> dict:
     row = _row(analysis_id, user, guest)
     with dbm.connect() as c:
         for field, payload in (inputs or {}).items():
@@ -210,7 +219,7 @@ def update(analysis_id: str, user, guest, inputs: dict | None, answers: dict | N
             c.execute("UPDATE analyses SET updated_at = ? WHERE id = ?", (now_iso(), analysis_id))
     if answers:
         from . import pricewatch
-        pricewatch.rebase(analysis_id)
+        _run(later, pricewatch.rebase, analysis_id)
     return get(analysis_id, user, guest)
 
 

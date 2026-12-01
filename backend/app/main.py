@@ -10,7 +10,7 @@ import secrets
 import time
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException, Query, Request, Response
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, RedirectResponse
 from pydantic import ValidationError
@@ -258,14 +258,14 @@ def refresh_analysis(analysis_id: str, request: Request):
 
 
 @app.post("/api/analyses")
-def create_analysis(body: CreateAnalysis, request: Request, response: Response):
+def create_analysis(body: CreateAnalysis, request: Request, response: Response, bg: BackgroundTasks):
     if (limited := _limit_response(request)) is not None:
         return limited
     user, guest = user_of(request), guest_of(request)
     if not user and not guest:
         guest = secrets.token_urlsafe(24)
         _cookie(response, auth.GUEST_COOKIE, guest, 365)
-    out = _wrap(lambda: analyses.create(body.lookupId, body.answers.model_dump(), body.scope.model_dump(), user, guest))
+    out = _wrap(lambda: analyses.create(body.lookupId, body.answers.model_dump(), body.scope.model_dump(), user, guest, bg.add_task))
     analyses.count_result(user)
     return {**out, "loggedIn": bool(user)}
 
@@ -395,7 +395,7 @@ def validate_inputs(raw: dict) -> dict:
 
 
 @app.put("/api/analyses/{analysis_id}")
-def update_analysis(analysis_id: str, body: UpdateAnalysis, request: Request):
+def update_analysis(analysis_id: str, body: UpdateAnalysis, request: Request, bg: BackgroundTasks):
     inputs = validate_inputs(body.inputs or {})
     answers = None
     if body.answers:
@@ -403,20 +403,20 @@ def update_analysis(analysis_id: str, body: UpdateAnalysis, request: Request):
             answers = Answers.model_validate(body.answers).model_dump()
         except ValidationError as e:
             raise HTTPException(400, f"답변을 확인해 주세요: {e.errors()[0]['msg']}")
-    return _wrap(lambda: analyses.update(analysis_id, user_of(request), guest_of(request), inputs, answers))
+    return _wrap(lambda: analyses.update(analysis_id, user_of(request), guest_of(request), inputs, answers, bg.add_task))
 
 
 # ---------------------------------------------------------------- 내 자산
 @app.post("/api/lookups/{lookup_id}/watch")
-def watch_lookup(lookup_id: str, body: Scope, request: Request):
-    return _wrap(lambda: analyses.watch_from_lookup(lookup_id, body.model_dump(), require_user(request)))
+def watch_lookup(lookup_id: str, body: Scope, request: Request, bg: BackgroundTasks):
+    return _wrap(lambda: analyses.watch_from_lookup(lookup_id, body.model_dump(), require_user(request), bg.add_task))
 
 
 @app.post("/api/analyses/{analysis_id}/save")
-def save(analysis_id: str, request: Request):
+def save(analysis_id: str, request: Request, bg: BackgroundTasks):
     u = require_user(request)
     analyses.claim(u, analysis_id, guest_of(request))
-    return _wrap(lambda: analyses.save_asset(u, analysis_id))
+    return _wrap(lambda: analyses.save_asset(u, analysis_id, bg.add_task))
 
 
 @app.get("/api/assets")

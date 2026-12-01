@@ -4,6 +4,7 @@ from fastapi.testclient import TestClient
 
 from app import comps, condition
 from app.main import app
+from app.settings import settings
 
 BASE = {"ownership": "single", "usage": "vacant", "direction": "recovery", "condition": "old", "access": "narrow"}
 
@@ -200,3 +201,21 @@ def test_글에서_읽은_내용과_반영_여부를_남긴다():
 def test_고친_일은_깎지_않는다():
     assert condition.findings_from_rules("작년에 누수는 다 고쳤고 멀쩡해요") == ["repair_partial"]
     assert "leak" in condition.findings_from_rules("천장에서 물이 떨어져요")
+
+
+def test_AI가_느리면_잠시_부르지_않는다(monkeypatch):
+    import httpx
+    calls = []
+
+    def slow(*a, **k):
+        calls.append(k["timeout"])
+        raise httpx.ReadTimeout("slow")
+    monkeypatch.setattr(httpx, "post", slow)
+    monkeypatch.setattr(settings, "gemini_api_key", "k")
+    monkeypatch.setattr(condition, "_slow_until", 0.0)
+    clock = iter([100.0, 100.0, 104.1, 104.1, 105.0])
+    from types import SimpleNamespace
+    monkeypatch.setattr(condition, "time", SimpleNamespace(monotonic=lambda: next(clock)))
+    assert condition._gemini("창문이 깨졌어요") is None and condition._gemini("벽에 금이 갔어요") is None
+    assert calls == [condition.AI_TIMEOUT]
+    monkeypatch.undo()

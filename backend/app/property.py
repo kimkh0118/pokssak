@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections import OrderedDict
+
 import asyncio
 import uuid
 
@@ -125,12 +127,29 @@ async def lookup(mode: str, address: dict) -> dict:
         "mainBuildings": [b for b in bld["data"] if is_main(b)] if bld["ok"] else [],
         "checks": public_checks(address, bld, land),
     }
+    payload = dbm.dumps(out)
     with dbm.connect() as c:
-        c.execute("INSERT INTO public_lookups VALUES (?, ?, ?, ?, ?)", (out["id"], mode, pnu, dbm.dumps(out), out["createdAt"]))
+        c.execute("INSERT INTO public_lookups VALUES (?, ?, ?, ?, ?)", (out["id"], mode, pnu, payload, out["createdAt"]))
+    _keep(out["id"], payload)
     return out
 
 
+_recent: OrderedDict[str, str] = OrderedDict()  # 최근 조회(바뀌지 않는 자료)는 원격 DB에서 다시 받지 않는다. 꺼낼 때마다 새로 풀어 서로 섞이지 않게
+
+
+def _keep(lookup_id: str, payload: str) -> None:
+    _recent[lookup_id] = payload
+    _recent.move_to_end(lookup_id)
+    while len(_recent) > 24:
+        _recent.popitem(last=False)
+
+
 def get_lookup(lookup_id: str) -> dict | None:
+    if lookup_id in _recent:
+        return dbm.loads(_recent[lookup_id])
     with dbm.connect() as c:
         row = c.execute("SELECT payload FROM public_lookups WHERE id = ?", (lookup_id,)).fetchone()
-    return dbm.loads(row["payload"]) if row else None
+    if not row:
+        return None
+    _keep(lookup_id, row["payload"])
+    return dbm.loads(row["payload"])

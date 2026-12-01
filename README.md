@@ -1,6 +1,6 @@
 <p align="center"><img src="frontend/public/icons/icon-512.png" width="120" alt="폭싹 아이콘"></p>
 <h1 align="center">폭싹</h1>
-<p align="center"><b>부산 빈집, 그대로 팔까 철거하고 팔까</b><br>주소만 넣으면 어느 쪽이 얼마나 더 남는지 알려드려요.</p>
+<p align="center"><b>부산 빈집, 그대로 팔까 철거하고 팔까</b><br>주소를 넣으면 공공자료로 두 방법의 세금 전 예상 금액을 비교해요.</p>
 
 ## 내려받기
 
@@ -16,16 +16,25 @@
 <a href="https://pokssak.vercel.app"><img src="docs/images/btn-web.svg" width="250" alt="web 다운로드"></a>
 </p>
 
-설치 순서와 경고창이 뜰 때 할 일: **[기기별 설치 방법](docs/INSTALL.md)** · 화면 구성: **[UX/UI 안내](docs/UX_UI.md)**
+설치 순서와 경고창이 뜰 때 할 일: **[기기별 설치 방법](docs/INSTALL.md)** · 화면 구성: **[UX/UI 안내](docs/UX_UI.md)** · 구조: **[시스템 아키텍처](docs/ARCHITECTURE.md)**
 
-<p align="center"><img src="docs/images/home.png" width="240" alt="홈 화면"> <img src="docs/images/analyze.png" width="240" alt="주소 조회 화면"> <img src="docs/images/more.png" width="240" alt="더보기 화면"></p>
+<p align="center"><img src="docs/images/welcome.jpg" width="240" alt="소개 화면"> <img src="docs/images/home.jpg" width="240" alt="홈 화면"> <img src="docs/images/about.jpg" width="240" alt="계산 기준 화면"></p>
+
+## 무엇을 하나요
+
+- **비교:** 그대로 팔기와 철거 후 팔기를 같은 조건으로 비교해요. 비교 거래 수, 상태 미확인, 빠진 비용을 함께 보여줘요.
+- **글 평가:** 집에 대해 적은 글을 AI가 항목으로 나누고, 점수와 금액은 정해진 규칙이 계산해요.
+- **1년 뒤 전망:** 서버가 계산한 거래 흐름을 보고 AI가 5단계 중 하나를 골라요. 비교 금액에는 쓰지 않고 정확도는 검증되지 않았어요.
+- **내 자산:** 처리 방법을 정하고 할 일을 체크해요. 예상 가격이 바뀌거나 같은 동에서 집이 팔리면 알려줘요.
+
+> 예상값이며 감정평가나 철거 견적이 아니에요. 세금, 대출, 짐 정리비, 보유비, 중개보수 부가세는 빠져 있어요.
 
 ---
 
 # 개발자 안내
 
-부산 빈집 소유자가 주소를 입력하면 공공데이터를 조회하고, 네 질문과 예상 집값·땅값(중개사 방식)·예상 철거비로
-**현 상태 판매**와 **철거 후 토지 판매**의 처리 비용을 뺀 예상 회수액·철거비 손익분기점을 비교합니다.
+부산 빈집 소유자가 주소를 입력하면 공공데이터를 조회하고, 질문 4~5개와 예상 집값·땅값(중개사 방식)·예상 철거비로
+**현 상태 판매**와 **철거 후 토지 판매**의 철거비·중개보수를 뺀 세금 전 예상 금액을 비교합니다.
 중개사 방식 집값·땅값 추정, 예상 철거비, 가격 변동 그래프, 내 자산 저장(구글 로그인)과 예상 가격 변동 알림,
 내 자산에 등록한 집의 동네 공인중개사무소 연결(국토부 부동산중개업 정보)을 제공하고,
 빈집 철거 지원은 국가 빈집 누리집 **빈집애**(www.binzibe.kr)로 연결합니다(지원사업 자체 수집은 하지 않음).
@@ -42,8 +51,11 @@ backend/   FastAPI · SQLite
     property.py 주소→공공자료 조회·공공 점검   comps.py   실거래 정제·유사 사례
     valuation.py 중개사 방식 추정(거래 비교·원가법·공시가격 비율)
     eligibility.py 네 질문→분석 경로         engine.py  회수액·K·D*·민감도·추천 상태(규칙 버전)
-    explain.py  AI 설명(검증·규칙 기반 대체)   plan.py    맞춤형 철거 플랜
-    auth.py     회원·세션  google_oauth.py 구글 로그인   analyses.py 분석·접근 권한·관심자산
+    condition.py 집 상태 점수·글 평가(AI 분류)  outlook.py 1년 뒤 전망(AI)
+    demolition.py 예상 철거비                  pricewatch.py 가격 확인·알림  areatrades.py 동네 거래
+    assets.py   내 자산·진행표               ratelimit.py 요청 제한
+    explain.py  규칙 기반 설명                plan.py    철거 플랜
+    auth.py     회원·세션  google_oauth.py 구글 로그인   analyses.py 분석·접근 권한·결론 조건
     main.py     API 라우트                   migrations/ DB 스키마(SQL)
   tests/      pytest
 android/   안드로이드 앱(TWA, 웹사이트를 앱 창으로 엶)
@@ -60,7 +72,7 @@ cp backend/.env.example backend/.env    # 키 입력
 ./dev.sh                                # 또는 VS Code에서 backend/run.py ▶
 ```
 
-- 화면 http://localhost:3000 · API 문서 http://localhost:8000/docs
+- 화면 http://localhost:3000 (API 문서는 공개하지 않음)
 - 구글 로그인: Google Cloud에서 OAuth 클라이언트(웹)를 만들고 리디렉션 URI `http://localhost:3000/api/auth/google/callback`, `GOOGLE_CLIENT_ID·GOOGLE_CLIENT_SECRET` 입력.
 - DB 마이그레이션은 서버 시작 시 `backend/app/migrations/*.sql`을 순서대로 자동 적용합니다(예전 지원사업 테이블은 남아 있지만 쓰지 않음).
 
@@ -68,7 +80,7 @@ cp backend/.env.example backend/.env    # 키 입력
 
 ```bash
 cd backend && .venv/bin/python -m pytest      # 계산·데이터·추정·권한·로그인·전체 흐름
-cd frontend && npm run typecheck && npm run lint && npm run build
+cd frontend && npm test && npm run typecheck && npm run lint && npm run build
 ```
 
 ## 공공 API와 필드 매핑 (2026-10 공식 문서·실제 호출로 확인)
@@ -97,6 +109,10 @@ K  = L − H − (M_L − M_H)  (추가비용 기준)    D* = K − (C_L − C_H
 - 금액은 원, 면적은 ㎡. 반올림은 표시 단계에서만.
 - 중개보수: 공인중개사법 시행규칙 별표1 상한요율(2021-10-19 시행). 가격이 바뀌면 다시 계산하고, 실제 협의액을 입력하면 그 값을 사용.
 - 기본 비교는 지원금 미반영(G=0). 확인된 현금 지원만 별도 시나리오로 반영. 직접 수행·세제·매각 상충·중복 미확인 지원은 G에서 제외.
+- 비교 거래: 해제·지분·중복 신고는 빼고, 날짜만 다른 같은 조건의 거래는 같은 물건인지 알 수 없어 합치지 않고 표시합니다.
+- 결론 조건(`analyses.basis`): 비교 거래 3건 미만, 방법별 차이, 상태 미확인, 자료 누락, ±10% 점검에서 바뀜이면 화면에서 “참고용 비교”로 낮춰 말합니다. 신뢰 점수는 만들지 않습니다.
+- 화면 금액은 어림해서 보여 주고(1억 이상 1,000만 단위) 내부 계산은 그대로입니다.
+- 공동·미확인 명의는 부동산 전체만 비교하고 개인 몫은 계산하지 않습니다.
 - 참고가격: 같은 법정동 최근 12개월, 면적 70~130%, 주택 건축연도 ±10년(개발 설정). 0건 보류, 1건 단일 사례, 여러 건 중앙값과 관측 범위(예측구간 아님). 24개월 집단은 별도, 인접동은 경계자료가 없어 미사용.
 - 민감도: H·L·D 각 ±10% 8개 조합(범위 입력은 양 끝에 적용, 중개보수 재계산). 개발 점검 가정이며 확률이 아님.
 - 화면에는 상담·견적 입력 칸이 없고, 철거비는 `demolition.py` 예상 범위를 가정값으로 넣어 비교합니다(API는 상담 가격·견적 입력을 계속 받음).

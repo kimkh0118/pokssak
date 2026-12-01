@@ -25,7 +25,7 @@ export function Toaster() {
   }, []);
 
   return (
-    <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-[60] flex justify-center px-4 md:bottom-6">
+    <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-[60] flex justify-center px-4 lg:bottom-6">
       {msg && (
         <div key={msg.id} role="status"
           className={`toast pointer-events-auto flex max-w-md items-center gap-3 rounded-2xl px-4 py-3 text-[14px] font-semibold text-white shadow-[0_10px_30px_-8px_rgba(12,13,17,.45)] ${msg.tone === "bad" ? "bg-bad" : "bg-ink/95"} ${leaving ? "toast-out" : ""}`}>

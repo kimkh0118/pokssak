@@ -120,4 +120,7 @@ def check(raw, fs: list[dict]) -> dict | None:
         conf = "low" if len(pcts) < 2 or conf == "low" else "mid"
     if not reasons:
         reasons, conf = [f for f in fs if f["pct"] is not None][:2], "low"
-    return {"level": level, "confidence": conf, "reasons": [f["text"] for f in reasons], "at": now_iso()}
+    band = lambda p: "up" if p > 2 else "down" if p < -2 else "flat"  # noqa: E731
+    way = "up" if level in ("up", "big_up") else "down" if level in ("down", "big_down") else "flat"
+    agree = {"same": sum(band(p) == way for p in pcts), "total": len(pcts)}  # AI 확신이 아니라 같은 방향인 사실의 수
+    return {"level": level, "confidence": conf, "agree": agree, "reasons": [f["text"] for f in reasons], "at": now_iso()}

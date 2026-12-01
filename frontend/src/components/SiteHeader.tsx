@@ -37,31 +37,31 @@ export function SiteHeader() {
   return (
     <header className="sticky top-[-22px] z-30 bg-[#f4f5f7]/90 pt-[env(safe-area-inset-top)] backdrop-blur">
       <div className="brick-strip" aria-hidden />
-      <div className="mx-auto flex h-12 max-w-3xl items-center justify-between gap-3 px-4">
+      <div className="mx-auto flex h-12 max-w-3xl lg:max-w-6xl md:px-6 items-center justify-between gap-3 px-4">
         {sub && (
-          <button type="button" onClick={back} aria-label="뒤로" className="press -ml-2 grid h-10 w-10 shrink-0 place-items-center rounded-full md:hidden">
+          <button type="button" onClick={back} aria-label="뒤로" className="press -ml-2 grid h-10 w-10 shrink-0 place-items-center rounded-full">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6" /></svg>
           </button>
         )}
-        <Link href="/" className="flex shrink-0 items-center gap-2 text-[18px] font-bold tracking-tight max-md:mr-auto">
+        <Link href="/" className="flex min-h-11 shrink-0 items-center gap-2 text-[18px] font-bold tracking-tight mr-auto">
           <LogoMark />
           <Wordmark />
         </Link>
-        <nav aria-label="주 메뉴" className="hidden items-center gap-1 md:flex">
+        <nav aria-label="주 메뉴" className="hidden items-center gap-1 lg:flex">
           {TABS.slice(1).map((t) => (
             <Link key={t.href} href={t.href} aria-current={t.match(path) ? "page" : undefined}
-              className={`relative rounded-lg px-3 py-2 text-[15px] font-bold ${t.match(path) ? "text-ink" : "text-muted hover:text-ink"}`}>
+              className={`relative grid min-h-11 place-items-center rounded-lg px-4 text-[16px] font-bold ${t.match(path) ? "text-ink" : "text-muted hover:text-ink"}`}>
               {t.label}
               {t.href === "/notifications" && unread > 0 && <span className="ml-1 rounded-full bg-brand px-1.5 text-[12px] text-white">{unread}</span>}
             </Link>
           ))}
         </nav>
         {user === undefined ? <span className="h-8 w-16" aria-hidden /> : user ? (
-          <Link href="/more" className="grid h-9 w-9 place-items-center rounded-full bg-sign text-[14px] font-bold text-white" aria-label={`내 계정 ${user.email}`}>
+          <Link href="/more" className="grid h-11 w-11 place-items-center rounded-full bg-sign text-[14px] font-bold text-white" aria-label={`내 계정 ${user.email}`}>
             {user.email[0]?.toUpperCase()}
           </Link>
         ) : (
-          <Link href="/login" className="press grid h-9 place-items-center rounded-full bg-brand px-4 text-[14px] font-bold text-white">로그인</Link>
+          <Link href="/login" className="press grid h-11 place-items-center rounded-full bg-brand px-5 text-[14px] font-bold text-white">로그인</Link>
         )}
       </div>
     </header>

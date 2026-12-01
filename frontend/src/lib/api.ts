@@ -52,7 +52,7 @@ export interface Answers {
   usage: "vacant" | "storage" | "occupied" | "unknown"; storageFollowup?: { inUse?: string; cleanupKnown?: string } | null;
   direction: "recovery" | "fast" | "undecided"; condition: "usable" | "old" | "severe" | "unknown";
   access: "good" | "narrow" | "none" | "unknown"; accessFrom?: "road" | null; vacancyMonths?: number | null; notes?: string | null; checks?: Checks | null;
-  outlook?: { level: "big_up" | "up" | "flat" | "down" | "big_down"; confidence: "high" | "mid" | "low"; reasons: string[]; at: string } | null; scope?: { buildingKey?: string | null; costsSeparable?: boolean };
+  outlook?: { level: "big_up" | "up" | "flat" | "down" | "big_down"; confidence: "high" | "mid" | "low"; agree?: { same: number; total: number }; reasons: string[]; at: string } | null; scope?: { buildingKey?: string | null; costsSeparable?: boolean };
 }
 
 export interface Scenario {
@@ -76,8 +76,8 @@ export interface Result {
 export interface Reference {
   baseValue?: number; baseRange?: { min: number; max: number }; condition?: ConditionAssessment;
   label: string; status: "withheld" | "single" | "median"; value: number | null; range: { min: number; max: number } | null;
-  sampleSize: number; notes: string[]; rule: { areaRatio: Pair; buildYearGap: number };
-  decisions: { trade: { dealDate: string; umdNm: string; jibunMasked: string; landArea: number; floorArea?: number; buildYear?: number; amountWon: number; jimok?: string }; included: boolean; reason: string }[];
+  sampleSize: number; distinctSize?: number; counts?: { collected: number; nearby: number; used: number; excluded: { why: string; n: number }[] }; notes: string[]; rule: { areaRatio: Pair; buildYearGap: number };
+  decisions: { trade: { dealDate: string; umdNm: string; jibunMasked: string; landArea: number; floorArea?: number; buildYear?: number; amountWon: number; jimok?: string }; included: boolean; reason: string; possibleRepeat?: boolean }[];
   extended: { sampleSize: number; value: number; range: { min: number; max: number }; note: string } | null;
   estimated?: boolean;
   valuation?: Valuation;
@@ -95,6 +95,7 @@ export interface Valuation {
 }
 export interface PlanStep { no: number; title: string; status: "done" | "todo" | "blocked"; detail: string; contact?: string }
 export interface Analysis {
+  basis?: import("./basis").Basis;
   dataIssue?: "failed" | "partial" | "stale" | null;
   id: string; mode: Mode; ruleVersion: string; updatedAt: string; address: Address; pnu: string; checks: Check[];
   public: { buildings: Fetched<Building[]>; land: Fetched<Land>; landUse: Lookup["landUse"]; mainBuildings: Building[]; building: Building | null };
@@ -133,4 +134,4 @@ export async function api<T>(path: string, init?: { method?: string; body?: unkn
 
 /** 집 상태 점수(서버 condition.py). 기본 예상가 × (1 + pct/100) = 최종 예상가 */
 export interface ConditionItem { key: string; label: string; score: number; pct: number; evidence: string; points?: number; from?: "text" | "check" | "question"; quotes?: string[] }
-export interface ConditionAssessment { pct: number; items: ConditionItem[]; source: "ai" | "rules" | "choices"; notes: string | null; capped: boolean; score?: number; finalPct?: number; aiMissed?: "busy" | null; heard?: { code: string; label: string; used: boolean; why: string | null; quote?: string | null }[] | null }
+export interface ConditionAssessment { pct: number; items: ConditionItem[]; source: "ai" | "rules" | "choices"; notes: string | null; capped: boolean; score?: number; finalPct?: number; stateKnown?: boolean; aiMissed?: "busy" | null; heard?: { code: string; label: string; used: boolean; why: string | null; quote?: string | null }[] | null }

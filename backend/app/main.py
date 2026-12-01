@@ -234,6 +234,13 @@ def _limit_response(request: Request) -> JSONResponse | None:
     return None
 
 
+@app.get("/api/quota")
+def quota(request: Request):
+    """주소를 고르기 전에 미리 알려 주기 위한 확인(세지 않음). 실제 제한은 조회·저장 때 서버가 다시 확인한다."""
+    why = analyses.limit_reached(user_of(request), guest_of(request)) if settings.require_member else None
+    return {"blocked": why}
+
+
 @app.post("/api/lookup")
 async def lookup(body: LookupRequest, request: Request):
     if (limited := _limit_response(request)) is not None:
@@ -271,14 +278,15 @@ def refresh_analysis(analysis_id: str, request: Request):
 
 @app.post("/api/analyses")
 def create_analysis(body: CreateAnalysis, request: Request, response: Response, bg: BackgroundTasks):
-    if (limited := _limit_response(request)) is not None:
-        return limited
     user, guest = user_of(request), guest_of(request)
-    if not user and not guest:
-        guest = secrets.token_urlsafe(24)
-        _cookie(response, auth.GUEST_COOKIE, guest, 365)
-    out = _wrap(lambda: analyses.create(body.lookupId, body.answers.model_dump(), body.scope.model_dump(), user, guest, bg.add_task))
-    analyses.count_result(user)
+    with analyses.slot(user, guest):
+        if (limited := _limit_response(request)) is not None:
+            return limited
+        if not user and not guest:
+            guest = secrets.token_urlsafe(24)
+            _cookie(response, auth.GUEST_COOKIE, guest, 365)
+        out = _wrap(lambda: analyses.create(body.lookupId, body.answers.model_dump(), body.scope.model_dump(), user, guest, bg.add_task))
+        analyses.count_result(user)  # 저장에 성공했을 때만 센다
     return {**out, "loggedIn": bool(user)}
 
 

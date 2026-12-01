@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Notice } from "./ui";
 import { LogoMark } from "./Logo";
@@ -41,6 +41,14 @@ export function LoginForm() {
   const [google, setGoogle] = useState<boolean | null>(null);
   const [error] = useState<string | null>(() => ERRORS[params.get("error") ?? ""] ?? null);
 
+  const [entering, start] = useTransition();
+  const [stuck, setStuck] = useState(false);
+  // 화면 이동이 끝나기 전까지 진행 중임을 보이고, 오래 걸리면 다시 시도할 길을 준다
+  useEffect(() => {
+    if (!entering) return;
+    const t = setTimeout(() => setStuck(true), 6000);
+    return () => clearTimeout(t);
+  }, [entering]);
   const why = error ? null : reasonOf(params.get("why"), next);
 
   // 게스트로 들어갈 곳: 회원 전용·가입 절차 화면이면 홈으로
@@ -58,7 +66,7 @@ export function LoginForm() {
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6" /></svg>
         </button>
       </div>
-      <div className="page-in mx-auto flex w-full max-w-sm flex-1 flex-col px-5 pb-6">
+      <div className="page-in mx-auto flex w-full max-w-sm flex-1 md:max-w-md flex-col px-5 pb-6">
       <div className="mt-6 flex flex-1 flex-col justify-center space-y-6">
       <div>
         <span className="grid h-16 w-16 place-items-center rounded-[22px] bg-surface shadow-sm ring-1 ring-line"><LogoMark size={34} /></span>
@@ -84,8 +92,9 @@ export function LoginForm() {
       {google === false && <p className="text-[14px] text-subtle">구글 로그인은 서버 설정 후 사용할 수 있어요.</p>}
 
       <div className="!mt-3">
-        <button type="button" onClick={() => { enterAsGuest(); router.replace(guestNext); }}
-          className="press h-14 w-full rounded-[14px] text-[16px] font-bold text-ink ring-1 ring-ink/25">게스트로 둘러보기</button>
+        <button type="button" disabled={entering} aria-busy={entering} onClick={() => { enterAsGuest(); setStuck(false); start(() => router.replace(guestNext)); }}
+          className="press h-14 w-full rounded-[14px] text-[16px] font-bold text-ink ring-1 ring-ink/25">{entering ? "들어가는 중…" : "게스트로 둘러보기"}</button>
+        {entering && stuck && <p role="alert" className="mt-3 text-center text-[15px] text-muted">오래 걸리고 있어요. <a href={guestNext} className="font-bold text-brand-strong underline">바로 열기</a></p>}
         <p className="mt-3 text-center text-[14px] text-muted">게스트는 결과를 1번 볼 수 있어요.</p>
       </div>
 

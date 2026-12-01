@@ -38,8 +38,8 @@ export function BottomBar({ children }: { children: ReactNode }) {
   return (
     <>
       <div aria-hidden className="h-20" />
-      <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-20 border-t border-line bg-surface/95 px-4 pb-3 pt-3 backdrop-blur md:bottom-0 md:pb-[max(env(safe-area-inset-bottom),12px)]">
-        <div className="mx-auto flex max-w-md gap-2">{children}</div>
+      <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-20 border-t border-line bg-surface/95 px-4 pb-3 pt-3 backdrop-blur lg:bottom-0 lg:pb-[max(env(safe-area-inset-bottom),12px)]">
+        <div className="mx-auto flex max-w-md gap-2 md:max-w-2xl">{children}</div>
       </div>
     </>
   );

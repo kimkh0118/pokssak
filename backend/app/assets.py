@@ -6,7 +6,7 @@ from . import analyses, areatrades, comps, db as dbm, property as prop, valuatio
 from .clock import now_iso
 
 # 금액을 낼 수 없는 권리·대상 문제(화면의 LEGAL_KEYS 와 같은 목록)
-LEGAL = ("소유 형태", "법인", "소유자가 다름", "임차인", "공동주택", "집합", "부산광역시", "주용도", "범위와 비용을 구분", "건축물대장에 등록", "건축물대장을 불러오지")
+LEGAL = ("법인", "소유자가 다름", "임차인", "공동주택", "집합", "부산광역시", "주용도", "범위와 비용을 구분", "건축물대장에 등록", "건축물대장을 불러오지")
 
 
 class AssetError(Exception):
@@ -98,4 +98,4 @@ def detail(user: dict, watch_id: str) -> dict:
             "draft": bool(data["answers"].get("draft")), "base": b, "blocked": b is None and bool(data["result"]["calc"]),
             "demolitionKnown": bool((data["result"]["calc"] or {}).get("demolitionKnown")),
             "outlook": data["answers"].get("outlook"), "outlookPossible": bool(analyses._facts(lk)) if lk else False,
-            "areaTrades": areatrades.recent(lk), "dong": comps.dong_group((lk.get("address") or {}).get("emdNm")), "progress": prog, "updatedAt": data["updatedAt"]}
+            "areaTrades": areatrades.recent(lk), "dong": comps.dong_group((lk.get("address") or {}).get("emdNm")), "basis": data["basis"], "progress": prog, "updatedAt": data["updatedAt"]}

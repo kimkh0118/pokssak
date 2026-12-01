@@ -25,7 +25,7 @@ export function AdminInquiries() {
   }, [filter]);
 
   return (
-    <div className="mx-auto max-w-md space-y-4">
+    <div className="mx-auto max-w-md md:max-w-2xl space-y-4">
       <div>
         <h1 className="text-[24px] font-bold">문의 관리</h1>
         <p className="mt-1 text-[14px] text-subtle">문의를 눌러 답장하면 보낸 사람에게 알림이 가요.</p>

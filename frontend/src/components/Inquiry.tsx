@@ -74,7 +74,7 @@ export function InquiryList() {
     api<{ inquiries: InquiryItem[] }>("/api/inquiries").then((r) => setItems(r.inquiries)).catch((e) => setErr(e.message));
   }, []);
   return (
-    <div className="mx-auto max-w-md space-y-5">
+    <div className="mx-auto max-w-md md:max-w-2xl space-y-5">
       <div>
         <h1 className="text-[24px] font-bold">문의하기</h1>
         <p className="mt-1 text-[14px] text-subtle">답장이 오면 알림으로 알려드려요.</p>
@@ -125,7 +125,7 @@ export function InquiryNew() {
 
   const input = "mt-2 block w-full rounded-[14px] bg-white px-3.5 text-[16px] ring-1 ring-line font-normal outline-none focus:ring-2 focus:ring-brand";
   return (
-    <form onSubmit={submit} className="mx-auto max-w-md space-y-5">
+    <form onSubmit={submit} className="mx-auto max-w-md md:max-w-2xl space-y-5">
       <h1 className="text-[24px] font-bold">새 문의</h1>
       <fieldset>
         <legend className="text-[14px] font-bold">문의 종류</legend>
@@ -170,11 +170,11 @@ export function InquiryDetail({ id }: { id: string; sent?: boolean }) {
     api<{ user: User | null }>("/api/auth/me").then((r) => setMe(r.user)).catch(() => {});
   }, [id]);
 
-  if (err) return <div className="mx-auto max-w-md"><Notice tone="bad">{err}</Notice></div>;
+  if (err) return <div className="mx-auto max-w-md md:max-w-2xl"><Notice tone="bad">{err}</Notice></div>;
   if (!q) return <div className="mx-auto h-40 max-w-md animate-pulse rounded-2xl bg-fill" />;
   const admin = !!me?.isAdmin;
   return (
-    <div className="mx-auto max-w-md space-y-5">
+    <div className="mx-auto max-w-md md:max-w-2xl space-y-5">
       <div>
         <div className="flex items-center gap-2"><span className="text-[14px] font-bold text-subtle">{q.category}</span><StatusPill answered={!!q.reply} /></div>
         <h1 className="mt-1.5 text-[22px] font-bold leading-snug">{q.title}</h1>

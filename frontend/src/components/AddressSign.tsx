@@ -10,7 +10,7 @@ export function Plate({ children, size = "lg" }: { children: React.ReactNode; si
 }
 
 /** 결과·정보 화면 머리의 주소 표지판(읽기 전용) */
-export function AddressPlate({ title, sub = "Enter the address", big }: { title: string; sub?: string; big?: boolean }) {
+export function AddressPlate({ title, sub = "부산광역시", big }: { title: string; sub?: string; big?: boolean }) {
   return (
     <div className={big ? "" : "inline-block max-w-full"}>
       <Plate size={big ? "lg" : "md"}>
@@ -78,7 +78,7 @@ export function AddressSign({
           className={`w-full bg-transparent ${value.length > 11 ? "text-[22px]" : "text-[32px]"} font-medium leading-tight text-white outline-none ${value ? "caret-white" : "caret-transparent"}`}
         />
         </div>
-        <p className="mt-1 text-[14px] font-medium text-white">Enter the address</p>
+        <p className="mt-1 text-[14px] font-medium text-white">도로명이나 지번으로 찾아요</p>
       </Plate>
       </div>
       <button
@@ -92,7 +92,7 @@ export function AddressSign({
       {example && <button type="button" disabled={busy} onClick={() => { onChange(EXAMPLE); onSubmit(EXAMPLE); }}
         className="press flex min-h-12 w-full items-center justify-between gap-3 rounded-[14px] bg-white px-4 text-left ring-1 ring-line disabled:opacity-60">
         <span className="text-[15px]"><span className="mr-2 text-muted">예시</span><b>{EXAMPLE}</b></span>
-        <span className="shrink-0 text-[14px] font-bold text-brand-strong">이 주소로 해보기</span>
+        <span className="shrink-0 text-[14px] font-bold text-brand-strong">예시 바로 조회</span>
       </button>}
     </form>
   );

@@ -5,7 +5,8 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { api, type Analysis, type Compare, type Reference, type User } from "@/lib/api";
-import { formatWon } from "@/lib/format";
+import { formatAbout, formatWon } from "@/lib/format";
+import { EXCLUDED } from "@/lib/basis";
 import { toast } from "@/lib/toast";
 import { AnswersEditor } from "./AnswersEditor";
 import { LEGAL_KEYS, Verdict } from "./Verdict";
@@ -43,7 +44,8 @@ export function ResultView({ id }: { id: string }) {
   const blocked = data.eligibility.holdReasons.some((h) => LEGAL_KEYS.some((k) => h.includes(k)));
 
   return (
-    <div className="mx-auto max-w-xl space-y-4 pb-6">
+    <div className="mx-auto max-w-xl space-y-4 pb-6 md:max-w-2xl lg:grid lg:max-w-none lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-start lg:gap-8 lg:space-y-0">
+      <div className="space-y-4 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto">
       {data.mode === "sample" && <SampleBanner />}
 
       <header className="space-y-2">
@@ -54,20 +56,23 @@ export function ResultView({ id }: { id: string }) {
       <DataIssue data={data} onDone={setData} />
       <Verdict data={data} />
       <WatchCta data={data} user={user} saved={saveState} onSaved={() => setSaveState("new")} />
+      </div>
+
+      <div className="min-w-0 space-y-4">
 
       <div id="result-tabs" />
       <ResultTabs tab={tab} setTab={setTab} blocked={blocked} />
 
+      <div id="result-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
       {tab === "summary" && (
         <div className="space-y-4">
           {!blocked && cmp && <details className="group fig-card px-5">
             <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between text-[17px] font-bold">금액 자세히<span aria-hidden className="text-subtle transition-transform group-open:rotate-90">›</span></summary>
             <div className="pb-4"><CompareTable data={data} cmp={cmp} /></div>
           </details>}
-          {!blocked && <Shortage data={data} />}
           {!blocked && data.answers.outlook && <Outlook first={data.answers.outlook} />}
           {!blocked && <Heard data={data} onDone={setData} />}
-          {!blocked && <NextSteps go={setTab} better={cmp && r.calc?.demolitionKnown && Math.abs(cmp.base.delta) >= 0.03 * Math.max(Math.abs(cmp.base.N_H), Math.abs(cmp.base.N_L), 1) ? (cmp.base.delta > 0 ? "demolish" : cmp.base.delta < 0 ? "broker" : null) : null} />}
+          {!blocked && <NextSteps go={setTab} better={!data.basis?.weak && cmp && r.calc?.demolitionKnown && Math.abs(cmp.base.delta) >= 0.03 * Math.max(Math.abs(cmp.base.N_H), Math.abs(cmp.base.N_L), 1) ? (cmp.base.delta > 0 ? "demolish" : cmp.base.delta < 0 ? "broker" : null) : null} />}
           <details id="answers-box" className="panel group" open={(data.answers as { draft?: boolean }).draft || blocked || undefined}>
             <summary className="flex cursor-pointer list-none items-center justify-between text-[16px] font-bold">
               질문 답 바꾸기<span aria-hidden className="text-subtle transition group-open:rotate-90">›</span>
@@ -109,7 +114,9 @@ export function ResultView({ id }: { id: string }) {
           </div>
         </section>
       )}
-      <p className="px-1 pt-2 text-center text-[14px] leading-relaxed text-subtle">예상값이며 세금은 빠져 있어요<br />{new Date(data.updatedAt).toLocaleDateString("ko-KR")} 기준</p>
+      </div>
+      <p className="px-1 pt-2 text-center text-[14px] leading-relaxed text-subtle">예상값이에요. {EXCLUDED}는 빠져 있어요<br />{new Date(data.updatedAt).toLocaleDateString("ko-KR")} 기준</p>
+      </div>
     </div>
   );
 }
@@ -125,23 +132,24 @@ type Tab = (typeof TAB_LIST)[number][0];
 // 결과 화면 탭(위에 붙어 따라옴). 한 번에 한 구역만 보여 화면을 가볍게.
 function ResultTabs({ tab, setTab, blocked }: { tab: Tab; setTab: (t: Tab) => void; blocked: boolean }) {
   const list = blocked ? TAB_LIST.filter(([k]) => k !== "price") : TAB_LIST;
+  const move = (e: React.KeyboardEvent, k: Tab) => {
+    const at = list.findIndex(([x]) => x === k), n = list.length;
+    const to = { ArrowRight: (at + 1) % n, ArrowLeft: (at - 1 + n) % n, Home: 0, End: n - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    setTab(list[to][0]);
+    document.getElementById(`tab-${list[to][0]}`)?.focus();
+  };
   return (
     <div role="tablist" aria-label="결과 보기" className="sticky top-[calc(48px+env(safe-area-inset-top))] z-20 -mx-4 border-b border-line bg-[#f4f5f7]/95 px-4 backdrop-blur">
       <div className="grid" style={{ gridTemplateColumns: `repeat(${list.length}, minmax(0, 1fr))` }}>
         {list.map(([k, label]) => (
-          <button key={k} role="tab" aria-selected={tab === k} onClick={() => { setTab(k); toTabs(); }}
+          <button key={k} id={`tab-${k}`} role="tab" aria-selected={tab === k} aria-controls="result-panel" tabIndex={tab === k ? 0 : -1} onKeyDown={(e) => move(e, k)} onClick={() => { setTab(k); toTabs(); }}
             className={`h-12 border-b-2 text-[15px] transition-colors ${tab === k ? "border-ink font-bold text-ink" : "border-transparent font-medium text-subtle"}`}>{label}</button>
         ))}
       </div>
     </div>
   );
-}
-
-// 자료가 부족할 때만 한 줄로 알린다
-function Shortage({ data }: { data: Analysis }) {
-  const few = (["houseTrades", "landTrades"] as const).some((k) => !data.tradeStatus[k].ok || data.reference[k === "houseTrades" ? "house" : "land"].decisions.filter((d) => d.included).length < 3)
-    || !data.public.land.ok || !data.public.buildings.ok;
-  return few ? <p className="rounded-[20px] bg-warn-soft px-5 py-4 text-[15px] text-warn">비교할 자료가 적어 오차가 클 수 있어요</p> : null;
 }
 
 // 내가 쓴 글 가운데 점수가 된 부분
@@ -182,9 +190,10 @@ function Heard({ data, onDone }: { data: Analysis; onDone: (a: Analysis) => void
   return (
     <details className="group fig-card px-5" open={!!c.notes || undefined}>
       <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-3 text-[17px] font-bold">
-        집 상태 점수<span className="flex items-center gap-2">{c.score != null && <span className="tabular text-[20px] text-brand-strong">{c.score}점</span>}<span aria-hidden className="text-subtle transition-transform group-open:rotate-90">›</span></span>
+        집 상태 점수<span className="flex items-center gap-2">{c.stateKnown === false ? <span className="text-[16px] text-warn">상태 미확인</span> : c.score != null && <span className="tabular text-[20px] text-brand-strong">{c.score}점</span>}<span aria-hidden className="text-subtle transition-transform group-open:rotate-90">›</span></span>
       </summary>
       <div className="pb-5">
+        {c.stateKnown === false && <p className="rounded-[14px] bg-warn-soft px-4 py-3.5 text-[15px] text-warn">집 상태를 몰라 기본값을 적용했어요(상태 보정 없음). 상태를 알려 주면 다시 계산해요.</p>}
         <ul className="divide-y divide-line border-t border-line">
           {all.map((i) => (
             <li key={i.key} className="flex items-start justify-between gap-4 py-3.5">
@@ -198,13 +207,13 @@ function Heard({ data, onDone }: { data: Analysis; onDone: (a: Analysis) => void
               {point(0)}
             </li>
           ))}
-          {!all.length && !ignored.length && <li className="py-4 text-[15px] text-muted">점수를 바꾼 내용이 없어요</li>}
+          {!all.length && !ignored.length && c.stateKnown !== false && <li className="py-4 text-[15px] text-muted">기본 50점에서 바뀐 내용이 없어요</li>}
         </ul>
         {c.notes && c.source === "rules" && <AiRetry data={data} onDone={onDone} />}
         {base != null && value != null && (
           <dl className="tabular mt-2 space-y-2 rounded-[14px] bg-fill px-4 py-3.5 text-[15px]">
-            <div className="flex justify-between"><dt className="text-muted">반영 전</dt><dd>{formatWon(base)}</dd></div>
-            <div className="flex justify-between font-bold"><dt>반영 후</dt><dd>{formatWon(value)}</dd></div>
+            <div className="flex justify-between"><dt className="text-muted">상태 반영 전</dt><dd>{formatWon(base)}</dd></div>
+            <div className="flex justify-between font-bold"><dt>상태 반영 후</dt><dd>{formatWon(value)}</dd></div>
           </dl>
         )}
         <a href="#answers-box" className="press mt-3 flex min-h-12 items-center justify-center rounded-[14px] bg-fill text-[15px] font-bold"
@@ -281,7 +290,7 @@ function CompareTable({ data, cmp }: { data: Analysis; cmp: Compare }) {
             </tr>
           ))}
           <tr className="border-t border-ink text-[16px]">
-            <th scope="row" className="py-3 pr-2 text-left font-bold">남는 돈</th>
+            <th scope="row" className="py-3 pr-2 text-left font-bold">세금 전 금액</th>
             <td className={`py-3 pr-2 font-bold ${better === "H" ? "text-brand-strong" : ""}`}>{w(b.N_H)}</td>
             <td className={`py-3 font-bold ${better === "L" ? "text-brand-strong" : ""}`}>{known ? w(b.N_L) : "—"}</td>
           </tr>
@@ -341,7 +350,8 @@ function NextSteps({ go, better }: { go: (t: Tab) => void; better: "broker" | "d
 
 
 
-function Trades({ decisions }: { decisions: Reference["decisions"] }) {
+function Trades({ r }: { r: Reference }) {
+  const { decisions, counts } = r;
   const used = decisions.filter((d) => d.included), out = decisions.filter((d) => !d.included);
   const row = (d: Reference["decisions"][number], i: number) => (
     <li key={i} className="py-3">
@@ -351,6 +361,7 @@ function Trades({ decisions }: { decisions: Reference["decisions"] }) {
       </p>
       <p className="text-[14px]">{d.trade.umdNm} {d.trade.jibunMasked}</p>
       <p className="tabular text-[14px]">땅 {d.trade.landArea}㎡{d.trade.buildYear ? ` / ${d.trade.buildYear}년 지음` : ""}</p>
+      {d.possibleRepeat && <p className="text-[14px] text-warn">날짜만 다른 같은 조건의 거래가 있어요</p>}
       {!d.included && <p className="text-[14px] text-warn">{d.reason}</p>}
     </li>
   );
@@ -360,6 +371,14 @@ function Trades({ decisions }: { decisions: Reference["decisions"] }) {
         <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between text-[15px] font-bold">
           참고한 주변 거래 {used.length}건 <span aria-hidden className="transition-transform group-open:rotate-90">›</span>
         </summary>
+        {counts && (
+          <dl className="space-y-2 border-t border-line py-3 text-[15px]">
+            <div className="flex justify-between"><dt className="text-muted">받은 거래(같은 구, 최근 2년)</dt><dd className="tabular">{counts.collected}건</dd></div>
+            <div className="flex justify-between"><dt className="text-muted">같은 동네</dt><dd className="tabular">{counts.nearby}건</dd></div>
+            {counts.excluded.map((x) => <div key={x.why} className="flex justify-between"><dt className="text-muted">뺌: {x.why}</dt><dd className="tabular">−{x.n}건</dd></div>)}
+            <div className="flex justify-between font-bold"><dt>계산에 쓴 거래</dt><dd className="tabular">{counts.used}건</dd></div>
+          </dl>
+        )}
         <ul className="divide-y divide-line">{used.map(row)}</ul>
         {out.length > 0 && (
           <details className="border-t border-line">
@@ -379,16 +398,16 @@ function RefCard({ r, title }: { r: Reference; title: string }) {
   return (
     <div className="py-5 first:pt-3 last:pb-0">
       <p className="text-[15px] text-muted">{title}</p>
-      <p className="num-in tabular mt-1 text-[26px] font-bold">{r.value == null ? "산정 보류" : formatWon(r.value)}</p>
+      <p className="num-in tabular mt-1 text-[26px] font-bold">{r.value == null ? "산정 보류" : formatAbout(r.value)}</p>
       {est && v?.range && !r.condition ? (
-        <p className="mt-1 text-[15px] text-muted">예상 범위 {formatWon(v.range.min)} ~ {formatWon(v.range.max)}</p>
+        <p className="mt-1 text-[15px] text-muted">계산 방법별 {formatAbout(v.range.min)} ~ {formatAbout(v.range.max)}</p>
       ) : (
         <p className="mt-1 text-[15px] text-muted">{r.status === "median" ? `주변 거래 ${r.sampleSize}건 기준` : r.status === "single" ? "주변 거래 1건 기준" : "자료가 부족해요"}</p>
       )}
       {est && v?.agreement === "check" && <p className="mt-3 rounded-[14px] bg-warn-soft px-4 py-3 text-[15px] text-warn">자료마다 차이가 커서 오차가 클 수 있어요</p>}
       {!est && r.notes.map((n) => <p key={n} className="mt-1 text-[14px] text-warn">{n}</p>)}
       {r.decisions.some((d) => d.included) && (
-<Trades decisions={r.decisions} />
+<Trades r={r} />
       )}
     </div>
   );
@@ -470,7 +489,7 @@ function DemolitionEstimate({ data }: { data: Analysis }) {
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="demo-est" className="text-[18px] font-bold">예상 철거비</h2>
       </div>
-      <p className="num-in tabular mt-1 text-[24px] font-bold">{formatWon(e.min)} ~ {formatWon(e.max)}</p>
+      <p className="num-in tabular mt-1 text-[24px] font-bold">{formatAbout(e.min)} ~ {formatAbout(e.max)}</p>
     </section>
   );
 }

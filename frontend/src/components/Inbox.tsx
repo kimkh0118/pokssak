@@ -72,7 +72,7 @@ export function Inbox() {
 
   if (user === undefined) return <div className="mx-auto h-24 max-w-md animate-pulse rounded-2xl bg-fill" />;
   if (!user) return (
-    <div className="mx-auto max-w-md fig-card p-6 text-center">
+    <div className="mx-auto max-w-md md:max-w-2xl fig-card p-6 text-center">
       <p className="text-[17px] font-bold">알림은 로그인한 뒤 볼 수 있어요</p>
       <Link className="mt-4 inline-flex h-11 items-center  fig-cta px-6" href="/login?next=/notifications">로그인</Link>
     </div>
@@ -85,7 +85,7 @@ export function Inbox() {
   }
 
   return (
-    <div className="mx-auto max-w-md space-y-4">
+    <div className="mx-auto max-w-md md:max-w-2xl space-y-4">
       <h1 className="text-[24px] font-bold">알림</h1>
       <NotifyBanner from="/notifications" />
       {error && <Notice tone="bad">{error}</Notice>}

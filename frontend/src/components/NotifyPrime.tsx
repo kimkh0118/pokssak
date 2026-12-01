@@ -79,7 +79,7 @@ export function NotifyPrime() {
   // 이미 켜져 있음(설정 화면 역할)
   if (state === "on" && view !== "done") {
     return (
-      <div className="mx-auto max-w-md space-y-6 pt-4 text-center">
+      <div className="mx-auto max-w-md md:max-w-2xl space-y-6 pt-4 text-center">
         <Bell />
         <div>
           <h1 className="text-[24px] font-bold">알림이 켜져 있어요</h1>
@@ -93,7 +93,7 @@ export function NotifyPrime() {
 
   if (view === "done") {
     return (
-      <div className="mx-auto max-w-md space-y-6 pt-10 text-center">
+      <div className="mx-auto max-w-md md:max-w-2xl space-y-6 pt-10 text-center">
         <div className="onb-pop mx-auto grid h-24 w-24 place-items-center rounded-full bg-[#e7f6ee] text-[44px]">✓</div>
         <div>
           <h1 className="text-[24px] font-bold">알림을 켰어요</h1>
@@ -106,7 +106,7 @@ export function NotifyPrime() {
 
   if (view === "loss") {
     return (
-      <div className="mx-auto max-w-md space-y-6 pt-4">
+      <div className="mx-auto max-w-md md:max-w-2xl space-y-6 pt-4">
         <div className="text-center">
           <p className="text-[40px]" aria-hidden>🔕</p>
           <h1 className="mt-2 text-[24px] font-bold leading-tight">알림 없이 쓰면<br />이런 걸 놓쳐요</h1>
@@ -130,7 +130,7 @@ export function NotifyPrime() {
 
   // 처음: 혜택
   return (
-    <div className="mx-auto max-w-md space-y-6 pt-4">
+    <div className="mx-auto max-w-md md:max-w-2xl space-y-6 pt-4">
       <Bell />
       <div className="text-center">
         <h1 className="text-[24px] font-bold leading-tight">알림을 켜면<br />이런 걸 먼저 알려드려요</h1>

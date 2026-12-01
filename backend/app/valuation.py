@@ -138,7 +138,7 @@ def estimate(subject: dict, land: dict, building: dict | None, house_ref: dict, 
         demo = (lo + hi) / 2 * ((building or {}).get("totArea") or 0)
         cap = median(d["unitPrice"] for d in used) * area * factor + demo
         if cap < land_est["value"]:
-            land_est.update(value=cap, range={"min": cap * 0.9, "max": cap * 1.1}, agreement="single")
+            land_est.update(value=cap, range=None, agreement="single")
             for m in land_methods:
                 m["share"] = 0.0
             land_methods.append({"key": "house_cap", "name": "주변 집 거래에 맞춤", "value": cap, "weight": 1.0, "share": 1.0,
@@ -196,10 +196,8 @@ def _combine(methods: list[dict]) -> dict:
     total = sum(m["weight"] for m in ms)
     value = sum(m["value"] * m["weight"] for m in ms) / total
     lo, hi = min(m["value"] for m in ms), max(m["value"] for m in ms)
-    if len(ms) == 1:
-        lo, hi = value * 0.9, value * 1.1
     spread = hi / lo if lo else None
     agreement = "single" if len(ms) == 1 else "good" if spread and spread <= 1.3 else "check"
     for m in ms:
         m["share"] = round(m["weight"] / total, 2)
-    return {"value": value, "range": {"min": lo, "max": hi}, "methods": methods, "agreement": agreement}
+    return {"value": value, "range": {"min": lo, "max": hi} if len(ms) > 1 else None, "methods": methods, "agreement": agreement}

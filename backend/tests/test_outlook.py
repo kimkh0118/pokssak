@@ -21,7 +21,7 @@ def test_AI_답을_사실로_검사한다():
     assert look("down")["level"] == "down" and look("down", ("f1", "f9", "f1"))["reasons"] == ["집값이 8% 내렸어요"]
     assert look("big_down")["level"] == "down"  # 크게 움직인 사실이 둘 이상이어야 대폭
     two = [F[0], {**F[1], "pct": -9.0}]
-    assert look("big_down", fs=two) | {"at": 0} == {"level": "big_down", "confidence": "high", "reasons": ["집값이 8% 내렸어요"], "at": 0}
+    assert look("big_down", fs=two) | {"at": 0} == {"level": "big_down", "confidence": "high", "agree": {"same": 2, "total": 2}, "reasons": ["집값이 8% 내렸어요"], "at": 0}
     up = look("up", fs=two)
     assert up["level"] == "flat" and up["confidence"] == "low"  # 사실과 정반대
     assert look("down", ("없음",))["confidence"] == "low" and look("down", ())["reasons"]

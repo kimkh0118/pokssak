@@ -2,7 +2,7 @@
 export const SITE = {
   name: "폭싹",
   tagline: "부산 빈집 처리 비교",
-  description: "부산 빈집을 그대로 팔지, 철거하고 토지로 팔지 — 예상 집값·철거비로 얼마 더 남는지 보여주고, 내 자산의 가격 변동을 알려드려요.",
+  description: "부산 빈집을 그대로 팔지, 철거하고 토지로 팔지 — 예상 집값·철거비로 어느 쪽이 높은지 비교하고, 내 자산의 가격 변동을 알려드려요.",
   url: process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000",
 };
 

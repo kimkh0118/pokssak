@@ -40,7 +40,7 @@ export function MyAssets() {
   if (!assets) return <div className="mx-auto h-40 max-w-md animate-pulse rounded-2xl bg-fill" aria-busy="true"><span className="sr-only">불러오는 중</span></div>;
 
   return (
-    <div className="mx-auto max-w-md space-y-4 pb-6">
+    <div className="mx-auto max-w-md space-y-4 md:max-w-none pb-6">
       <div className="flex items-center justify-between">
         <h1 className="text-[24px] font-bold">내 자산 {assets.length > 0 && <span className="text-subtle">{assets.length}</span>}</h1>
         {assets.length > 0 && <Link href="/analyze" className="press grid min-h-11 place-items-center rounded-[14px] bg-white px-4 text-[14px] font-bold ring-1 ring-line">＋ 집 추가</Link>}
@@ -52,7 +52,7 @@ export function MyAssets() {
           <Link className="mt-4 inline-flex h-12 items-center fig-cta px-6" href="/analyze">집 조회하기</Link>
         </div>
       )}
-      <ul className="stagger space-y-3">
+      <ul className="stagger grid gap-3 md:grid-cols-2 lg:grid-cols-3">
         {assets.map((a) => {
           const d = detail[a.id], s = summary(a.progress);
           const blocked = d && d !== "failed" && d.blocked;
@@ -65,7 +65,7 @@ export function MyAssets() {
                 </span>
                 {s && <span className="mt-4 block"><span className="flex items-baseline justify-between gap-3 text-[15px]"><b className="min-w-0 truncate">{s.next ? `다음: ${s.next.title}` : "모두 마쳤어요"}</b><span className="tabular shrink-0 text-[14px] text-subtle">{s.done} / {s.total}</span></span><Bar done={s.done} total={s.total} /></span>}
                 {!d ? <span className="mt-3 block h-6 animate-pulse rounded bg-fill" /> : d === "failed" ? null : (
-                  <span className={`mt-3 block text-[14px] ${s ? "text-muted" : "font-bold"}`}>{blocked ? "금액이 막혀 있어요. 이유 보고 고치기" : d.base && d.demolitionKnown ? verdictText(d.base) : "비교할 자료가 부족해요"}</span>
+                  <span className={`mt-3 block text-[14px] ${s ? "text-muted" : "font-bold"}`}>{blocked ? "금액이 막혀 있어요. 이유 보고 고치기" : d.base && d.demolitionKnown ? verdictText(d.base, d.basis.weak) : "비교할 자료가 부족해요"}</span>
                 )}
                 {!s && !blocked && <span className="mt-3 flex min-h-11 items-center justify-center rounded-[14px] bg-fill text-[15px] font-bold">처리 방법 정하기</span>}
               </Link>

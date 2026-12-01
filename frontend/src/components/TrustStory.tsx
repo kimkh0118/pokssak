@@ -5,10 +5,10 @@ import { useEffect, useRef, useState } from "react";
 // 홈의 움직이는 검증 화면: 폭싹이 결과를 내는 과정을 영상처럼 보여 준다. 정확도는 주장하지 않고 사실인 것만 말한다.
 const SCENES = [
   ["주소부터 확인", "행정안전부 주소와 맞는 집만"],
-  ["정부 자료만 사용", "6가지를 한 번에 조회"],
+  ["공공자료 확인", "6가지를 한 번에 조회"],
   ["비슷한 집만 비교", "동네, 크기, 지은 해가 다른 집은 빼고"],
-  ["같은 조건으로 비교", "비용까지 빼고 남는 돈으로"],
-  ["AI는 글만 읽어요", "가격은 정해진 규칙으로"],
+  ["같은 조건으로 비교", "철거비와 중개보수를 빼고"],
+  ["AI는 분류만", "금액은 정해진 규칙으로"],
   ["모르면 모른다고", "부족한 자료는 숨기지 않아요"],
 ] as const;
 const MS = 3600;
@@ -73,7 +73,7 @@ const HOUSE = "M4 12 12 5l8 7v8H4z";
 function Scene({ n }: { n: number }) {
   if (n === 0) return (
     <div className="relative">
-      <div className="ts-sign road-sign bg-sign px-6 py-5 pr-12"><p className="text-[30px] font-medium leading-tight">중앙대로</p><p className="text-[14px]">Enter the address</p></div>
+      <div className="ts-sign road-sign bg-sign px-6 py-5 pr-12"><p className="text-[30px] font-medium leading-tight">중앙대로</p><p className="text-[14px]">도로명 주소</p></div>
       <span className="ts-pop absolute -right-4 -top-5 grid h-12 w-12 place-items-center rounded-full bg-[#2fbf71]" style={d(1.1)}><Check /></span>
     </div>
   );

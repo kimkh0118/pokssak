@@ -6,17 +6,17 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api, type Address, type Answers, type Fetched, type Lookup } from "@/lib/api";
 import { CheckList } from "./CheckList";
-import { AddressPlate, AddressSign, plateTitle } from "./AddressSign";
+import { AddressPlate, AddressSign, EXAMPLE, plateTitle } from "./AddressSign";
 import { BottomBar, Button, Notice, Pill, ProviderErrorBox } from "./ui";
 import { PublicInfo } from "./PublicInfo";
 
 type Step = "address" | "target" | "intro" | "q1" | "q2" | "q3" | "q4" | "q5" | "checks" | "notes";
-const STEP_LABEL: Record<Step, string> = { address: "주소", target: "정보 제공", intro: "질문", q1: "질문 1", q2: "질문 2", q3: "질문 3", q4: "질문 4", q5: "질문 5", checks: "집 상태", notes: "설명" };
+const STEP_LABEL: Record<Step, string> = { address: "주소", target: "정보 확인", intro: "질문 안내", q1: "명의", q2: "사용", q3: "건물 상태", q4: "차량 진입", q5: "판매 방향", checks: "집 상태(선택)", notes: "더 알려 줄 내용(선택)" };
 const ORDER: Step[] = ["address", "target", "intro", "q1", "q2", "q3", "q4", "q5", "checks", "notes"];
 const mode = "live";
 
 // 진행 표시는 사용자가 이해하는 세 덩어리로(주소 → 정보 확인 → 질문)
-const GROUPS = [{ label: "주소", first: 0, last: 0 }, { label: "정보 확인", first: 1, last: 1 }, { label: "질문", first: 2, last: 9 }];
+const GROUPS: { label: string; steps: Step[] }[] = [{ label: "주소", steps: ["address"] }, { label: "정보 확인", steps: ["target"] }, { label: "질문", steps: ["intro", "q1", "q2", "q3", "q4", "q5", "checks", "notes"] }];
 const LOOKUP_STEPS = ["주소·지번 확인", "건축물대장", "토지특성·공시지가", "토지이용계획", "주택 실거래(최근 2년)", "토지 실거래(최근 2년)"];
 
 /** 앞 도로 자료 → 공사차 진입(서버 analyses.road_access 와 같은 규칙). 모르면 직접 묻는다 */
@@ -38,8 +38,16 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
   const [buildingKey, setBuildingKey] = useState<string | null>(null);
   const [costsSeparable, setCostsSeparable] = useState(false);
   const [a, setA] = useState<Partial<Answers>>({ corporate: false, ownerMismatch: false });
+  const [limit, setLimit] = useState<"guest" | "member" | null>(null);
   const [watchId, setWatchId] = useState<string | null>(null);
   const [watch, setWatch] = useState<"idle" | "saving" | "new" | "existing">("idle");
+
+  // 횟수를 다 썼으면 주소를 찾기 전에 알린다(실제 제한은 서버가 다시 확인)
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/quota", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((d) => { if (alive && d?.blocked) setLimit(d.blocked); }).catch(() => {});
+    return () => { alive = false; };
+  }, []);
 
   // 첫 화면에서 주소를 넣고 넘어오면 바로 검색(예전에는 한 번 더 눌러야 했음)
   const autoRan = useRef(false);
@@ -80,7 +88,12 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
       const res = await fetch(`/api/address?mode=${mode}&q=${encodeURIComponent(text.trim())}`);
       const body = await res.json();
       if (typeof body.error === "string") setError(body.error);
-      else setFound(body);
+      else {
+        setFound(body);
+        // 예시는 누르면 그 집까지 바로 조회한다(다음 화면에서 맞는지 확인)
+        const hit = text.trim() === EXAMPLE && body.ok ? (body.data as Address[]).find((x) => x.roadAddr.split(" (")[0].endsWith(EXAMPLE)) : null;
+        if (hit) { await choose(hit); return; }
+      }
     } catch {
       setError("서버에 연결하지 못했습니다.");
     } finally {
@@ -156,10 +169,12 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
     }
   }
 
-  const idx = ORDER.indexOf(step);
   const set = <K extends keyof Answers>(k: K, v: Answers[K]) => setA((s) => ({ ...s, [k]: v }));
   const auto = a.accessFrom === "road"; // 앞 도로 자료로 채웠으면 차량 진입 질문을 건너뛴다
   const total = auto ? 4 : 5;
+  // 실제로 보이는 화면만 센다(앞 도로 자료가 있으면 차량 진입 질문이 없다)
+  const shown = ORDER.filter((x) => x !== "intro" && !(x === "q4" && auto));
+  const idx = shown.indexOf(step === "intro" ? "target" : step);
   const multi = (lookup?.mainBuildings.length ?? 0) > 1;
   // 부산 단독·다가구주택이 아니면 다음 단계·내 자산 저장을 막는다(서버도 같은 규칙)
   const noRegister = !!lookup && !lookup.buildings.ok && lookup.buildings.error.kind === "no_result"; // 건축물대장에 없는 집은 계산할 수 없다
@@ -168,14 +183,15 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
   const notTarget = wrongType || noRegister;
 
   return (
-    <div className="mx-auto max-w-md">
-      <ol className="mb-6 flex gap-1" aria-label={`진행 단계 ${idx + 1}/${ORDER.length}: ${STEP_LABEL[step]}`}>
+    <div className="mx-auto max-w-md md:max-w-2xl">
+      <ol className="mb-6 flex gap-1" aria-label={`진행 단계 ${idx + 1}/${shown.length}: ${STEP_LABEL[step]}`}>
         {GROUPS.map((g) => {
-          const state = idx > g.last ? "done" : idx >= g.first ? "now" : "todo";
+          const own = g.steps.filter((x) => shown.includes(x)), first = shown.indexOf(own[0]), last = shown.indexOf(own[own.length - 1]);
+          const state = idx > last ? "done" : idx >= first ? "now" : "todo";
           return (
             <li key={g.label} className="flex-1">
               <span className={`block h-1.5 overflow-hidden rounded-full ${state === "done" ? "bg-sign" : "bg-line"}`}>
-                {state === "now" && <span className="block h-full rounded-full bg-sign" style={{ width: `${Math.round(((idx - g.first + 1) / (g.last - g.first + 1)) * 100)}%` }} />}
+                {state === "now" && <span className="block h-full rounded-full bg-sign" style={{ width: `${Math.round(((idx - first + 1) / (last - first + 1)) * 100)}%` }} />}
               </span>
               <span className={`mt-1.5 block text-[14px] font-bold ${state === "now" ? "text-sign" : "text-subtle"}`}>{g.label}</span>
             </li>
@@ -187,9 +203,16 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
       {step === "address" && (
         <div className="space-y-5">
           <h1 className="text-[26px] font-bold leading-tight tracking-tight">빈집 주소를 알려주세요</h1>
-          <AddressSign value={q} onChange={setQ} onSubmit={(t) => void search(t)} busy={busy} autoFocus={!initialQuery} cta="주소 검색하기" example={!found && !busy} />
+          {limit && (
+            <div role="alert" className="fig-card p-5">
+              <p className="text-[17px] font-bold">{limit === "guest" ? "무료 1번을 다 썼어요" : "오늘 볼 수 있는 10번을 다 썼어요"}</p>
+              <p className="mt-1 text-[15px] text-muted">{limit === "guest" ? "로그인하면 하루 10번까지 볼 수 있어요." : "내일 다시 조회할 수 있어요. 본 결과는 내 자산에 있어요."}</p>
+              <Link href={limit === "guest" ? "/login?error=guest_limit&next=/analyze" : "/my"} className="press mt-4 flex h-12 items-center justify-center fig-cta">{limit === "guest" ? "로그인" : "내 자산 보기"}</Link>
+            </div>
+          )}
+          {!limit && <AddressSign value={q} onChange={setQ} onSubmit={(t) => void search(t)} busy={busy} autoFocus={!initialQuery} cta="주소 검색하기" example={!found && !busy} />}
           {found && !found.ok && <ProviderErrorBox error={found.error} title="주소 검색" />}
-          {found?.ok && (
+          {!limit && found?.ok && (
             <section aria-label="주소 후보">
               {found.meta.note && <Notice tone="warn">{found.meta.note}</Notice>}
               {found.data.length === 0 && <Notice>검색 결과가 없어요. 동네 이름과 번호를 함께 적어 보세요. 예: 수영구 장대골로31번길 19</Notice>}
@@ -266,6 +289,8 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
         <QPage key="q1" total={total} n={1} title="누구 명의인가요?" back={back} next={() => goStep("q2")} disabled={!a.ownership}>
           <Options name="ownership" value={a.ownership} onChange={(v) => set("ownership", v)}
             options={[["single", "단독 소유", "상속받았어도 혼자 명의면 여기"], ["joint", "공동 소유", "가족·형제와 함께 명의"], ["other", "기타·잘 모르겠어요"]]} />
+          {(a.ownership === "joint" || a.ownership === "other") && <Tell>부동산 전체로 비교해 드려요. 나눠 가진 내 몫은 계산하지 않아요.</Tell>}
+          {(a.corporate || a.ownerMismatch) && <Tell bad>{a.corporate ? "법인 명의는 세금과 비용이 달라" : "건물과 땅 주인이 다르면 받을 사람이 달라"} 금액 비교를 할 수 없어요.</Tell>}
           <fieldset className="mt-4 rounded-[14px] bg-fill px-4 py-2 text-[15px]">
             <legend className="sr-only">해당하면 선택</legend>
             <label className="flex min-h-11 items-center gap-3"><input type="checkbox" className="h-5 w-5 accent-[#ac4838]" checked={!!a.corporate} onChange={(e) => set("corporate", e.target.checked)} />법인 명의예요</label>
@@ -278,6 +303,7 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
         <QPage key="q2" total={total} n={2} title="집이 비어 있나요?" back={back} next={() => goStep("q3")} disabled={!a.usage}>
           <Options name="usage" value={a.usage} onChange={(v) => set("usage", v)}
             options={[["vacant", "비어 있어요", "짐만 남은 집도 여기"], ["occupied", "사람이 살고 있어요", "세입자나 다른 사람"], ["unknown", "잘 모르겠어요"]]} />
+          {a.usage === "occupied" && <Tell bad>사는 사람의 이사·보증금 문제가 먼저라 금액 비교를 할 수 없어요.</Tell>}
         </QPage>
       )}
 
@@ -285,6 +311,7 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
         <QPage key="q3" total={total} n={3} title="건물 상태는 어떤가요?" back={back} next={() => goStep(auto ? "q5" : "q4")} disabled={!a.condition}>
           <Options name="condition" value={a.condition} onChange={(v) => set("condition", v)}
             options={[["usable", "괜찮아요", "그대로 쓰거나 조금만 고치면 돼요"], ["old", "낡았어요", "큰 공사가 필요해요"], ["severe", "아주 심해요", "폐가에 가까워요"], ["unknown", "잘 모르겠어요"]]} />
+          {a.condition === "unknown" && <Tell>상태 보정 없이 기본값으로 계산해요.</Tell>}
         </QPage>
       )}
 
@@ -303,13 +330,13 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
       )}
 
       {step === "checks" && (
-        <QPage key="checks" title="아는 것만 골라 주세요" back={back} next={() => goStep("notes")} label={Object.values(a.checks ?? {}).some(Boolean) ? "다음" : "건너뛰기"}>
+        <QPage key="checks" extra={1} title="아는 것만 골라 주세요" back={back} next={() => goStep("notes")} label={Object.values(a.checks ?? {}).some(Boolean) ? "다음" : "건너뛰기"}>
           <CheckList value={a.checks} onChange={(v) => set("checks", v)} />
         </QPage>
       )}
 
       {step === "notes" && (
-        <QPage key="notes" title="더 알려 줄 내용이 있나요?" back={back} next={() => void submit()} disabled={busy} label={busy ? "계산하고 있어요…" : a.notes?.trim() ? "결과 보기" : "건너뛰고 결과 보기"}>
+        <QPage key="notes" extra={2} title="더 알려 줄 내용이 있나요?" back={back} next={() => void submit()} disabled={busy} label={busy ? "계산하고 있어요…" : a.notes?.trim() ? "결과 보기" : "건너뛰고 결과 보기"}>
           <label htmlFor="notes" className="-mt-3 mb-3 block text-[15px] text-muted">집 상태에서 걱정되는 점이나 고친 곳을 적어 주세요. 없으면 비워 두세요.</label>
           <textarea id="notes" value={a.notes ?? ""} onChange={(e) => set("notes", e.target.value)} rows={6} maxLength={2000} aria-describedby="notes-privacy"
             placeholder="예: 비 오면 안방에 물이 새고, 차는 골목 입구까지만 들어와요."
@@ -321,6 +348,9 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
   );
 }
 
+/** 답을 고른 바로 그 자리에서 결과가 어떻게 달라지는지 알린다 */
+const Tell = ({ bad, children }: { bad?: boolean; children: React.ReactNode }) => <p role="status" className={`mt-4 rounded-[14px] px-4 py-3.5 text-[15px] ${bad ? "bg-bad-soft text-bad" : "bg-warn-soft text-warn"}`}>{children}</p>;
+
 /** 질문 전 안내 창(피그마): 집 정보 화면을 어둡게 하고 흰 카드 하나 */
 function IntroCard({ total, onNext, onClose }: { total: number; onNext: () => void; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -330,7 +360,7 @@ function IntroCard({ total, onNext, onClose }: { total: number; onNext: () => vo
       className="m-auto w-[calc(100%-40px)] max-w-[360px] rounded-[14px] bg-white p-0 text-ink backdrop:bg-black/35">
       <div className="p-4">
         <h2 id="intro-title" className="px-3 pt-1 text-[21px] font-bold text-ink">잠깐, 질문이 있어요</h2>
-        <p className="mb-6 mt-1 px-3 text-[14px]">{total}개만 답하면 결과를 볼 수 있어요</p>
+        <p className="mb-6 mt-1 px-3 text-[14px]">질문 {total}개와 건너뛸 수 있는 화면 2개예요</p>
         <button type="button" onClick={onNext} className="press fig-cta h-[51px] w-full text-[16px]">질문 시작하기</button>
       </div>
     </dialog>
@@ -338,14 +368,14 @@ function IntroCard({ total, onNext, onClose }: { total: number; onNext: () => vo
 }
 
 /** 질문 한 장: 한 화면에 질문 하나, 아래에 이전·다음 */
-function QPage({ n, total = 5, title, back, next, disabled, label = "다음", children }: {
-  n?: number; total?: number; title: string; back: () => void; next: () => void; disabled?: boolean; label?: string; children: React.ReactNode;
+function QPage({ n, extra, total = 5, title, back, next, disabled, label = "다음", children }: {
+  n?: number; extra?: number; total?: number; title: string; back: () => void; next: () => void; disabled?: boolean; label?: string; children: React.ReactNode;
 }) {
   const ref = useRef<HTMLHeadingElement>(null);
   useEffect(() => { window.scrollTo(0, 0); ref.current?.focus({ preventScroll: true }); }, []);
   return (
     <section className="fig-card p-5">
-      <p className="text-[14px] font-bold text-subtle">{n ? `질문 ${n} / ${total}` : "선택"}</p>
+      <p className="text-[14px] font-bold text-subtle">{n ? `질문 ${n} / ${total}` : `선택 ${extra} / 2 (건너뛸 수 있어요)`}</p>
       <h2 ref={ref} tabIndex={-1} className="mb-5 mt-1 text-[23px] font-bold leading-snug tracking-tight outline-none">{title}</h2>
       {children}
       <BottomBar>

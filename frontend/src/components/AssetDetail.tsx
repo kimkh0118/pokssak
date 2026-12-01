@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { verdictOf, type Base } from "@/lib/compare";
 import { PLAN_LABEL, STEPS, summary, type Plan, type Progress } from "@/lib/plans";
+import { conditions, type Basis } from "@/lib/basis";
 import { formatWon } from "@/lib/format";
 import { toast } from "@/lib/toast";
 import { AddressPlate, plateTitle } from "./AddressSign";
@@ -13,7 +14,7 @@ import { Outlook, type Look } from "./Outlook";
 import { CompareBars, verdictText } from "./CompareBars";
 import { Notice } from "./ui";
 
-export type Detail = { id: string; analysisId: string; roadAddr: string; jibunAddr: string; draft: boolean; base: Base | null; blocked: boolean; demolitionKnown: boolean; progress: Progress; dong: string; outlook: Look | null; outlookPossible: boolean;
+export type Detail = { id: string; analysisId: string; roadAddr: string; jibunAddr: string; draft: boolean; base: Base | null; blocked: boolean; basis: Basis; demolitionKnown: boolean; progress: Progress; dong: string; outlook: Look | null; outlookPossible: boolean;
   areaTrades: { dealDate: string; umdNm: string; amountWon: number; landArea: number | null; buildYear: number | null }[] };
 
 export function AssetDetail({ id }: { id: string }) {
@@ -43,7 +44,7 @@ export function AssetDetail({ id }: { id: string }) {
   }
 
   return (
-    <div className="mx-auto max-w-md space-y-4 pb-6">
+    <div className="mx-auto max-w-md space-y-4 pb-6 md:max-w-2xl lg:max-w-none">
       <h1 className="sr-only">{d.roadAddr}</h1>
       <AddressPlate big title={d.progress.nickname ?? plateTitle(d.jibunAddr, d.roadAddr)} sub={d.roadAddr} />
       <Home d={d} save={save} remove={() => void remove()} />
@@ -68,13 +69,14 @@ function Home({ d, save, remove }: { d: Detail; save: (b: Record<string, unknown
   const run = async (body: Record<string, unknown>) => { if (busy) return; setBusy(true); await save(body); setBusy(false); };
   const s = summary(p);
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 lg:columns-2 lg:gap-6 lg:[&>*]:mb-4 lg:[&>*]:break-inside-avoid">
       {b ? (
         <section className="fig-card space-y-4 p-5" aria-labelledby="v">
           <div>
-                        <h2 id="v" className="mt-1 text-[21px] font-bold leading-snug">{d.demolitionKnown ? verdictText(b) : "철거비를 알아야 비교할 수 있어요"}</h2>
+                        <h2 id="v" className="mt-1 text-[21px] font-bold leading-snug">{d.demolitionKnown ? verdictText(b, d.basis.weak) : "철거비를 알아야 비교할 수 있어요"}</h2>
           </div>
           {d.demolitionKnown && <CompareBars b={b} />}
+          <ul className="flex flex-wrap gap-2" aria-label="이 결과의 조건">{conditions(d.basis).map((t) => <li key={t} className="rounded-full bg-fill px-3 py-1.5 text-[14px] font-semibold text-muted">{t}</li>)}</ul>
           {d.draft && <Link href={`/analyses/${d.analysisId}`} className="flex min-h-11 items-center justify-between rounded-[14px] bg-warn-soft px-3.5 text-[14px] font-bold text-warn">질문에 답하면 더 정확해져요<span aria-hidden>›</span></Link>}
             <Link href={`/analyses/${d.analysisId}`} className="press grid min-h-11 place-items-center rounded-[14px] bg-fill text-[15px] font-bold">전체 결과</Link>
         </section>

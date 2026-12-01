@@ -34,7 +34,7 @@ export function More() {
   }, []);
 
   return (
-    <div className="mx-auto max-w-md space-y-5">
+    <div className="mx-auto max-w-md md:max-w-2xl space-y-5">
       <h1 className="text-[24px] font-bold">더보기</h1>
 
       <section className="fig-card p-4">

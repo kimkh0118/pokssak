@@ -114,7 +114,7 @@ def from_choices(answers: dict) -> dict[str, dict]:
         s["access"] = {"score": acc, "evidence": "질문: 진입로 " + {1: "잘 들어옴", -1: "좁음", -2: "못 들어옴"}[acc]}
     if answers.get("usage") in ("occupied", "storage"):
         s["occupancy"] = {"score": -1, "evidence": "질문: 사람이 살거나 짐이 있음"}
-    if answers.get("ownership") in ("joint", "other") or answers.get("ownerMismatch"):
+    if answers.get("ownership") == "joint" or answers.get("ownerMismatch"):
         s["rights"] = {"score": -1, "evidence": "질문: 공동·기타 소유"}
     return s
 
@@ -461,6 +461,18 @@ def demand_item(count: int | None, land_count: int | None = None) -> dict | None
     half = land_count is not None and land_count <= count
     return {"key": "demand", "label": "주변 거래 없음" if count == 0 else "주변 거래 적음", "score": level, "pct": pct / 2 if half else pct,
             "evidence": f"최근 2년 집 거래 {count}건" + (f", 땅 거래 {land_count}건" if half else "")}
+
+
+STATE_FACTORS = {"maintenance", "structure", "roof", "renovation"}
+
+
+def state_known(answers: dict, assessment: dict | None) -> bool:
+    """집 상태를 하나라도 들었는지. 아니면 50점은 '보통'이 아니라 '모름'이다."""
+    if answers.get("condition") not in (None, "unknown"):
+        return True
+    if any((answers.get("checks") or {}).get(k) for k in ("leak", "roof", "repair")):
+        return True
+    return any(i["key"] in STATE_FACTORS for i in (assessment or {}).get("items", []))
 
 
 def apply(house: dict, assessment: dict | None, market: int | None = None, land_market: int | None = None) -> dict:

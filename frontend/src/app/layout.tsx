@@ -17,7 +17,7 @@ export const metadata: Metadata = {
     type: "website",
     locale: "ko_KR",
     siteName: SITE.name,
-    title: `${SITE.name} — 비용 빼고 얼마 남는지 비교`,
+    title: `${SITE.name} — 그대로 팔기와 철거 후 팔기 비교`,
     description: SITE.description,
   },
   formatDetection: { telephone: false },
@@ -40,7 +40,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           본문으로 건너뛰기
         </a>
         <SiteHeader />
-        <main id="main" className="mx-auto w-full max-w-3xl flex-1 px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-5">
+        <main id="main" className="mx-auto w-full max-w-3xl flex-1 px-4 md:px-6 lg:max-w-6xl pb-[calc(6rem+env(safe-area-inset-bottom))] pt-5">
           {children}
         </main>
         <AppTabBar />

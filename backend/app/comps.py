@@ -83,10 +83,42 @@ def select(kind: str, trades: list[dict], subject: dict, months: list[str], grou
         key = _dup_key(t)
         if reason is None and key in seen:
             reason = "중복 신고로 보이는 거래"
-        seen.add(key)
+        if reason is None:  # 해제·지분 거래와 값이 같다고 뒤이어 다시 신고된 정상 거래를 중복으로 빼지 않는다
+            seen.add(key)
         unit = t["amountWon"] / t["landArea"] if t.get("amountWon") and t.get("landArea") else None
         decisions.append({"trade": t, "included": reason is None, "reason": reason or "기준 충족", "unitPrice": unit})
     return decisions
+
+
+def _same_spec(t: dict) -> tuple:
+    return (t.get("umdNm"), t.get("jibunMasked"), t.get("amountWon"), t.get("landArea"), t.get("floorArea"), t.get("buildYear"))
+
+
+def mark_repeats(used: list[dict]) -> int:
+    """날짜만 다르고 나머지가 모두 같은 거래를 표시하고 '확실히 서로 다른' 거래 수를 돌려준다.
+    번지가 가려져 같은 집인지 알 수 없으므로 합치거나 빼지 않는다(값은 그대로, 근거가 약하다는 표시에만 쓴다)."""
+    groups: dict[tuple, list[dict]] = {}
+    for d in used:
+        groups.setdefault(_same_spec(d["trade"]), []).append(d)
+    for g in groups.values():
+        if len(g) > 1:
+            for d in g:
+                d["possibleRepeat"] = True
+    return len(groups)
+
+
+def counts(trades: dict, decisions: list[dict], used: int) -> dict:
+    """받은 거래(같은 구) → 같은 동네 → 계산에 쓴 거래, 뺀 이유별 건수"""
+    why: dict[str, int] = {}
+    for d in decisions:
+        if not d["included"]:
+            r = d["reason"]
+            k = ("크기가 달라요" if r.startswith("면적 비교") else "지은 해가 달라요" if r.startswith("건축연도") else "취소된 거래예요" if r.startswith("해제")
+                 else "같은 신고가 겹쳐요" if r.startswith("중복") else "직거래예요" if r.startswith("직거래") else "지분만 판 거래예요" if r.startswith("지분")
+                 else "종류가 달라요" if "다름" in r else "정보가 부족해요")
+            why[k] = why.get(k, 0) + 1
+    return {"collected": len(trades["data"]), "nearby": len(decisions), "used": used,
+            "excluded": [{"why": k, "n": n} for k, n in sorted(why.items(), key=lambda x: -x[1])]}
 
 
 def reference_price(kind: str, trades: dict, subject: dict, base_months: list[str], extended_months: list[str]) -> dict:
@@ -124,6 +156,8 @@ def reference_price(kind: str, trades: dict, subject: dict, base_months: list[st
         used = agent
     out["decisions"] = base
     out["sampleSize"] = len(used)
+    out["distinctSize"] = mark_repeats(used)
+    out["counts"] = counts(trades, base, len(used))
     area = subject["landArea"]
     if not used:
         out["notes"].append("주변 최근 24개월 비교 사례가 없어 산정을 보류합니다. 상담 가격을 입력하면 비교할 수 있습니다.")

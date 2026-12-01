@@ -14,7 +14,7 @@ const QA: { q: string; a: React.ReactNode }[] = [
 
 export default function FaqPage() {
   return (
-    <div className="mx-auto max-w-md">
+    <div className="mx-auto max-w-md md:max-w-2xl">
       <PageHead eyebrow="자주 묻는 질문" title="궁금한 점을 모았어요" />
       <div className="fig-card divide-y divide-line px-5">
         {QA.map(({ q, a }) => (

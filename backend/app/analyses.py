@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import threading
 import uuid
 
 from . import ai_usage, outlook, condition, demolition, trend, valuation, comps, db as dbm, eligibility, engine, explain, plan
@@ -252,6 +253,46 @@ def update(analysis_id: str, user, guest, inputs: dict | None, answers: dict | N
     return get(analysis_id, user, guest)
 
 
+def basis(answers: dict, reference: dict, result: dict, issue: str | None) -> dict:
+    """결론을 얼마나 믿을 수 있는지: 점수를 만들지 않고, 실제로 확인되는 약점만 코드로 남긴다."""
+    h, l = reference["house"], reference["land"]
+    notes = []
+    distinct = h.get("distinctSize", h.get("sampleSize") or 0)
+    if distinct < comps.MIN_SAMPLES:
+        notes.append("house_few")
+    if any(d.get("possibleRepeat") for d in h.get("decisions") or [] if d["included"]):
+        notes.append("house_repeat")
+    if l.get("distinctSize", l.get("sampleSize") or 0) < comps.MIN_SAMPLES:
+        notes.append("land_few")
+    if any((x.get("valuation") or {}).get("agreement") == "check" for x in (h, l)):
+        notes.append("methods_apart")
+    if issue:
+        notes.append("data_issue")
+    if (h.get("condition") or {}).get("stateKnown") is False:
+        notes.append("state_unknown")
+    calc = result.get("calc")
+    if calc and calc["demolitionKnown"] and calc["withoutSupport"]["consistentWinner"] in (None, "mixed", "tie"):
+        notes.append("sensitive")  # 가격·철거비가 ±10% 달라지면 우열이 바뀌는지 계산해 본 결과
+    weak = any(n in notes for n in ("house_few", "land_few", "methods_apart", "data_issue", "state_unknown", "sensitive"))
+    if answers.get("ownership") not in (None, "single"):
+        notes.append("whole_property")  # 전체 부동산 기준. 지분별 금액은 계산하지 않는다
+    return {"weak": weak, "notes": notes, "houseUsed": h.get("sampleSize") or 0, "landUsed": l.get("sampleSize") or 0}
+
+
+_locks: dict[str, threading.Lock] = {}
+_locks_guard = threading.Lock()
+
+
+def slot(user: dict | None, guest: str | None) -> threading.Lock:
+    """한 사람의 '한도 확인 → 저장 → 차감'을 한 번에 하나씩(연달아 눌러 한도를 넘지 않게)."""
+    key = f"u:{user['id']}" if user else f"g:{guest}" if guest else "new"
+    with _locks_guard:
+        if len(_locks) > 2000:
+            for k in [k for k, v in _locks.items() if not v.locked()]:
+                del _locks[k]
+        return _locks.setdefault(key, threading.Lock()) if key != "new" else threading.Lock()
+
+
 def compute(row) -> dict:
     lk = get_lookup(row["lookup_id"])
     answers = dbm.loads(row["answers"])
@@ -278,6 +319,8 @@ def compute(row) -> dict:
     reference["house"] = condition.apply(reference["house"], answers.get("assessment") or condition.assess(answers, None),
                                           comps.market_count(lk["houseTrades"], subject, lk["months"]["extended"]),
                                           comps.market_count(lk["landTrades"], subject, lk["months"]["extended"]))
+    if reference["house"].get("condition"):
+        reference["house"]["condition"]["stateKnown"] = condition.state_known(answers, reference["house"]["condition"])
     elig = eligibility.evaluate(answers, lk["checks"], scope)
     # 철거비를 따로 입력하지 않았으면 예상 철거비(개략 범위)로 비교한다(가정값 — 확정 추천 근거는 아님)
     demo = demolition.estimate(building, answers, today_kst().year)
@@ -295,7 +338,7 @@ def compute(row) -> dict:
         "tradeStatus": {k: {kk: lk[k].get(kk) for kk in ("ok", "failedMonths", "meta", "error")} for k in ("houseTrades", "landTrades")},
         "answers": answers, "inputs": inputs, "eligibility": elig, "reference": reference, "result": result,
         "explanation": explain.ai_explain(result, answers.get("direction")),
-        "demolitionEstimate": demo,
+        "demolitionEstimate": demo, "basis": basis(answers, reference, result, data_issue(lk)),
         "trend": {"official": trend.official(land, lk.get("housePrice"), land_area),
                   "trades": trend.trades(lk["houseTrades"], lk["landTrades"], subject, lk["months"]["extended"])},
         "holding": engine.holding_guide(inputs), "remodel": engine.remodel_option(inputs),

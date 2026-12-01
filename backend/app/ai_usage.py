@@ -58,11 +58,6 @@ def take(name: str, limit: int) -> bool:
         return n <= limit
 
 
-def give_back(name: str) -> None:
-    with _lock, dbm.connect() as c:
-        c.execute("UPDATE ai_usage SET count = count - 1 WHERE day = ? AND name = ? AND count > 0", (_day(), name))
-
-
 def used(name: str, day: str) -> int:
     with dbm.connect() as c:
         return _count(c, day, name)

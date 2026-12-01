@@ -39,11 +39,6 @@ def _scope_key(pnu: str, building_key: str | None) -> str:
     return f"{pnu}:{building_key or 'all'}"
 
 
-def _person(user: dict | None, guest: str | None) -> tuple[str | None, bool]:
-    """AI 하루 제한을 세는 사람과 회원 여부"""
-    return (f"user:{user['id']}", True) if user else (f"guest:{guest}" if guest else None, False)
-
-
 def data_issue(lk: dict) -> str | None:
     """실거래 자료 상태: failed(못 받음) · partial(일부 달 빠짐) · stale(저장해 둔 자료 사용) · None(정상)"""
     if lk.get("mode") == "sample":
@@ -96,7 +91,7 @@ def create(lookup_id: str, answers: dict, scope: dict, user: dict | None, guest_
         raise NotFound("조회 기록을 찾을 수 없습니다. 주소부터 다시 진행해 주세요.")
     ensure_target(lk)
     # 집 상태 점수(객관식 + 주관식)를 한 번 계산해 답과 함께 저장 → 이후 계산·매일 가격 확인은 이 값을 그대로 쓴다
-    answers = {**answers, "assessment": condition.assess(answers, answers.get("notes"), *_person(user, guest_token))}
+    answers = {**answers, "assessment": condition.assess(answers, answers.get("notes"))}
     a = lk["address"]
     key = _scope_key(lk["pnu"], scope.get("buildingKey"))
     aid, now = str(uuid.uuid4()), now_iso()
@@ -213,7 +208,7 @@ def update(analysis_id: str, user, guest, inputs: dict | None, answers: dict | N
             old = dbm.loads(row["answers"])
             merged = {**old, **answers}
             merged.pop("draft", None)  # 질문에 답했으면 임시 답변 표시를 지운다
-            merged["assessment"] = condition.assess(merged, merged.get("notes"), *_person(user, guest))
+            merged["assessment"] = condition.assess(merged, merged.get("notes"))
             c.execute("UPDATE analyses SET answers = ?, updated_at = ? WHERE id = ?", (dbm.dumps(merged), now_iso(), analysis_id))
         else:
             c.execute("UPDATE analyses SET updated_at = ? WHERE id = ?", (now_iso(), analysis_id))

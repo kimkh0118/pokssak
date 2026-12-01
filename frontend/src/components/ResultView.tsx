@@ -180,7 +180,7 @@ function Evidence({ data }: { data: Analysis }) {
 const Quote = ({ text }: { text: string }) => <span className="mt-1 block w-fit rounded-md bg-fill px-2 py-0.5 text-[14px]">내가 쓴 글 “{text}”</span>;
 
 // AI가 글을 못 읽었을 때: 이유를 알리고 그 자리에서 다시 읽게 한다
-function AiRetry({ data, why, onDone }: { data: Analysis; why?: "limit" | "busy" | null; onDone: (a: Analysis) => void }) {
+function AiRetry({ data, onDone }: { data: Analysis; onDone: (a: Analysis) => void }) {
   const [busy, setBusy] = useState(false);
   async function run() {
     setBusy(true);
@@ -194,9 +194,9 @@ function AiRetry({ data, why, onDone }: { data: Analysis; why?: "limit" | "busy"
   }
   return (
     <div className="mt-2 rounded-[9px] bg-warn-soft px-3.5 py-3">
-      <p className="text-[14px] font-bold text-warn">{why === "limit" ? "오늘 쓸 수 있는 AI 횟수를 다 썼어요" : "AI가 글을 읽지 못했어요"}</p>
+      <p className="text-[14px] font-bold text-warn">AI가 글을 읽지 못했어요</p>
       <p className="text-[13px] text-muted">키워드로 대신 읽어서 놓친 내용이 있을 수 있어요.</p>
-      {why !== "limit" && <button type="button" disabled={busy} onClick={() => void run()} className="press mt-2 min-h-11 rounded-[9px] bg-white px-4 text-[14px] font-bold ring-1 ring-line disabled:opacity-60">{busy ? "AI가 읽는 중…" : "AI로 다시 읽기"}</button>}
+      <button type="button" disabled={busy} onClick={() => void run()} className="press mt-2 min-h-11 rounded-[9px] bg-white px-4 text-[14px] font-bold ring-1 ring-line disabled:opacity-60">{busy ? "AI가 읽는 중…" : "AI로 다시 읽기"}</button>
     </div>
   );
 }
@@ -231,14 +231,14 @@ function Heard({ data, onDone }: { data: Analysis; onDone: (a: Analysis) => void
           <ul className="divide-y divide-line">
             {text.map(row)}
             {ignored.map((h) => (
-              <li key={h.code} className="py-2 text-[15px]">
-                <span className="flex items-baseline justify-between gap-3"><b className="font-semibold">{h.label}</b><span className="shrink-0 text-[14px] text-subtle">따로 반영 안 함</span></span>
-                {h.quote && <Quote text={h.quote} />}<span className="block text-[13px] text-subtle">{h.why}</span>
+              <li key={h.code + h.quote} className="py-2 text-[15px]">
+                <span className="flex items-baseline justify-between gap-3"><b className="font-semibold">{h.label}</b><span className="shrink-0 text-[14px] text-subtle">0점</span></span>
+                {h.quote && <Quote text={h.quote} />}{h.why && <span className="block text-[13px] text-subtle">{h.why}</span>}
               </li>
             ))}
           </ul>
-          {!text.length && !ignored.length && <p className="py-2 text-[15px] text-muted">글에서 집값에 영향을 줄 내용을 찾지 못했어요</p>}
-          {c.source === "rules" && <AiRetry data={data} why={c.aiMissed} onDone={onDone} />}
+          {!text.length && !ignored.length && <p className="py-2 text-[15px] text-muted">글에서 집값에 영향을 줄 내용을 찾지 못했어요. 고장·누수·수리·소음처럼 집이나 주변 상태를 적으면 점수가 돼요.</p>}
+          {c.source === "rules" && <AiRetry data={data} onDone={onDone} />}
         </>
       )}
       {base != null && value != null && (
@@ -464,8 +464,8 @@ function ConditionBreakdown({ base, final, c, range }: { base: number; final: nu
           </li>
         ))}
         {c.heard?.filter((h) => !h.used).map((h) => (
-          <li key={h.code} className="flex items-baseline justify-between gap-3">
-            <span className="min-w-0"><span className="font-semibold">{h.label}</span> <span className="text-[13px] text-subtle">글{c.source === "ai" ? "(AI)" : ""}: {h.why}</span></span>
+          <li key={h.code + h.quote} className="flex items-baseline justify-between gap-3">
+            <span className="min-w-0"><span className="font-semibold">{h.label}</span> <span className="text-[13px] text-subtle">{h.why && <>글{c.source === "ai" ? "(AI)" : ""}: {h.why}</>}</span>{h.quote && <Quote text={h.quote} />}</span>
             <span className="tabular shrink-0 font-bold text-subtle">0점</span>
           </li>
         ))}

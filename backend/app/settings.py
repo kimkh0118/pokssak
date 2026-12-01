@@ -15,7 +15,7 @@ def _env(name: str) -> str | None:
     return value or None
 
 
-@dataclass
+@dataclass(repr=False)  # 오류·테스트 출력에 키가 찍히지 않게
 class Settings:
     # 공공 API (서비스 6개, 인증키는 기관별로 다름: 주소 1 · 공공데이터포털 1(서비스 4개 공용 계정키) · 브이월드 1)
     juso_key: str | None = _env("JUSO_API_KEY")
@@ -65,8 +65,6 @@ class Settings:
     member_daily_results: int = int(_env("MEMBER_DAILY_RESULTS") or "10")
     claude_model: str = _env("CLAUDE_MODEL") or "claude-haiku-5-5"
     claude_daily_limit: int = int(_env("CLAUDE_DAILY_LIMIT") or "100")
-    ai_member_daily: int = int(_env("AI_MEMBER_DAILY") or "100")
-    ai_guest_daily: int = int(_env("AI_GUEST_DAILY") or "10")
     # 결과 설명문까지 유료 AI로 쓰기(기본 끔: 결과를 열 때마다 요금이 나갈 수 있음)
     ai_explain_enabled: bool = (_env("AI_EXPLAIN_ENABLED") or "0") == "1"
     # 로그인 + 필수 동의를 마친 회원만 자료 조회·분석 가능(테스트에서만 끔)

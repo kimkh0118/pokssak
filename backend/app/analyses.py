@@ -138,6 +138,8 @@ def _facts(lk: dict) -> list[dict]:
 def refresh_outlook(analysis_id: str, user: dict) -> dict | None:
     """전망 다시 보기"""
     row = _row(analysis_id, user, None)
+    if eligibility.answer_blocked(dbm.loads(row["answers"])):
+        raise OutlookWait("질문 답을 먼저 고쳐 주세요.")
     old = dbm.loads(row["answers"]).get("outlook")
     if old and not user.get("isAdmin") and outlook.next_at(old) > now():
         raise OutlookWait(f"전망은 일주일에 한 번 볼 수 있어요. {outlook.next_at(old):%-m월 %-d일}부터 다시 볼 수 있어요.")
@@ -155,7 +157,9 @@ def create(lookup_id: str, answers: dict, scope: dict, user: dict | None, guest_
     ensure_target(lk)
     # 집 상태 점수(객관식 + 주관식)를 한 번 계산해 답과 함께 저장 → 이후 계산·매일 가격 확인은 이 값을 그대로 쓴다
     # 글 채점과 같은 AI 호출에서 1년 전망도 받는다(글이 없으면 전망만)
-    a = condition.assess(answers, answers.get("notes"), _facts(lk))
+    # 비교를 막는 답이면 AI 에 보내지 않는다(답을 고치면 그때 보낸다)
+    stop = eligibility.answer_blocked(answers)
+    a = condition.assess(answers, None if stop else answers.get("notes"), None if stop else _facts(lk))
     look = a.pop("outlook", None)
     answers = {**answers, "assessment": a} | ({"outlook": look} if look else {})
     a = lk["address"]
@@ -281,7 +285,8 @@ def update(analysis_id: str, user, guest, inputs: dict | None, answers: dict | N
             old = dbm.loads(row["answers"])
             merged = {**old, **answers}
             merged.pop("draft", None)  # 질문에 답했으면 임시 답변 표시를 지운다
-            a = condition.assess(merged, merged.get("notes"), None if merged.get("outlook") else _facts(get_lookup(row["lookup_id"])))
+            stop = eligibility.answer_blocked(merged)
+            a = condition.assess(merged, None if stop else merged.get("notes"), None if stop or merged.get("outlook") else _facts(get_lookup(row["lookup_id"])))
             look = a.pop("outlook", None)
             merged["assessment"] = a
             if look:
@@ -364,14 +369,21 @@ def compute(row) -> dict:
     if reference["house"].get("condition"):
         reference["house"]["condition"]["stateKnown"] = condition.state_known(answers, reference["house"]["condition"])
     elig = eligibility.evaluate(answers, lk["checks"], scope)
+    stop = eligibility.answer_blocked(answers)
+    if stop:  # 막힌 답이면 금액을 만들지 않는다
+        for k in ("house", "land"):
+            reference[k].update(value=None, range=None)
+            reference[k].pop("valuation", None)
     # 철거비를 따로 입력하지 않았으면 예상 철거비(개략 범위)로 비교한다(가정값 — 확정 추천 근거는 아님)
-    demo = demolition.estimate(building, answers, today_kst().year)
+    demo = None if stop else demolition.estimate(building, answers, today_kst().year)
     calc_inputs = inputs
     if demo and not (inputs.get("D") or {}).get("quote"):
         calc_inputs = inputs | {"D": {"quote": {"kind": "assumption", "min": demo["min"], "max": demo["max"],
                                                 "source": "예상 철거비(개략)", "checkedOn": today_kst().isoformat()}}}
     result = engine.evaluate(calc_inputs, {"eligibility": elig, "reference": reference,
                                       "floorArea": (building or {}).get("totArea"), "access": answers.get("access")})
+    if stop:
+        result["calc"] = None  # 예전에 넣은 상담 가격이 있어도 비교하지 않는다
     out = {
         "id": row["id"], "mode": lk["mode"], "ruleVersion": row["rule_version"], "createdAt": row["created_at"], "updatedAt": row["updated_at"],
         "address": lk["address"], "pnu": lk["pnu"], "checks": lk["checks"],
@@ -379,7 +391,7 @@ def compute(row) -> dict:
         "dataIssue": data_issue(lk),
         "tradeStatus": {k: {kk: lk[k].get(kk) for kk in ("ok", "failedMonths", "meta", "error")} for k in ("houseTrades", "landTrades")},
         "answers": answers, "inputs": inputs, "eligibility": elig, "reference": reference, "result": result,
-        "explanation": explain.ai_explain(result, answers.get("direction")),
+        "explanation": (explain.rule_based if stop else explain.ai_explain)(result, answers.get("direction")),
         "demolitionEstimate": demo, "savable": not unusable(lk, scope), "basis": basis(answers, reference, result, data_issue(lk)),
         "trend": {"official": trend.official(land, lk.get("housePrice"), land_area),
                   "trades": trend.trades(lk["houseTrades"], lk["landTrades"], subject, lk["months"]["extended"])},

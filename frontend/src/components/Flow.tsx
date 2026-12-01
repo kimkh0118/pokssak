@@ -301,7 +301,7 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
       )}
 
       {step === "q1" && (
-        <QPage key="q1" total={total} n={1} title="누구 명의인가요?" back={back} next={() => goStep("q2")} disabled={!a.ownership || !!ownerBlock}>
+        <QPage key="q1" total={total} n={1} title="누구 명의인가요?" back={back} next={() => goStep("q2")} disabled={!a.ownership}>
           <Options name="ownership" value={a.ownership} onChange={(v) => set("ownership", v)}
             options={[["single", "단독 소유", "상속받았어도 혼자 명의면 여기"], ["joint", "공동 소유", "가족·형제와 함께 명의"], ["other", "기타·잘 모르겠어요"]]} />
           {a.ownership === "other" && <Tell>부동산 전체로 비교해 드려요. 나눠 가진 내 몫은 계산하지 않아요.</Tell>}
@@ -315,7 +315,7 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
       )}
 
       {step === "q2" && (
-        <QPage key="q2" total={total} n={2} title="집이 비어 있나요?" back={back} next={() => goStep("q3")} disabled={!a.usage || !!block.usage}>
+        <QPage key="q2" total={total} n={2} title="집이 비어 있나요?" back={back} next={() => goStep("q3")} disabled={!a.usage}>
           <Options name="usage" value={a.usage} onChange={(v) => set("usage", v)}
             options={[["vacant", "비어 있어요", "짐만 남은 집도 여기"], ["occupied", "사람이 살고 있어요", "세입자나 다른 사람"], ["unknown", "잘 모르겠어요"]]} />
           {block.usage && <Tell bad>{block.usage}</Tell>}

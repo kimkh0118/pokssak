@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from . import analyses, areatrades, comps, db as dbm, property as prop, valuation
+from . import analyses, areatrades, comps, db as dbm, eligibility, property as prop, valuation
 from .clock import now_iso
 
 # 금액을 낼 수 없는 권리·대상 문제(화면의 LEGAL_KEYS 와 같은 목록)
@@ -89,7 +89,7 @@ def detail(user: dict, watch_id: str) -> dict:
     lk = prop.get_lookup(row["lookup_id"]) or {}
     b = _calc(data)
     return {"id": w["id"], "analysisId": w["analysis_id"], "createdAt": w["created_at"], "roadAddr": w["road_addr"], "jibunAddr": w["jibun_addr"],
-            "draft": bool(data["answers"].get("draft")), "base": b, "blocked": b is None and bool(data["result"]["calc"]),
+            "draft": bool(data["answers"].get("draft")), "base": b, "blocked": b is None and (eligibility.answer_blocked(data["answers"]) or bool(data["result"]["calc"])),
             "demolitionKnown": bool((data["result"]["calc"] or {}).get("demolitionKnown")),
             "outlook": data["answers"].get("outlook"), "outlookPossible": bool(analyses._facts(lk)) if lk else False,
             "areaTrades": areatrades.recent(lk), "dong": comps.dong_group((lk.get("address") or {}).get("emdNm")), "basis": data["basis"], "progress": prog, "updatedAt": data["updatedAt"]}

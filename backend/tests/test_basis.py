@@ -64,13 +64,13 @@ def result(c, **a):
     return c.get("/api/analyses/" + c.post("/api/analyses", json={"lookupId": lk["id"], "answers": ANSWERS | a}).json()["id"]).json()
 
 
-def test_모르는_상태와_공동_소유가_결과에_표시되고_금액은_같다():
+def test_모르는_상태와_모르는_명의가_결과에_표시되고_금액은_같다():
     with TestClient(app) as c:
         base = result(c)
         unknown = result(c, condition="unknown")
         assert "state_unknown" in unknown["basis"]["notes"] and unknown["basis"]["weak"]
         assert "state_unknown" not in base["basis"]["notes"] and base["reference"]["house"]["condition"]["stateKnown"]
-        joint = result(c, ownership="joint")
+        joint = result(c, ownership="other")
         assert "whole_property" in joint["basis"]["notes"] and "whole_property" not in base["basis"]["notes"]
         # 부동산 전체의 비교는 명의와 무관하게 같은 산식(권리 점수 보정만 다름)
         assert joint["result"]["calc"]["withoutSupport"]["base"]["L"] == base["result"]["calc"]["withoutSupport"]["base"]["L"]
@@ -110,3 +110,24 @@ def test_비회원_한도도_미리_알려준다(monkeypatch):
 def test_명의를_모르면_감점하지_않고_공동이면_감점한다():
     keys = lambda o: [i["key"] for i in condition.assess({"ownership": o}, None)["items"]]  # noqa: E731
     assert keys("other") == [] and keys("single") == [] and keys("joint") == ["rights"]
+
+
+def test_막힌_답은_AI와_계산_없이_이유만_주고_고치면_정상으로_된다(monkeypatch):
+    from app import condition, explain
+    calls = []
+    real, real_look, real_explain = condition.findings_of, condition.outlook_of, explain.ai_explain
+    monkeypatch.setattr(condition, "findings_of", lambda *x: calls.append("notes") or real(*x))
+    monkeypatch.setattr(condition, "outlook_of", lambda *x: calls.append("outlook") or real_look(*x))
+    monkeypatch.setattr(explain, "ai_explain", lambda *x: calls.append("explain") or real_explain(*x))
+    with TestClient(app) as c:
+        for bad in ({"ownership": "joint"}, {"corporate": True}, {"ownerMismatch": True}, {"usage": "occupied"}):
+            calls.clear()
+            r = result(c, notes="벽에 금이 갔어요", **bad)
+            assert calls == [] and r["result"]["calc"] is None and r["demolitionEstimate"] is None
+            assert r["reference"]["house"]["value"] is None and r["reference"]["land"]["value"] is None
+            assert r["eligibility"]["holdReasons"] and r["answers"]["notes"] == "벽에 금이 갔어요"
+            fixed = c.put(f"/api/analyses/{r['id']}", json={"answers": ANSWERS | {"notes": "벽에 금이 갔어요"}}).json()
+            assert "notes" in calls and fixed["result"]["calc"] and fixed["demolitionEstimate"] and fixed["reference"]["house"]["value"]
+            calls.clear()
+            again = c.put(f"/api/analyses/{r['id']}", json={"answers": ANSWERS | bad}).json()
+            assert calls == [] and again["result"]["calc"] is None

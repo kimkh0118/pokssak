@@ -15,6 +15,11 @@ CONDITION = {"usable": "양호·수리 가능", "old": "노후·대공사 필요
 ACCESS = {"good": "차량 진입 원활", "narrow": "진입은 가능하나 좁음", "none": "차량 진입 불가", "unknown": "모름"}
 
 
+def answer_blocked(answers: dict) -> bool:
+    """금액 비교를 막는 답(화면 blocked.ts 와 같은 조건). 결과 화면은 이유만 보여 주고 AI·금액 계산을 하지 않는다."""
+    return bool(answers.get("ownership") == "joint" or answers.get("corporate") or answers.get("ownerMismatch") or answers.get("usage") == "occupied")
+
+
 def evaluate(answers: dict, checks: list[dict], scope: dict) -> dict:
     """answers: ownership, corporate, ownerMismatch, usage, storageFollowup, direction, condition, access
     scope: 사용자가 확인한 분석 범위 {buildingKey, costsSeparable}"""

@@ -41,17 +41,26 @@ def _count(c, day: str, name: str) -> int:
     return r["count"] if r else 0
 
 
+_cleaned = ""
+
+
 def take(name: str, limit: int) -> bool:
-    """한 번 쓴다. 하루 한도를 넘으면 False."""
+    """한 번 쓴다. 하루 한도를 넘으면 False. DB를 한 번만 다녀온다(원격 DB라 왕복이 곧 대기 시간)."""
+    global _cleaned
     with _lock, dbm.connect() as c:
         day = _day()
-        if _count(c, day, name) >= limit:
-            return False
-        c.execute("INSERT INTO ai_usage (day, name, count) VALUES (?, ?, 1) "
-                  "ON CONFLICT(day, name) DO UPDATE SET count = count + 1", (day, name))
-        old = (datetime.fromisoformat(day) - timedelta(days=7)).date().isoformat()
-        c.execute("DELETE FROM ai_usage WHERE day < ?", (old,))
-        return True
+        n = c.execute("INSERT INTO ai_usage (day, name, count) VALUES (?, ?, 1) "
+                      "ON CONFLICT(day, name) DO UPDATE SET count = count + 1 RETURNING count", (day, name)).fetchone()["count"]
+        if _cleaned != day:  # 오래된 기록은 하루 한 번만 지운다
+            old = (datetime.fromisoformat(day) - timedelta(days=7)).date().isoformat()
+            c.execute("DELETE FROM ai_usage WHERE day < ?", (old,))
+            _cleaned = day
+        return n <= limit
+
+
+def give_back(name: str) -> None:
+    with _lock, dbm.connect() as c:
+        c.execute("UPDATE ai_usage SET count = count - 1 WHERE day = ? AND name = ? AND count > 0", (_day(), name))
 
 
 def used(name: str, day: str) -> int:
@@ -88,13 +97,13 @@ def gemini_limited(daily: bool) -> None:
         _pause_until = time.monotonic() + 60
 
 
-def cached(key: str) -> list[str] | None:
+def cached(key: str) -> list | None:
     with dbm.connect() as c:
         r = c.execute("SELECT findings FROM ai_cache WHERE key = ?", (key,)).fetchone()
     return dbm.loads(r["findings"]) if r else None
 
 
-def remember(key: str, codes: list[str], model: str) -> None:
+def remember(key: str, codes: list, model: str) -> None:
     with dbm.connect() as c:
         c.execute("INSERT OR REPLACE INTO ai_cache VALUES (?, ?, ?, ?)", (key, dbm.dumps(codes), model, now_iso()))
 

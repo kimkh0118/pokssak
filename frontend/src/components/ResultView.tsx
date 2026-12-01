@@ -67,7 +67,7 @@ export function ResultView({ id }: { id: string }) {
             {cmp ? <CompareTable data={data} cmp={cmp} /> : <Notice>주변 거래 자료가 없어 비교할 수 없어요.</Notice>}
           </section>}
           {!blocked && cmp && <Breakeven cmp={cmp} known={!!r.calc?.demolitionKnown} costsComplete={!!r.calc?.costsComplete} />}
-          {!blocked && <Heard data={data} />}
+          {!blocked && <Heard data={data} onDone={setData} />}
           {!blocked && <Evidence data={data} />}
           {!blocked && <NextSteps go={setTab} better={cmp && r.calc?.demolitionKnown && Math.abs(cmp.base.delta) >= 0.03 * Math.max(Math.abs(cmp.base.N_H), Math.abs(cmp.base.N_L), 1) ? (cmp.base.delta > 0 ? "demolish" : cmp.base.delta < 0 ? "broker" : null) : null} />}
           <details id="answers-box" className="panel group" open={(data.answers as { draft?: boolean }).draft || blocked || undefined}>
@@ -176,8 +176,33 @@ function Evidence({ data }: { data: Analysis }) {
   );
 }
 
+// 내가 쓴 글 가운데 점수가 된 부분
+const Quote = ({ text }: { text: string }) => <span className="mt-1 block w-fit rounded-md bg-fill px-2 py-0.5 text-[14px]">내가 쓴 글 “{text}”</span>;
+
+// AI가 글을 못 읽었을 때: 이유를 알리고 그 자리에서 다시 읽게 한다
+function AiRetry({ data, why, onDone }: { data: Analysis; why?: "limit" | "busy" | null; onDone: (a: Analysis) => void }) {
+  const [busy, setBusy] = useState(false);
+  async function run() {
+    setBusy(true);
+    try {
+      const { scope, ...answers } = data.answers; // eslint-disable-line @typescript-eslint/no-unused-vars
+      const d = await api<Analysis>(`/api/analyses/${data.id}`, { method: "PUT", body: { answers } });
+      const got = d.reference.house.condition?.source === "ai";
+      toast(got ? "AI가 글을 다시 읽었어요" : "AI가 아직 응답하지 않아요. 잠시 뒤 다시 눌러 주세요.", got ? {} : { tone: "bad" });
+      onDone(d);
+    } catch (e) { toast((e as Error).message, { tone: "bad" }); } finally { setBusy(false); }
+  }
+  return (
+    <div className="mt-2 rounded-[9px] bg-warn-soft px-3.5 py-3">
+      <p className="text-[14px] font-bold text-warn">{why === "limit" ? "오늘 쓸 수 있는 AI 횟수를 다 썼어요" : "AI가 글을 읽지 못했어요"}</p>
+      <p className="text-[13px] text-muted">키워드로 대신 읽어서 놓친 내용이 있을 수 있어요.</p>
+      {why !== "limit" && <button type="button" disabled={busy} onClick={() => void run()} className="press mt-2 min-h-11 rounded-[9px] bg-white px-4 text-[14px] font-bold ring-1 ring-line disabled:opacity-60">{busy ? "AI가 읽는 중…" : "AI로 다시 읽기"}</button>}
+    </div>
+  );
+}
+
 // 내 답변이 집값에 어떻게 들어갔는지: 고른 답과 쓴 글을 나눠 항목마다 점수로 보여준다. 반영하지 않은 내용도 이유와 함께 남긴다.
-function Heard({ data }: { data: Analysis }) {
+function Heard({ data, onDone }: { data: Analysis; onDone: (a: Analysis) => void }) {
   const c = data.reference.house.condition;
   const { baseValue: base, value } = data.reference.house;
   if (!c) return null;
@@ -189,7 +214,7 @@ function Heard({ data }: { data: Analysis }) {
     const p = i.points ?? i.score;
     return (
       <li key={i.key} className="flex items-baseline justify-between gap-3 py-2 text-[15px]">
-        <span className="min-w-0"><b className="font-semibold">{i.evidence.replace(/^(질문|체크): ?/, "")}</b> {i.label !== i.evidence && <span className="text-[13px] text-subtle">{i.label}</span>}</span>
+        <span className="min-w-0"><b className="font-semibold">{i.evidence.replace(/^(질문|체크): ?/, "")}</b> {i.label !== i.evidence && <span className="text-[13px] text-subtle">{i.label}</span>}{i.quotes?.map((q) => <Quote key={q} text={q} />)}</span>
         <span className={`tabular shrink-0 font-bold ${p > 0 ? "text-good" : "text-bad"}`}>{p > 0 ? "+" : ""}{p}점</span>
       </li>
     );
@@ -208,12 +233,12 @@ function Heard({ data }: { data: Analysis }) {
             {ignored.map((h) => (
               <li key={h.code} className="py-2 text-[15px]">
                 <span className="flex items-baseline justify-between gap-3"><b className="font-semibold">{h.label}</b><span className="shrink-0 text-[14px] text-subtle">따로 반영 안 함</span></span>
-                <span className="block text-[13px] text-subtle">{h.why}</span>
+                {h.quote && <Quote text={h.quote} />}<span className="block text-[13px] text-subtle">{h.why}</span>
               </li>
             ))}
           </ul>
           {!text.length && !ignored.length && <p className="py-2 text-[15px] text-muted">글에서 집값에 영향을 줄 내용을 찾지 못했어요</p>}
-          {c.source === "rules" && <p className="text-[13px] text-warn">키워드로 읽어서 놓친 내용이 있을 수 있어요.</p>}
+          {c.source === "rules" && <AiRetry data={data} why={c.aiMissed} onDone={onDone} />}
         </>
       )}
       {base != null && value != null && (
@@ -434,7 +459,7 @@ function ConditionBreakdown({ base, final, c, range }: { base: number; final: nu
         <li className="flex justify-between text-muted"><span>기본 점수</span><span className="tabular font-semibold">50점</span></li>
         {c.items.map((i) => (
           <li key={i.key} className="flex items-baseline justify-between gap-3">
-            <span className="min-w-0"><span className="font-semibold">{i.label}</span> <span className="text-[13px] text-subtle">{i.from === "text" ? `글${c.source === "ai" ? "(AI)" : ""}: ` : ""}{i.evidence}</span></span>
+            <span className="min-w-0"><span className="font-semibold">{i.label}</span> <span className="text-[13px] text-subtle">{i.from === "text" ? `글${c.source === "ai" ? "(AI)" : ""}: ` : ""}{i.evidence}</span>{i.quotes?.map((q) => <Quote key={q} text={q} />)}</span>
             <span className={`tabular shrink-0 font-bold ${pts(i) > 0 ? "text-good" : "text-bad"}`}>{pts(i) > 0 ? "+" : ""}{pts(i)}점</span>
           </li>
         ))}
@@ -444,7 +469,7 @@ function ConditionBreakdown({ base, final, c, range }: { base: number; final: nu
             <span className="tabular shrink-0 font-bold text-subtle">0점</span>
           </li>
         ))}
-        {c.notes && c.heard?.length === 0 && <li className="text-[13px] text-subtle">쓴 글에서 점수에 넣을 내용을 찾지 못했어요.</li>}
+        {c.notes && c.heard?.length === 0 && <li className="text-[13px] text-subtle">{c.source === "ai" ? "AI가 쓴 글에서 점수에 넣을 내용을 찾지 못했어요." : "AI가 글을 읽지 못해 키워드로 찾았지만 없었어요."}</li>}
         {c.items.length === 0 && <li className="text-[13px] text-subtle">가격에 영향을 줄 상태가 없었어요.</li>}
         {c.score != null && <li className="flex justify-between border-t border-line pt-1.5 font-extrabold"><span>합계</span><span className="tabular">{c.score}점</span></li>}
       </ul>

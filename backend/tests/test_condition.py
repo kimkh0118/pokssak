@@ -113,12 +113,12 @@ def test_제미나이와_하이쿠는_같은_사실이면_점수가_같다(monke
     assert calls == {"gemini": 1, "claude": 1} and g == h and g["source"] == "ai"
 
 
-def test_하루_한도를_넘으면_다음부터_바로_하이쿠_비회원은_규칙(monkeypatch):
+def test_하루_한도를_넘으면_다음부터_바로_하이쿠_비회원도(monkeypatch):
     calls = _keys(monkeypatch, _R(status=429, text="PerDay"), WANT)
     condition.assess(BASE, TEXT + "1", "u", True)
     condition.assess(BASE, TEXT + "2", "u", True)
     assert calls == {"gemini": 1, "claude": 2}
-    assert condition.assess(BASE, TEXT + "3", "guest", False)["source"] == "rules" and calls["claude"] == 2
+    assert condition.assess(BASE, TEXT + "3", "guest", False)["source"] == "ai" and calls["claude"] == 3
 
 
 def test_분당_초과는_하루를_막지_않는다(monkeypatch):
@@ -133,6 +133,7 @@ def test_분당_초과는_하루를_막지_않는다(monkeypatch):
 
 
 def test_같은_글은_다시_부르지_않고_사람별_제한이_있다(monkeypatch):
+    monkeypatch.setattr(settings, "ai_guest_daily", 1)
     calls = _keys(monkeypatch, _R(WANT))
     for _ in range(3):
         condition.assess(BASE, TEXT, "guest", False)
@@ -155,10 +156,10 @@ def test_하이쿠_하루_최대와_예시문장은_AI_없이(monkeypatch):
 
 def test_부정_표현은_깎지_않는다():
     f = condition.findings_from_rules
-    assert f("물이 안 새요. 세입자도 없어요. 소음이 없고 금이 가지 않았어요.") == []
-    assert f("세입자가 안 나가요") == ["occupied_dispute", "occupied"]
+    assert f("물이 안 새요. 세입자도 없어요. 소음이 없고 금이 가지 않았어요.") == {}
+    assert list(f("세입자가 안 나가요")) == ["occupied_dispute", "occupied"]
     assert condition.scores_of(f("세입자가 안 나가요"))["occupancy"]["score"] == -2
-    assert f("차가 못 들어가요") == ["access_none"]
+    assert list(f("차가 못 들어가요")) == ["access_none"]
 
 
 def test_답과_글이_겹치면_더_나쁜_쪽을_한_번만():
@@ -199,7 +200,7 @@ def test_글에서_읽은_내용과_반영_여부를_남긴다():
 
 
 def test_고친_일은_깎지_않는다():
-    assert condition.findings_from_rules("작년에 누수는 다 고쳤고 멀쩡해요") == ["repair_partial"]
+    assert list(condition.findings_from_rules("작년에 누수는 다 고쳤고 멀쩡해요")) == ["repair_partial"]
     assert "leak" in condition.findings_from_rules("천장에서 물이 떨어져요")
 
 
@@ -213,9 +214,61 @@ def test_AI가_느리면_잠시_부르지_않는다(monkeypatch):
     monkeypatch.setattr(httpx, "post", slow)
     monkeypatch.setattr(settings, "gemini_api_key", "k")
     monkeypatch.setattr(condition, "_slow_until", 0.0)
-    clock = iter([100.0, 100.0, 104.1, 104.1, 105.0])
+    clock = iter([100.0, 100.0, 105.1, 105.1, 106.0])
     from types import SimpleNamespace
     monkeypatch.setattr(condition, "time", SimpleNamespace(monotonic=lambda: next(clock)))
     assert condition._gemini("창문이 깨졌어요") is None and condition._gemini("벽에 금이 갔어요") is None
     assert calls == [condition.AI_TIMEOUT]
     monkeypatch.undo()
+
+
+def test_AI가_못_읽으면_횟수를_돌려주고_다시_읽을_수_있다(monkeypatch):
+    from app import ai_usage
+    monkeypatch.setattr(settings, "gemini_api_key", "k")
+    monkeypatch.setattr(settings, "ai_member_daily", 1)
+    monkeypatch.setattr(condition, "_haiku", lambda n: None)
+    monkeypatch.setattr(condition, "_gemini", lambda n: None)
+    a = condition.assess({}, "옆에 공사장이 있어요", "user:1", True)
+    assert a["source"] == "rules" and a["aiMissed"] == "busy"
+    assert [i["key"] for i in a["items"]] == ["environment"]  # 키워드로도 읽는다
+    monkeypatch.setattr(condition, "_gemini", lambda n: ["env_bad"])
+    a = condition.assess({}, "옆에 공사장이 있어요", "user:1", True)  # 한도가 1이어도 다시 된다
+    assert a["source"] == "ai" and a["aiMissed"] is None
+    assert condition.assess({}, "다른 글이에요", "user:1", True)["aiMissed"] == "limit"
+    assert condition.assess({}, "옆에 공사장이 있어요", "user:1", True)["source"] == "ai"  # 읽은 글은 횟수 없이
+
+
+def test_글의_어느_부분이_점수가_됐는지_남긴다(monkeypatch):
+    n = "옆에  공사장이 있고 지붕이 슬레이트예요"
+    _keys(monkeypatch, _R(["env_bad|옆에 공사장", "roof_slate|지어낸 말", "없는코드|옆에"]))
+    a = condition.assess({}, n, "u", True)
+    by = {i["key"]: i["quotes"] for i in a["items"]}
+    assert by == {"environment": ["옆에 공사장"], "roof": []}  # 글에 없는 말은 근거로 쓰지 않는다
+    assert condition.assess({}, n, "u", True) == a  # 저장된 결과에서도 같은 근거
+    from app import db as dbm
+    with dbm.connect() as c:
+        assert "공사장" not in c.execute("SELECT findings FROM ai_cache").fetchone()["findings"]  # 글은 저장하지 않는다
+    monkeypatch.setattr(settings, "gemini_api_key", None)
+    monkeypatch.setattr(settings, "anthropic_api_key", None)
+    r = condition.assess({}, "집은 커요. 비 오면 물이 새요, 끝", "u", True)
+    assert r["items"][0]["quotes"] == ["비 오면 물이 새요"]
+
+
+def test_제미나이가_느리면_하이쿠를_같이_불러_먼저_온_답을_쓴다(monkeypatch):
+    import time
+    monkeypatch.setattr(condition, "HEDGE", 0.05)
+
+    def slow(_):
+        time.sleep(1)
+        return {"leak": None}
+    monkeypatch.setattr(condition, "_gemini", slow)
+    monkeypatch.setattr(condition, "_haiku", lambda _: {"worn": None})
+    t = time.time()
+    assert condition._read("x") == ({"worn": None}, "claude") and time.time() - t < 0.8
+    monkeypatch.setattr(condition, "_haiku", lambda _: None)
+    assert condition._read("x")[1] == "gemini"  # 하이쿠가 실패하면 제미나이를 마저 기다린다
+    calls = []
+    monkeypatch.setattr(condition, "HEDGE", 1)
+    monkeypatch.setattr(condition, "_gemini", lambda _: {})
+    monkeypatch.setattr(condition, "_haiku", lambda _: calls.append(1))
+    assert condition._read("x") == ({}, "gemini") and not calls  # 빠르면 유료 AI는 부르지 않는다

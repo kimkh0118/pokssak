@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { api, type Analysis, type Answers } from "@/lib/api";
+import { apiRetry, type Analysis, type Answers } from "@/lib/api";
 import { blockedBy } from "@/lib/blocked";
 import { QUESTIONS } from "@/lib/labels";
 import { toast } from "@/lib/toast";
@@ -22,7 +22,7 @@ export function AnswersEditor({ data, onSaved }: { data: Analysis; onSaved: (a: 
     setError(null);
     try {
       const { scope, ...answers } = a; // eslint-disable-line @typescript-eslint/no-unused-vars
-      onSaved(await api<Analysis>(`/api/analyses/${data.id}`, { method: "PUT", body: { answers } }));
+      onSaved(await apiRetry<Analysis>(`/api/analyses/${data.id}`, { method: "PUT", body: { answers } }));
       toast("다시 계산했어요");
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (e) {
@@ -33,7 +33,7 @@ export function AnswersEditor({ data, onSaved }: { data: Analysis; onSaved: (a: 
   }
 
   const block = blockedBy(a);
-  const select = <K extends "ownership" | "usage" | "direction" | "condition" | "access">(k: K, label: string) => (
+  const select = <K extends "ownership" | "usage" | "condition" | "access">(k: K, label: string) => (
     <label className="block text-[15px] font-bold">
       <span className="flex items-center justify-between gap-2">{label}{block[k as "usage"] && <span className="shrink-0 rounded-full bg-bad px-2.5 py-0.5 text-[14px] text-white">수정 필요</span>}</span>
       <select value={a[k] as string} onChange={(e) => { set(k, e.target.value as Answers[K]); if (k === "access") set("accessFrom", null); }}
@@ -52,7 +52,6 @@ export function AnswersEditor({ data, onSaved }: { data: Analysis; onSaved: (a: 
         {select("usage", "집이 비어 있나요?")}
         {select("condition", "건물 상태는 어떤가요?")}
         {select("access", "집 앞까지 공사차가 들어오나요?")}
-        {select("direction", "어떻게 팔고 싶으세요?")}
         <label className="block text-[15px] font-bold">비어 있던 기간(개월, 선택)
           <input type="number" min={0} value={a.vacancyMonths ?? ""} onChange={(e) => set("vacancyMonths", e.target.value === "" ? null : Number(e.target.value))}
             className="mt-1.5 block h-12 w-full rounded-[14px] bg-white px-3 text-[16px] font-normal ring-1 ring-line" />

@@ -112,6 +112,30 @@ def test_명의를_모르면_감점하지_않고_공동이면_감점한다():
     assert keys("other") == [] and keys("single") == [] and keys("joint") == ["rights"]
 
 
+def test_같은_요청을_다시_보내면_한_번만_만든다():
+    rid = "11111111-2222-4333-8444-555555555555"
+    with TestClient(app) as c, TestClient(app) as other:
+        body = {"lookupId": lookup(c)["id"], "answers": ANSWERS, "requestId": rid}
+        assert c.post("/api/analyses", json=body).json()["id"] == rid
+        assert c.post("/api/analyses", json=body).json()["id"] == rid
+        theirs = other.post("/api/analyses", json=body | {"lookupId": lookup(other)["id"]}).json()["id"]
+        assert theirs != rid  # 남의 번호로는 남의 결과를 열 수 없다
+
+
+def test_AI가_둘_다_멈춰도_정해진_시간_안에_끝난다(monkeypatch):
+    import time
+    from app import condition
+    monkeypatch.setattr(condition, "AI_TOTAL", 0.4)
+    monkeypatch.setattr(condition, "HEDGE", 0.1)
+    monkeypatch.setattr(condition, "_gemini", lambda *a: time.sleep(1.5))
+    monkeypatch.setattr(condition, "_haiku", lambda *a: time.sleep(1.5))
+    t = time.time()
+    assert condition._read("x") == (None, "none") and time.time() - t < 1
+    monkeypatch.setattr(condition, "_gemini", lambda *a: None)
+    t = time.time()
+    assert condition._read("x") == (None, "none") and time.time() - t < 1
+
+
 def test_막힌_답은_AI와_계산_없이_이유만_주고_고치면_정상으로_된다(monkeypatch):
     from app import condition, explain
     calls = []

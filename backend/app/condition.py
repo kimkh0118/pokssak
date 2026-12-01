@@ -320,20 +320,26 @@ def _haiku(notes: str | None, facts: list[dict] | None = None) -> dict | None:
         return None
 
 
+AI_TOTAL = 5.0  # 글 평가 전체에 쓰는 시간. 넘으면 키워드 평가로 바로 결과를 낸다
 HEDGE = 1.8  # 제미나이가 이 안에 답하지 않으면 하이쿠도 같이 부르고 먼저 온 답을 쓴다
 _pool = ThreadPoolExecutor(max_workers=8, thread_name_prefix="ai")
 
 
 def _read(notes: str | None, facts: list[dict] | None = None) -> tuple[dict | None, str]:
-    """가장 빠른 AI 답. 보통 제미나이 한 번(약 1초), 느릴 때만 하이쿠를 겹쳐 부른다. 최대 AI_TIMEOUT + HEDGE 초."""
+    """가장 빠른 AI 답. 보통 제미나이 한 번(약 1초), 느릴 때만 하이쿠를 겹쳐 부른다. 최대 AI_TOTAL 초."""
+    end = time.monotonic() + AI_TOTAL
     first = _pool.submit(_gemini, notes, facts)
     with suppress(TimeoutError, FutureTimeout):
         got = first.result(timeout=HEDGE)
-        return (got, "gemini") if got is not None else (_haiku(notes, facts), "claude")
+        if got is not None:
+            return got, "gemini"
+        with suppress(TimeoutError, FutureTimeout):
+            return _pool.submit(_haiku, notes, facts).result(timeout=max(0.1, end - time.monotonic())), "claude"
+        return None, "none"
     second = _pool.submit(_haiku, notes, facts)
     names, left = {first: "gemini", second: "claude"}, {first, second}
     while left:
-        done, left = wait(left, timeout=AI_TIMEOUT, return_when=FIRST_COMPLETED)
+        done, left = wait(left, timeout=max(0.1, end - time.monotonic()), return_when=FIRST_COMPLETED)
         for f in done:
             if f.result() is not None:
                 return f.result(), names[f]

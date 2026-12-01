@@ -4,20 +4,20 @@ import Link from "next/link";
 import { toast } from "@/lib/toast";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { api, type Address, type Answers, type Fetched, type Lookup } from "@/lib/api";
+import { api, apiRetry, type Address, type Answers, type Fetched, type Lookup } from "@/lib/api";
 import { blockedBy } from "@/lib/blocked";
 import { CheckList, checksDone } from "./CheckList";
 import { AddressPlate, AddressSign, EXAMPLES, plateTitle } from "./AddressSign";
 import { BottomBar, Button, Notice, Pill, ProviderErrorBox } from "./ui";
 import { PublicInfo } from "./PublicInfo";
 
-type Step = "address" | "target" | "intro" | "q1" | "q2" | "q3" | "q4" | "q5" | "checks" | "notes";
-const STEP_LABEL: Record<Step, string> = { address: "주소", target: "정보 확인", intro: "질문 안내", q1: "명의", q2: "사용", q3: "건물 상태", q4: "차량 진입", q5: "판매 방향", checks: "집 상태(선택)", notes: "더 알려 줄 내용(선택)" };
-const ORDER: Step[] = ["address", "target", "intro", "q1", "q2", "q3", "q4", "q5", "checks", "notes"];
+type Step = "address" | "target" | "intro" | "q1" | "q2" | "q3" | "q4" | "checks" | "notes";
+const STEP_LABEL: Record<Step, string> = { address: "주소", target: "정보 확인", intro: "질문 안내", q1: "명의", q2: "사용", q3: "건물 상태", q4: "차량 진입", checks: "자세한 상태", notes: "더 알려 줄 내용" };
+const ORDER: Step[] = ["address", "target", "intro", "q1", "q2", "q3", "q4", "checks", "notes"];
 const mode = "live";
 
 // 진행 표시는 사용자가 이해하는 세 덩어리로(주소 → 정보 확인 → 질문)
-const GROUPS: { label: string; steps: Step[] }[] = [{ label: "주소", steps: ["address"] }, { label: "정보 확인", steps: ["target"] }, { label: "질문", steps: ["intro", "q1", "q2", "q3", "q4", "q5", "checks", "notes"] }];
+const GROUPS: { label: string; steps: Step[] }[] = [{ label: "주소", steps: ["address"] }, { label: "정보 확인", steps: ["target"] }, { label: "질문", steps: ["intro", "q1", "q2", "q3", "q4", "checks", "notes"] }];
 const LOOKUP_STEPS = ["주소·지번 확인", "건축물대장", "토지특성·공시지가", "토지이용계획", "주택 실거래(최근 2년)", "토지 실거래(최근 2년)"];
 
 /** 앞 도로 자료 → 공사차 진입(서버 analyses.road_access 와 같은 규칙). 모르면 직접 묻는다 */
@@ -156,15 +156,21 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
     }
   }
 
+  const request = useRef<{ content: string; id: string } | null>(null);
+  const [slow, setSlow] = useState(false);
   async function submit() {
     if (!lookup) return;
     setBusy(true);
     setError(null);
     try {
-      const out = await api<{ id: string; saved: { created: boolean } | null; loggedIn: boolean }>("/api/analyses", {
+      setSlow(false);
+      // 응답을 못 받아 다시 보내도 결과가 두 번 만들어지거나 횟수가 두 번 줄지 않게 같은 번호를 쓴다(답을 고치면 새 번호)
+      const content = JSON.stringify([lookup.id, a, buildingKey, costsSeparable]);
+      if (request.current?.content !== content) request.current = { content, id: crypto.randomUUID() };
+      const out = await apiRetry<{ id: string; saved: { created: boolean } | null; loggedIn: boolean }>("/api/analyses", {
         method: "POST",
-        body: { lookupId: lookup.id, answers: a, scope: { buildingKey, costsSeparable } },
-      });
+        body: { lookupId: lookup.id, answers: { ...a, direction: "undecided" }, scope: { buildingKey, costsSeparable }, requestId: request.current.id },
+      }, () => setSlow(true));
       const to = `/analyses/${out.id}${out.saved ? `?saved=${out.saved.created ? "new" : "existing"}` : ""}`;
       // 쌓인 질문 기록을 걷어 내고 이동: 결과에서 뒤로 가면 주소 화면 한 번이면 된다
       try { sessionStorage.setItem("flow-done", "1"); } catch {}
@@ -184,7 +190,7 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
 
   const set = <K extends keyof Answers>(k: K, v: Answers[K]) => setA((s) => ({ ...s, [k]: v }));
   const auto = a.accessFrom === "road"; // 앞 도로 자료로 채웠으면 차량 진입 질문을 건너뛴다
-  const total = auto ? 6 : 7;
+  const total = auto ? 5 : 6;
   const block = blockedBy(a);
   const ownerBlock = block.ownership ?? block.corporate ?? block.ownerMismatch;
   // 실제로 보이는 화면만 센다(앞 도로 자료가 있으면 차량 진입 질문이 없다)
@@ -323,7 +329,7 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
       )}
 
       {step === "q3" && (
-        <QPage key="q3" total={total} n={3} title="건물 상태는 어떤가요?" back={back} next={() => goStep(auto ? "q5" : "q4")} disabled={!a.condition}>
+        <QPage key="q3" total={total} n={3} title="건물 상태는 어떤가요?" back={back} next={() => goStep(auto ? "checks" : "q4")} disabled={!a.condition}>
           <Options name="condition" value={a.condition} onChange={(v) => set("condition", v)}
             options={[["usable", "괜찮아요", "그대로 쓰거나 조금만 고치면 돼요"], ["old", "낡았어요", "큰 공사가 필요해요"], ["severe", "아주 심해요", "폐가에 가까워요"], ["unknown", "잘 모르겠어요"]]} />
           {a.condition === "unknown" && <Tell>상태 보정 없이 기본값으로 계산해요.</Tell>}
@@ -331,16 +337,9 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
       )}
 
       {step === "q4" && (
-        <QPage key="q4" total={total} n={4} title="집 앞까지 공사차가 들어오나요?" back={back} next={() => goStep("q5")} disabled={!a.access}>
+        <QPage key="q4" total={total} n={4} title="집 앞까지 공사차가 들어오나요?" back={back} next={() => goStep("checks")} disabled={!a.access}>
           <Options name="access" value={a.access} onChange={(v) => set("access", v)}
             options={[["good", "잘 들어와요"], ["narrow", "들어오지만 좁아요"], ["none", "못 들어와요"], ["unknown", "잘 모르겠어요"]]} />
-        </QPage>
-      )}
-
-      {step === "q5" && (
-        <QPage key="q5" total={total} n={auto ? 4 : 5} title="어떻게 팔고 싶으세요?" back={back} next={() => goStep("checks")} disabled={!a.direction}>
-          <Options name="direction" value={a.direction} onChange={(v) => set("direction", v)}
-            options={[["recovery", "늦어도 더 받고 싶어요"], ["fast", "빨리 팔고 싶어요"], ["undecided", "아직 모르겠어요"]]} />
         </QPage>
       )}
 
@@ -351,7 +350,7 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
       )}
 
       {step === "notes" && (
-        <QPage key="notes" total={total} n={total} title="더 알려 줄 내용이 있나요?" back={back} next={() => void submit()} disabled={busy} label={busy ? "계산하고 있어요…" : "결과 보기"}>
+        <QPage key="notes" total={total} n={total} title="더 알려 줄 내용이 있나요?" back={back} next={() => void submit()} disabled={busy} label={busy ? (slow ? "조금 더 걸리고 있어요…" : "계산하고 있어요…") : "결과 보기"}>
           <label htmlFor="notes" className="-mt-3 mb-3 block text-[15px] text-muted">집 상태에서 걱정되는 점이나 고친 곳을 적어 주세요. 없으면 비워 두세요.</label>
           <textarea id="notes" value={a.notes ?? ""} onChange={(e) => set("notes", e.target.value)} rows={6} maxLength={2000} aria-describedby="notes-privacy"
             placeholder="예: 비 오면 안방에 물이 새고, 차는 골목 입구까지만 들어와요."

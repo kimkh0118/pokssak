@@ -77,6 +77,7 @@ class CreateAnalysis(BaseModel):
     lookupId: str
     answers: Answers
     scope: Scope = Scope()
+    requestId: str | None = Field(default=None, pattern=r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")  # 응답을 못 받고 다시 눌러도 한 번만 만들게
 
 
 class UpdateAnalysis(BaseModel):

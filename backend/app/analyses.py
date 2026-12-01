@@ -150,7 +150,21 @@ def refresh_outlook(analysis_id: str, user: dict) -> dict | None:
     return look
 
 
-def create(lookup_id: str, answers: dict, scope: dict, user: dict | None, guest_token: str | None, later=None) -> dict:
+def made(request_id: str | None, user: dict | None, guest: str | None) -> tuple[dict | None, str | None]:
+    """(같은 요청으로 이미 만든 내 결과, 새로 만들 때 쓸 번호). 다른 사람의 번호면 쓰지 않는다."""
+    if not request_id:
+        return None, None
+    with dbm.connect() as c:
+        if not c.execute("SELECT 1 FROM analyses WHERE id = ?", (request_id,)).fetchone():
+            return None, request_id
+    try:
+        _row(request_id, user, guest)
+    except AccessError:
+        return None, None
+    return {"id": request_id, "saved": None}, None
+
+
+def create(lookup_id: str, answers: dict, scope: dict, user: dict | None, guest_token: str | None, later=None, aid: str | None = None) -> dict:
     lk = get_lookup(lookup_id)
     if not lk:
         raise NotFound("조회 기록을 찾을 수 없습니다. 주소부터 다시 진행해 주세요.")
@@ -164,7 +178,7 @@ def create(lookup_id: str, answers: dict, scope: dict, user: dict | None, guest_
     answers = {**answers, "assessment": a} | ({"outlook": look} if look else {})
     a = lk["address"]
     key = _scope_key(lk["pnu"], scope.get("buildingKey"))
-    aid, now = str(uuid.uuid4()), now_iso()
+    aid, now = aid or str(uuid.uuid4()), now_iso()
     with dbm.connect() as c:
         row = c.execute("SELECT id FROM assets WHERE scope_key = ?", (key,)).fetchone()
         asset_id = row["id"] if row else str(uuid.uuid4())

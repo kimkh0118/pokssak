@@ -31,7 +31,7 @@ logging.getLogger("httpcore").setLevel(logging.WARNING)
 async def lifespan(_: FastAPI):
     dbm.connect().close()  # 마이그레이션
     keepalive.start()  # Render 무료 서버가 잠들지 않게 10분마다 자기 주소 열기
-    pricewatch.start_scheduler()  # 내 자산 예상 가격 확인(09시·21시)
+    pricewatch.start_scheduler()
     yield
 
 
@@ -280,12 +280,15 @@ def refresh_analysis(analysis_id: str, request: Request):
 def create_analysis(body: CreateAnalysis, request: Request, response: Response, bg: BackgroundTasks):
     user, guest = user_of(request), guest_of(request)
     with analyses.slot(user, guest):
+        done, aid = analyses.made(body.requestId, user, guest)
+        if done:
+            return {**done, "loggedIn": bool(user)}
         if (limited := _limit_response(request)) is not None:
             return limited
         if not user and not guest:
             guest = secrets.token_urlsafe(24)
             _cookie(response, auth.GUEST_COOKIE, guest, 365)
-        out = _wrap(lambda: analyses.create(body.lookupId, body.answers.model_dump(), body.scope.model_dump(), user, guest, bg.add_task))
+        out = _wrap(lambda: analyses.create(body.lookupId, body.answers.model_dump(), body.scope.model_dump(), user, guest, bg.add_task, aid))
         analyses.count_result(user)  # 저장에 성공했을 때만 센다
     return {**out, "loggedIn": bool(user)}
 
@@ -593,4 +596,3 @@ def admin_reply(inquiry_id: str, body: dict, request: Request):
         raise HTTPException(400, str(e))
     except LookupError as e:
         raise HTTPException(404, str(e))
-

@@ -25,7 +25,7 @@ def connect() -> sqlite3.Connection:
         from . import turso
 
         if _client is None:
-            _client = httpx.Client(timeout=15)
+            _client = httpx.Client(timeout=httpx.Timeout(8, connect=4))  # 문장마다 기다리므로 길게 두지 않는다
         db = turso.Connection(settings.turso_url, settings.turso_token, _client)
         if not _remote_migrated:
             migrate(db)

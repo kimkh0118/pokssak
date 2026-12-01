@@ -64,7 +64,7 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
   async function search(text: string = q) {
     setError(null);
     setFound(null);
-    if (text.trim().length < 2) return setError("주소를 두 글자 이상 입력해 주세요. 예: 영도구 수정길 62");
+    if (text.trim().length < 2) return setError("주소를 두 글자 이상 입력해 주세요. 예: 수영구 장대골로31번길 19");
     (document.activeElement as HTMLElement | null)?.blur(); // 휴대폰 자판이 결과를 가리지 않게
     setBusy(true);
     try {
@@ -163,7 +163,7 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
           {found?.ok && (
             <section aria-label="주소 후보">
               {found.meta.note && <Notice tone="warn">{found.meta.note}</Notice>}
-              {found.data.length === 0 && <Notice>검색 결과가 없어요. 동네 이름과 번호를 함께 적어 보세요. 예: 영도구 수정길 62</Notice>}
+              {found.data.length === 0 && <Notice>검색 결과가 없어요. 동네 이름과 번호를 함께 적어 보세요. 예: 수영구 장대골로31번길 19</Notice>}
               {found.data.length > 0 && !busy && <p className="mb-2 text-[14px] text-subtle">{found.data.length >= 20 ? "결과가 많아요. 건물번호까지 적으면 바로 찾아요" : `${found.data.length}개의 검색 결과가 있어요`}</p>}
               {!busy && <ul className="space-y-2">
                 {found.data.map((ad) => (

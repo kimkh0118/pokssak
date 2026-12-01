@@ -31,7 +31,7 @@ export function plateTitle(jibun?: string | null, road?: string | null) {
 }
 
 /** 끝까지 계산되는 예시 주소(단독주택, 주변 거래 있음) */
-export const EXAMPLE = "영도구 수정길 62";
+export const EXAMPLE = "수영구 장대골로31번길 19";
 
 export function AddressSign({
   value,

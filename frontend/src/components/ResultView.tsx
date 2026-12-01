@@ -50,7 +50,7 @@ export function ResultView({ id }: { id: string }) {
 
       <DataIssue data={data} onDone={setData} />
       <Verdict data={data} />
-      <WatchCta data={data} user={user} saved={saveState} onSaved={() => setSaveState("new")} />
+      <WatchCta blocked={blocked} data={data} user={user} saved={saveState} onSaved={() => setSaveState("new")} />
       {cmp && !blocked && <ShareCta id={data.id} user={user} />}
 
       <div id="result-tabs" />
@@ -66,7 +66,7 @@ export function ResultView({ id }: { id: string }) {
           </section>}
           {!blocked && cmp && <Breakeven cmp={cmp} known={!!r.calc?.demolitionKnown} costsComplete={!!r.calc?.costsComplete} />}
           {!blocked && <NextSteps go={setTab} better={cmp && r.calc?.demolitionKnown && Math.abs(cmp.base.delta) >= 0.03 * Math.max(Math.abs(cmp.base.N_H), Math.abs(cmp.base.N_L), 1) ? (cmp.base.delta > 0 ? "demolish" : cmp.base.delta < 0 ? "broker" : null) : null} />}
-          <details id="answers-box" className="panel group" open={(data.answers as { draft?: boolean }).draft || undefined}>
+          <details id="answers-box" className="panel group" open={(data.answers as { draft?: boolean }).draft || blocked || undefined}>
             <summary className="flex cursor-pointer list-none items-center justify-between text-[16px] font-extrabold">
               질문 답 바꾸기<span aria-hidden className="text-subtle transition group-open:rotate-90">›</span>
             </summary>
@@ -224,7 +224,7 @@ function Heard({ data }: { data: Analysis }) {
 }
 
 // 내 자산 저장 + 이 기기 알림. 로그인 전에는 로그인 유도.
-function WatchCta({ data, user, saved, onSaved }: { data: Analysis; user: User | null; saved: string | null; onSaved: () => void }) {
+function WatchCta({ blocked, data, user, saved, onSaved }: { blocked: boolean; data: Analysis; user: User | null; saved: string | null; onSaved: () => void }) {
   const [watch, setWatch] = useState<string | null | undefined>(undefined); // undefined 확인 중 · null 저장 전
   const [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -258,8 +258,8 @@ function WatchCta({ data, user, saved, onSaved }: { data: Analysis; user: User |
   return (
     <div className="fig-card p-4">
       <b className="block text-[15px]">✓ 내 자산에 저장된 집이에요</b>
-      <div className="mt-3 grid grid-cols-2 gap-2">
-        <Link href={`/my/${watch}?tab=adjust`} className="press grid min-h-11 place-items-center rounded-[9px] bg-brand text-[15px] font-bold text-white">금액 조정</Link>
+      <div className={`mt-3 grid gap-2 ${blocked ? "" : "grid-cols-2"}`}>
+        {!blocked && <Link href={`/my/${watch}?tab=adjust`} className="press grid min-h-11 place-items-center rounded-[9px] bg-brand text-[15px] font-bold text-white">금액 조정</Link>}
         <Link href={`/my/${watch}`} className="press grid min-h-11 place-items-center rounded-[9px] bg-fill text-[15px] font-bold">내 자산에서 보기</Link>
       </div>
     </div>

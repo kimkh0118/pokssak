@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timedelta
 from statistics import median
 
 from .clock import now_iso
@@ -15,6 +16,13 @@ CONFIDENCE = ("high", "mid", "low")
 BIG = 7.0  # 이만큼 움직인 사실이 둘 이상 없으면 '대폭'이라고 하지 않는다
 MIN_N = 8  # 동네, 구는 이 두 배
 ODD = 25.0  # 1년에 이보다 크게 움직인 값은 팔린 집의 종류가 달라 생긴 착시로 보고 쓰지 않는다
+
+
+WAIT = timedelta(days=7)
+
+
+def next_at(look: dict) -> datetime:
+    return datetime.fromisoformat(look["at"]) + WAIT
 
 
 def _units(trades: dict, months: set[str], dong: str | None, kind: str) -> list[float]:

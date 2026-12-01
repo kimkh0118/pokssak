@@ -12,6 +12,7 @@ import { AnswersEditor } from "./AnswersEditor";
 import { LEGAL_KEYS, Verdict } from "./Verdict";
 import { LineChart } from "./LineChart";
 import { AddressPlate, plateTitle } from "./AddressSign";
+import { Outlook } from "./Outlook";
 import { PublicInfo } from "./PublicInfo";
 import { Button, Notice, SampleBanner } from "./ui";
 
@@ -64,6 +65,7 @@ export function ResultView({ id }: { id: string }) {
             <h2 id="cmp" className="text-[18px] font-bold">얼마가 남나요?</h2>
             {cmp ? <CompareTable data={data} cmp={cmp} /> : <Notice>주변 거래 자료가 없어 비교할 수 없어요.</Notice>}
           </section>}
+          {!blocked && data.answers.outlook && <Outlook first={data.answers.outlook} />}
           {!blocked && <Heard data={data} onDone={setData} />}
           {!blocked && <Evidence data={data} />}
           {!blocked && <NextSteps go={setTab} better={cmp && r.calc?.demolitionKnown && Math.abs(cmp.base.delta) >= 0.03 * Math.max(Math.abs(cmp.base.N_H), Math.abs(cmp.base.N_L), 1) ? (cmp.base.delta > 0 ? "demolish" : cmp.base.delta < 0 ? "broker" : null) : null} />}

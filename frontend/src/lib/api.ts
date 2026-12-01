@@ -52,7 +52,7 @@ export interface Answers {
   usage: "vacant" | "storage" | "occupied" | "unknown"; storageFollowup?: { inUse?: string; cleanupKnown?: string } | null;
   direction: "recovery" | "fast" | "undecided"; condition: "usable" | "old" | "severe" | "unknown";
   access: "good" | "narrow" | "none" | "unknown"; accessFrom?: "road" | null; vacancyMonths?: number | null; notes?: string | null; checks?: Checks | null;
-  outlook?: unknown; scope?: { buildingKey?: string | null; costsSeparable?: boolean };
+  outlook?: { level: "big_up" | "up" | "flat" | "down" | "big_down"; confidence: "high" | "mid" | "low"; reasons: string[]; at: string } | null; scope?: { buildingKey?: string | null; costsSeparable?: boolean };
 }
 
 export interface Scenario {

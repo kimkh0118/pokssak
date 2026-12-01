@@ -77,7 +77,10 @@ def _calc(data: dict) -> dict | None:
 def refresh_outlook(user: dict, watch_id: str) -> dict:
     with dbm.connect() as c:
         w = _watch(c, user, watch_id)
-    look = analyses.refresh_outlook(w["analysis_id"], user)
+    try:
+        look = analyses.refresh_outlook(w["analysis_id"], user)
+    except analyses.OutlookWait as e:
+        raise AssetError(str(e))
     if not look:
         raise AssetError("AI가 아직 응답하지 않아요. 잠시 뒤 다시 눌러 주세요.")
     return look

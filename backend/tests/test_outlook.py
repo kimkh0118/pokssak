@@ -2,7 +2,9 @@
 
 from fastapi.testclient import TestClient
 
-from app import condition, outlook
+from datetime import timedelta
+
+from app import clock, condition, db as dbm, outlook
 from app.main import app
 from app.settings import settings
 from tests.test_flow import ANSWERS, lookup
@@ -60,7 +62,7 @@ def test_글이_있으면_한_번에_없으면_전망만(monkeypatch):
     with TestClient(app) as c, TestClient(app) as other:
         lk = lookup(c)
         c.post("/api/analyses", json={"lookupId": lk["id"], "answers": ANSWERS | {"notes": "물이 새요"}})
-        assert calls == [(True, False)]  # 비회원은 글만(전망은 내 자산에 보여 준다)
+        assert calls == [(True, True)]  # 비회원도 결과에서 전망을 본다
         c.post("/api/auth/signup", json={"email": "o@example.com", "password": "password123"})
         c.post("/api/auth/login", json={"email": "o@example.com", "password": "password123"})
         calls.clear()
@@ -76,7 +78,16 @@ def test_글이_있으면_한_번에_없으면_전망만(monkeypatch):
         c.post("/api/analyses", json={"lookupId": lk["id"], "answers": ANSWERS})
         assert calls == [(False, True)]
         calls.clear()
+        r = c.post(f"/api/assets/{wid}/outlook")
+        assert r.status_code == 400 and "일주일에 한 번" in r.json()["error"] and not calls
+        clock.set_now(clock.now() + timedelta(days=7, minutes=1))
         assert c.post(f"/api/assets/{wid}/outlook").json()["level"] == "down" and calls == [(False, True)]
+        assert c.post(f"/api/assets/{wid}/outlook").status_code == 400
+        from app import analyses
+        with dbm.connect() as db:
+            u = db.execute("SELECT u.id, a.id AS aid FROM users u JOIN analyses a ON a.owner_user_id = u.id ORDER BY a.created_at DESC").fetchone()
+        assert analyses.refresh_outlook(u["aid"], {"id": u["id"], "isAdmin": True})  # 관리자는 제한 없음
+        clock.set_now(clock.now() + timedelta(days=8))
         assert other.post(f"/api/assets/{wid}/outlook").status_code == 401
         monkeypatch.setattr(condition, "_gemini", lambda n, f=None: None)
         assert c.post(f"/api/assets/{wid}/outlook").status_code == 400

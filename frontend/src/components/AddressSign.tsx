@@ -30,8 +30,8 @@ export function plateTitle(jibun?: string | null, road?: string | null) {
   return parts.length >= 2 ? parts.slice(-2).join(" ") : road ?? "주소";
 }
 
-/** 끝까지 계산되는 예시 주소(단독주택, 주변 거래 있음) */
-export const EXAMPLE = "수영구 장대골로31번길 19";
+/** 끝까지 계산되는 예시 주소(단독주택) */
+export const EXAMPLES = ["부산진구 양지로8번길 14-8", "수영구 장대골로31번길 19"];
 
 export function AddressSign({
   value,
@@ -89,11 +89,11 @@ export function AddressSign({
         {busy && <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />}
         {busy ? "찾는 중…" : cta}
       </button>
-      {example && <button type="button" disabled={busy} onClick={() => { onChange(EXAMPLE); onSubmit(EXAMPLE); }}
+      {example && EXAMPLES.map((x) => <button key={x} type="button" disabled={busy} onClick={() => { onChange(x); onSubmit(x); }}
         className="press flex min-h-12 w-full items-center justify-between gap-3 rounded-[14px] bg-white px-4 text-left ring-1 ring-line disabled:opacity-60">
-        <span className="text-[15px]"><span className="mr-2 text-muted">예시</span><b>{EXAMPLE}</b></span>
+        <span className="text-[15px]"><span className="mr-2 text-muted">예시</span><b>{x}</b></span>
         <span className="shrink-0 text-[14px] font-bold text-brand-strong">예시 바로 조회</span>
-      </button>}
+      </button>)}
     </form>
   );
 }

@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api, type Address, type Answers, type Fetched, type Lookup } from "@/lib/api";
 import { CheckList } from "./CheckList";
-import { AddressPlate, AddressSign, EXAMPLE, plateTitle } from "./AddressSign";
+import { AddressPlate, AddressSign, EXAMPLES, plateTitle } from "./AddressSign";
 import { BottomBar, Button, Notice, Pill, ProviderErrorBox } from "./ui";
 import { PublicInfo } from "./PublicInfo";
 
@@ -101,7 +101,7 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
       else {
         setFound(body);
         // 예시는 누르면 그 집까지 바로 조회한다(다음 화면에서 맞는지 확인)
-        const hit = text.trim() === EXAMPLE && body.ok ? (body.data as Address[]).find((x) => x.roadAddr.split(" (")[0].endsWith(EXAMPLE)) : null;
+        const hit = EXAMPLES.includes(text.trim()) && body.ok ? (body.data as Address[]).find((x) => x.roadAddr.split(" (")[0].endsWith(text.trim())) : null;
         if (hit) { await choose(hit); return; }
       }
     } catch {

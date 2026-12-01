@@ -37,8 +37,8 @@ STEPS = {"house": ("registry", "tidy", "broker", "contract"),
 
 
 def progress(c, watch_id: str) -> dict:
-    r = c.execute("SELECT nickname, plan, done FROM asset_progress WHERE watch_id = ?", (watch_id,)).fetchone()
-    return {"nickname": r["nickname"], "plan": r["plan"], "done": dbm.loads(r["done"])} if r else {"nickname": None, "plan": None, "done": []}
+    r = c.execute("SELECT plan, done FROM asset_progress WHERE watch_id = ?", (watch_id,)).fetchone()
+    return {"plan": r["plan"], "done": dbm.loads(r["done"])} if r else {"plan": None, "done": []}
 
 
 def set_progress(user: dict, watch_id: str, body: dict) -> dict:
@@ -46,11 +46,6 @@ def set_progress(user: dict, watch_id: str, body: dict) -> dict:
     with dbm.connect() as c:
         _watch(c, user, watch_id)
         p = progress(c, watch_id)
-        if "nickname" in body:
-            v = body["nickname"]
-            if v is not None and (not isinstance(v, str) or len(v.strip()) > 20):
-                raise AssetError("집 이름은 20자까지 쓸 수 있어요.")
-            p["nickname"] = (v or "").strip() or None
         if "plan" in body:
             if body["plan"] is not None and (not isinstance(body["plan"], str) or body["plan"] not in STEPS):
                 raise AssetError("처리 방법을 다시 골라 주세요.")
@@ -60,9 +55,8 @@ def set_progress(user: dict, watch_id: str, body: dict) -> dict:
             if not isinstance(step, str) or step not in STEPS.get(p["plan"] or "", ()) or not isinstance(body.get("on"), bool):
                 raise AssetError("할 일을 다시 확인해 주세요.")
             p["done"] = [x for x in p["done"] if x != step] + ([step] if body["on"] else [])
-        c.execute("INSERT INTO asset_progress VALUES (?, ?, ?, ?, ?) ON CONFLICT(watch_id) DO UPDATE SET nickname = excluded.nickname, "
-                  "plan = excluded.plan, done = excluded.done, updated_at = excluded.updated_at",
-                  (watch_id, p["nickname"], p["plan"], dbm.dumps(p["done"]), now_iso()))
+        c.execute("INSERT INTO asset_progress (watch_id, plan, done, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(watch_id) DO UPDATE SET "
+                  "plan = excluded.plan, done = excluded.done, updated_at = excluded.updated_at", (watch_id, p["plan"], dbm.dumps(p["done"]), now_iso()))
     return p
 
 

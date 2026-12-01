@@ -132,6 +132,8 @@ def _check_all(refresh: bool) -> dict:
                             "JOIN assets a ON a.id = w.asset_id WHERE w.deleted_at IS NULL AND w.analysis_id IS NOT NULL").fetchall()
     for w in watches:
         try:
+            if not analyses.listed(w["analysis_id"]):
+                continue
             if refresh:
                 _refresh_lookup(w["analysis_id"])
             v = _values(w["analysis_id"])

@@ -95,6 +95,7 @@ export interface Valuation {
 }
 export interface PlanStep { no: number; title: string; status: "done" | "todo" | "blocked"; detail: string; contact?: string }
 export interface Analysis {
+  savable?: boolean;
   basis?: import("./basis").Basis;
   dataIssue?: "failed" | "partial" | "stale" | null;
   id: string; mode: Mode; ruleVersion: string; updatedAt: string; address: Address; pnu: string; checks: Check[];

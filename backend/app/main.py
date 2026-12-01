@@ -448,6 +448,8 @@ def my_assets(request: Request):
                          (u["id"],)).fetchall()
         out = []
         for r in rows:
+            if not analyses.listed(r["analysis_id"]):  # 이용할 수 없는 집은 보이지 않게(기록은 지우지 않음)
+                continue
             snaps = c.execute("SELECT house_value, land_value, checked_at FROM price_snapshots WHERE watch_id = ? ORDER BY id DESC LIMIT 2",
                               (r["id"],)).fetchall()
             latest, prev = (dict(snaps[0]) if snaps else None), (dict(snaps[1]) if len(snaps) > 1 else None)

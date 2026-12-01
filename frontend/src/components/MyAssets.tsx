@@ -60,7 +60,7 @@ export function MyAssets() {
             <li key={a.id}>
               <Link href={blocked ? `/analyses/${d.analysisId}` : `/my/${a.id}`} className="press block fig-card p-5">
                 <span className="flex items-start justify-between gap-3">
-                  <span className="min-w-0"><b className="block truncate text-[19px]">{a.progress.nickname ?? plateTitle(a.jibun_addr, a.road_addr)}</b><span className="block truncate text-[14px] text-subtle">{a.road_addr.replace(/^부산광역시 /, "")}</span></span>
+                  <span className="min-w-0"><b className="block truncate text-[19px]">{plateTitle(a.jibun_addr, a.road_addr)}</b><span className="block truncate text-[14px] text-subtle">{a.road_addr.replace(/^부산광역시 /, "")}</span></span>
                   {a.progress.plan && <span className="shrink-0 rounded-full bg-brand-soft px-3 py-1 text-[14px] font-bold text-brand-strong">{PLAN_LABEL[a.progress.plan]}</span>}
                 </span>
                 {s && <span className="mt-4 block"><span className="flex items-baseline justify-between gap-3 text-[15px]"><b className="min-w-0 truncate">{s.next ? `다음: ${s.next.title}` : "모두 마쳤어요"}</b><span className="tabular shrink-0 text-[14px] text-subtle">{s.done} / {s.total}</span></span><Bar done={s.done} total={s.total} /></span>}

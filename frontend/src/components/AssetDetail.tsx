@@ -46,7 +46,7 @@ export function AssetDetail({ id }: { id: string }) {
   return (
     <div className="mx-auto max-w-md space-y-4 pb-6 md:max-w-2xl lg:max-w-none">
       <h1 className="sr-only">{d.roadAddr}</h1>
-      <AddressPlate big title={d.progress.nickname ?? plateTitle(d.jibunAddr, d.roadAddr)} sub={d.roadAddr} />
+      <AddressPlate big title={plateTitle(d.jibunAddr, d.roadAddr)} sub={d.roadAddr} />
       <Home d={d} save={save} remove={() => void remove()} />
     </div>
   );
@@ -130,7 +130,6 @@ function Home({ d, save, remove }: { d: Detail; save: (b: Record<string, unknown
         </section>
       )}
 
-      <NameForm name={p.nickname} save={save} />
       <div className="flex justify-center gap-2">
         <Link href={`/notify?next=/my/${d.id}`} className="press grid min-h-11 place-items-center px-4 text-[14px] font-bold text-subtle">알림 설정</Link>
         <button type="button" onClick={remove} className="press min-h-11 px-4 text-[14px] font-bold text-subtle">내 자산에서 빼기</button>
@@ -141,18 +140,4 @@ function Home({ d, save, remove }: { d: Detail; save: (b: Record<string, unknown
 
 export function Bar({ done, total }: { done: number; total: number }) {
   return <span role="img" aria-label={`${total}개 중 ${done}개 마침`} className="mt-2 block h-2.5 rounded-full bg-fill"><span className="block h-2.5 rounded-full bg-brand transition-[width] duration-200" style={{ width: `${(done / total) * 100}%` }} /></span>;
-}
-
-function NameForm({ name, save }: { name: string | null; save: (b: Record<string, unknown>) => Promise<boolean> }) {
-  const [v, setV] = useState(name ?? "");
-  const same = v.trim() === (name ?? "");
-  return (
-    <form className="fig-card p-4" onSubmit={async (e) => { e.preventDefault(); if (!same && await save({ nickname: v.trim() || null })) { (document.activeElement as HTMLElement | null)?.blur(); toast("집 이름을 저장했어요"); } }}>
-      <label htmlFor="nick" className="text-[15px] font-bold">집 이름</label>
-      <div className="mt-2 flex gap-2">
-        <input id="nick" value={v} maxLength={20} onChange={(e) => setV(e.target.value)} placeholder="예: 할머니 집" className="h-11 min-w-0 flex-1 rounded-[14px] bg-fill px-3.5 text-[16px] outline-none focus-visible:outline-2 focus-visible:outline-brand" />
-        <button type="submit" disabled={same} className="press min-h-11 shrink-0 rounded-[14px] bg-ink px-4 text-[15px] font-bold text-white disabled:bg-fill disabled:text-subtle">저장</button>
-      </div>
-    </form>
-  );
 }

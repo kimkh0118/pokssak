@@ -37,14 +37,13 @@ def test_진행표는_주인만_바꾸고_탈퇴하면_지워진다():
         login(c)
         aid, wid = make(c)
         url = f"/api/assets/{wid}/progress"
-        assert c.get("/api/assets").json()["assets"][0]["progress"] == {"nickname": None, "plan": None, "done": []}
+        assert c.get("/api/assets").json()["assets"][0]["progress"] == {"plan": None, "done": []}
         assert c.put(url, json={"step": "quote", "on": True}).status_code == 400  # 방법을 먼저 고른다
         assert c.put(url, json={"plan": "land"}).json()["plan"] == "land"
         c.put(url, json={"step": "quote", "on": True})
         assert c.put(url, json={"step": "quote", "on": True}).json()["done"] == ["quote"]
-        for bad in ({"plan": "x"}, {"plan": ["land"]}, {"step": "tidy", "on": True}, {"step": "quote", "on": 1}, {"nickname": "가" * 21}, {"nickname": 3}):
+        for bad in ({"plan": "x"}, {"plan": ["land"]}, {"step": "tidy", "on": True}, {"step": "quote", "on": 1}):
             assert c.put(url, json=bad).status_code == 400, bad
-        assert c.put(url, json={"nickname": " 할머니 집 "}).json() == {"nickname": "할머니 집", "plan": "land", "done": ["quote"]}
         assert c.get(f"/api/assets/{wid}").json()["progress"]["done"] == ["quote"]
         assert c.put(url, json={"step": "quote", "on": False}).json()["done"] == []
         login(other, "o@example.com")
@@ -96,3 +95,31 @@ def test_건축물대장에_없으면_그_이유를_알려준다():
     assert eligibility.evaluate(ans, down, {})["holdReasons"] == ["건축물대장을 불러오지 못함"]
     joint = eligibility.evaluate(ans | {"ownership": "joint"}, none, {})["holdReasons"]
     assert len(joint) == 2  # 답 때문에 막힌 이유도 함께
+
+
+def test_이용할_수_없는_집은_내_자산에서_빠진다(monkeypatch):
+    from app import analyses, property as prop, pricewatch
+    ok_ = {"buildings": {"ok": True}, "checks": [{"key": "scope", "status": "pass"}]}
+    u = analyses.unusable
+    assert not u(ok_, {}) and not u(None, {})
+    assert u(ok_ | {"checks": [{"key": "type", "status": "fail"}]}, {})
+    assert u({"buildings": {"ok": False, "error": {"kind": "no_result"}}, "checks": []}, {})
+    assert not u({"buildings": {"ok": False, "error": {"kind": "network"}}, "checks": []}, {})  # 기관 장애는 빼지 않는다
+    multi = ok_ | {"checks": [{"key": "scope", "status": "unknown"}]}
+    assert u(multi, {}) and u(multi, {"buildingKey": "a"}) and not u(multi, {"buildingKey": "a", "costsSeparable": True})
+    with TestClient(app) as c:
+        login(c)
+        aid, wid = make(c)
+        c.put(f"/api/analyses/{aid}", json={"answers": ANSWERS | {"usage": "occupied"}})
+        assert len(c.get("/api/assets").json()["assets"]) == 1  # 답 때문에 막힌 집은 남는다
+        real = prop.get_lookup
+        monkeypatch.setattr(analyses, "_usable", {})
+        monkeypatch.setattr(analyses, "get_lookup", lambda i: (real(i) or {}) | {"buildings": {"ok": False, "data": None, "error": {"kind": "no_result", "message": "x"}}})
+        assert c.get("/api/assets").json()["assets"] == []
+        assert pricewatch.check_all(refresh=False)["checked"] == 0
+        assert c.post(f"/api/analyses/{aid}/save").status_code == 400
+        lk = lookup(c)
+        assert c.post("/api/analyses", json={"lookupId": lk["id"], "answers": ANSWERS}).json()["saved"] is None
+        assert c.post(f"/api/lookups/{lk['id']}/watch", json={}).status_code == 400
+    with dbm.connect() as db:
+        assert db.execute("SELECT COUNT(*) AS n FROM watched_assets WHERE deleted_at IS NULL").fetchone()["n"] == 1  # 기록은 지우지 않는다

@@ -1,6 +1,6 @@
 // 처리 방법별 할 일(서버 assets.STEPS 와 같은 키·순서)
 export type Plan = "house" | "land";
-export type Progress = { nickname: string | null; plan: Plan | null; done: string[] };
+export type Progress = { plan: Plan | null; done: string[] };
 type Step = { key: string; title: string; hint: string; tab?: "broker" | "demolish" };
 
 export const PLAN_LABEL: Record<Plan, string> = { house: "그대로 팔기", land: "철거 후 팔기" };

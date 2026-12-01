@@ -270,7 +270,7 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
               </label>
             </fieldset>
           )}
-          {notTarget ? null : watch === "new" || watch === "existing" ? (
+          {notTarget || (lookup.mainBuildings.length <= 1 && !costsSeparable) ? null : watch === "new" || watch === "existing" ? (
             <div className="flex items-center justify-between gap-3 fig-card p-4">
               <p className="text-[15px] font-bold">✓ {watch === "new" ? "내 자산에 저장했어요" : "이미 내 자산에 있어요"}</p>
               <Link href={watchId ? `/my/${watchId}` : "/my"} className="grid min-h-11 shrink-0 place-items-center text-[14px] font-bold text-brand-strong">내 자산 보기 ›</Link>

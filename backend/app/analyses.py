@@ -40,6 +40,42 @@ def ensure_target(lk: dict):
             raise NotEligible(BLOCKING[c["key"]])
 
 
+UNUSABLE = "금액을 계산할 수 없는 집이라 내 자산에 저장할 수 없어요."
+
+
+def unusable(lk: dict | None, scope: dict | None) -> bool:
+    """폭싹이 금액을 낼 수 없는 집: 대상이 아님, 건축물대장에 없음, 건물·필지 범위를 나눌 수 없음.
+    답을 고치면 풀리는 경우(거주 중·법인 등)와 기관 서버 장애는 해당하지 않는다."""
+    if not lk:
+        return False
+    checks = {c.get("key"): c for c in lk.get("checks") or []}
+    if any(checks.get(k, {}).get("status") == "fail" for k in BLOCKING):
+        return True
+    b = lk.get("buildings") or {}
+    if not b.get("ok"):
+        return (b.get("error") or {}).get("kind") == "no_result"
+    sc = scope or {}
+    return checks.get("scope", {}).get("status", "pass") != "pass" and not (sc.get("buildingKey") and sc.get("costsSeparable"))
+
+
+_usable: dict[str, bool] = {}
+
+
+def listed(analysis_id: str | None) -> bool:
+    """내 자산에 보일 집인지(같은 자료·범위는 다시 계산하지 않음)"""
+    with dbm.connect() as c:
+        row = c.execute("SELECT lookup_id, answers FROM analyses WHERE id = ?", (analysis_id,)).fetchone()
+    if not row:
+        return False
+    scope = dbm.loads(row["answers"]).get("scope") or {}
+    key = f"{row['lookup_id']}|{dbm.dumps(scope)}"
+    if key not in _usable:
+        if len(_usable) > 2000:
+            _usable.clear()
+        _usable[key] = not unusable(get_lookup(row["lookup_id"]), scope)
+    return _usable[key]
+
+
 def _scope_key(pnu: str, building_key: str | None) -> str:
     return f"{pnu}:{building_key or 'all'}"
 
@@ -134,7 +170,7 @@ def create(lookup_id: str, answers: dict, scope: dict, user: dict | None, guest_
         c.execute("INSERT INTO analyses VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                   (aid, asset_id, lookup_id, user["id"] if user else None, None if user else token_hash(guest_token or ""),
                    dbm.dumps({**answers, "scope": scope}), engine.RULE_VERSION, now, now))
-    saved = save_asset(user, aid, later) if user else None
+    saved = save_asset(user, aid, later) if user and not unusable(lk, scope) else None
     return {"id": aid, "saved": saved}
 
 
@@ -157,6 +193,8 @@ def road_access(lk: dict) -> str | None:
 def watch_from_lookup(lookup_id: str, scope: dict, user: dict, later=None) -> dict:
     """정보 확인 단계에서 바로 내 자산으로 저장(질문은 나중에)."""
     lk = get_lookup(lookup_id)
+    if lk and unusable(lk, scope):
+        raise NotEligible(UNUSABLE)
     acc = road_access(lk) if lk else None
     answers = DRAFT_ANSWERS | ({"access": acc, "accessFrom": "road"} if acc else {})
     out = create(lookup_id, answers, scope, user, None, later)
@@ -189,6 +227,10 @@ def _baseline(watch_id: str, analysis_id: str, moved: bool) -> None:
 
 def save_asset(user: dict, analysis_id: str, later=None) -> dict:
     """로그인 사용자의 조회 완료 시 내 자산으로 자동 저장(같은 범위는 중복 저장하지 않음)."""
+    if not listed(analysis_id):
+        with dbm.connect() as c:
+            if c.execute("SELECT 1 FROM analyses WHERE id = ? AND owner_user_id = ?", (analysis_id, user["id"])).fetchone():
+                raise NotEligible(UNUSABLE)
     with dbm.connect() as c:
         an = c.execute("SELECT asset_id FROM analyses WHERE id = ? AND owner_user_id = ?", (analysis_id, user["id"])).fetchone()
         if not an:
@@ -338,7 +380,7 @@ def compute(row) -> dict:
         "tradeStatus": {k: {kk: lk[k].get(kk) for kk in ("ok", "failedMonths", "meta", "error")} for k in ("houseTrades", "landTrades")},
         "answers": answers, "inputs": inputs, "eligibility": elig, "reference": reference, "result": result,
         "explanation": explain.ai_explain(result, answers.get("direction")),
-        "demolitionEstimate": demo, "basis": basis(answers, reference, result, data_issue(lk)),
+        "demolitionEstimate": demo, "savable": not unusable(lk, scope), "basis": basis(answers, reference, result, data_issue(lk)),
         "trend": {"official": trend.official(land, lk.get("housePrice"), land_area),
                   "trades": trend.trades(lk["houseTrades"], lk["landTrades"], subject, lk["months"]["extended"])},
         "holding": engine.holding_guide(inputs), "remodel": engine.remodel_option(inputs),

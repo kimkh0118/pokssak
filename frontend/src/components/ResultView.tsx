@@ -55,7 +55,7 @@ export function ResultView({ id }: { id: string }) {
 
       <DataIssue data={data} onDone={setData} />
       <Verdict data={data} />
-      <WatchCta data={data} user={user} saved={saveState} onSaved={() => setSaveState("new")} />
+      {data.savable !== false && <WatchCta data={data} user={user} saved={saveState} onSaved={() => setSaveState("new")} />}
       </div>
 
       <div className="min-w-0 space-y-4">

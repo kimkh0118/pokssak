@@ -15,7 +15,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, RedirectResponse
 from pydantic import ValidationError
 
-from . import analyses, auth, consents, db as dbm, inquiries, google_oauth, keepalive, pricewatch, property as prop, push
+from . import analyses, assets, auth, consents, db as dbm, inquiries, google_oauth, keepalive, pricewatch, property as prop, push
 from .clock import now_iso
 from .schemas import (
     Answers, CreateAnalysis, Credentials, Evidence, LookupRequest, Scope, UpdateAnalysis,
@@ -39,13 +39,13 @@ app = FastAPI(title="부산 빈집 처리 비교 API", version="2.0", lifespan=l
 
 
 # 로그인·필수 동의 없이 열 수 있는 API
-OPEN_API = ("/api/status", "/api/auth/", "/api/consents", "/api/push/key")
+OPEN_API = ("/api/status", "/api/auth/", "/api/consents", "/api/push/key", "/api/shared/")
 # 비회원도 조회·분석은 가능. 아래(내 자산·문의·알림·관리자)는 회원 전용
-MEMBER_API = ("/api/assets", "/api/lookups/", "/api/inquiries", "/api/notifications", "/api/push/", "/api/admin/")
+MEMBER_API = ("/api/assets", "/api/shares/", "/api/lookups/", "/api/inquiries", "/api/notifications", "/api/push/", "/api/admin/")
 
 
 def _member_path(path: str) -> bool:
-    return path.startswith(MEMBER_API) or (path.startswith("/api/analyses/") and path.endswith("/save"))
+    return path.startswith(MEMBER_API) or (path.startswith("/api/analyses/") and path.endswith(("/save", "/share")))
 
 
 @app.middleware("http")
@@ -414,7 +414,9 @@ def watch_lookup(lookup_id: str, body: Scope, request: Request):
 
 @app.post("/api/analyses/{analysis_id}/save")
 def save(analysis_id: str, request: Request):
-    return _wrap(lambda: analyses.save_asset(require_user(request), analysis_id))
+    u = require_user(request)
+    analyses.claim(u, analysis_id, guest_of(request))
+    return _wrap(lambda: analyses.save_asset(u, analysis_id))
 
 
 @app.get("/api/assets")
@@ -429,7 +431,7 @@ def my_assets(request: Request):
             snaps = c.execute("SELECT house_value, land_value, checked_at FROM price_snapshots WHERE watch_id = ? ORDER BY id DESC LIMIT 2",
                               (r["id"],)).fetchall()
             latest, prev = (dict(snaps[0]) if snaps else None), (dict(snaps[1]) if len(snaps) > 1 else None)
-            out.append(dict(r) | {"price": latest, "previous": prev})
+            out.append(dict(r) | {"price": latest, "previous": prev, "history": assets.history(c, r["id"])})
     return {"assets": out, "alertPct": settings.price_alert_pct}
 
 
@@ -439,9 +441,60 @@ def delete_asset(watch_id: str, request: Request):
     with dbm.connect() as c:
         n = c.execute("UPDATE watched_assets SET deleted_at = ? WHERE id = ? AND user_id = ? AND deleted_at IS NULL",
                       (now_iso(), watch_id, u["id"])).rowcount
+        if n:  # 내 자산에서 빼면 공유 링크도 닫는다
+            c.execute("DELETE FROM shares WHERE user_id = ? AND analysis_id = (SELECT analysis_id FROM watched_assets WHERE id = ?)", (u["id"], watch_id))
     if not n:
         raise HTTPException(404, "내 자산을 찾을 수 없습니다.")
     return {"ok": True}
+
+
+def _asset(fn):
+    try:
+        return _wrap(fn)
+    except assets.AssetError as e:
+        raise HTTPException(400, str(e))
+
+
+@app.get("/api/assets/{watch_id}")
+def asset_detail(watch_id: str, request: Request):
+    u = require_user(request)
+    return _asset(lambda: assets.detail(u, watch_id))
+
+
+@app.put("/api/assets/{watch_id}/adjust")
+def asset_adjust(watch_id: str, body: dict, request: Request):
+    u = require_user(request)
+    return _asset(lambda: assets.set_adjust(u, watch_id, body))
+
+
+@app.delete("/api/assets/{watch_id}/adjust")
+def asset_adjust_clear(watch_id: str, request: Request):
+    u = require_user(request)
+    return _asset(lambda: assets.clear_adjust(u, watch_id))
+
+
+# ---------------------------------------------------------------- 결과 공유(만들기는 회원만, 열기는 링크를 받은 누구나)
+@app.post("/api/analyses/{analysis_id}/share")
+def share_create(analysis_id: str, body: dict, request: Request):
+    u = require_user(request)
+    return _asset(lambda: assets.create_share(u, analysis_id, guest_of(request), body.get("showAddress") is True, body.get("useAdjusted") is True))
+
+
+@app.get("/api/analyses/{analysis_id}/share")
+def share_list(analysis_id: str, request: Request):
+    return {"shares": assets.list_shares(require_user(request), analysis_id)}
+
+
+@app.delete("/api/shares/{token}")
+def share_delete(token: str, request: Request):
+    u = require_user(request)
+    _asset(lambda: assets.delete_share(u, token))
+    return {"ok": True}
+
+
+@app.get("/api/shared/{token}")
+def share_open(token: str):
+    return _asset(lambda: assets.open_share(token))
 
 
 # ---------------------------------------------------------------- 알림(내 자산 예상 가격 변동)

@@ -115,6 +115,8 @@ def delete_account(user_id: str):
             "DELETE FROM outbox WHERE notification_id IN (SELECT id FROM notifications WHERE user_id = ?)",
             "DELETE FROM notifications WHERE user_id = ?",
             "DELETE FROM push_subscriptions WHERE user_id = ?",
+            "DELETE FROM asset_adjustments WHERE watch_id IN (SELECT id FROM watched_assets WHERE user_id = ?)",
+            "DELETE FROM shares WHERE user_id = ?",
             "DELETE FROM watched_assets WHERE user_id = ?",
             "DELETE FROM analyses WHERE owner_user_id = ?",
             "DELETE FROM notification_settings WHERE user_id = ?",

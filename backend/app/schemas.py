@@ -57,6 +57,7 @@ class Answers(BaseModel):
     direction: Literal["recovery", "fast", "undecided"]
     condition: Literal["usable", "old", "severe", "unknown"]
     access: Literal["good", "narrow", "none", "unknown"]
+    accessFrom: Literal["road"] | None = None  # road: 질문 대신 토지특성의 앞 도로 자료로 채움
     vacancyMonths: int | None = Field(default=None, ge=0, le=600)
     checks: Checks | None = None
     notes: str | None = Field(default=None, max_length=2000)  # 집 상태 주관식 설명(선택)

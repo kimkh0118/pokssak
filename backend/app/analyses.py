@@ -116,10 +116,31 @@ DRAFT_ANSWERS = {"ownership": "single", "corporate": False, "ownerMismatch": Fal
                  "direction": "undecided", "condition": "unknown", "access": "unknown", "vacancyMonths": None, "draft": True}
 
 
+def road_access(lk: dict) -> str | None:
+    """앞 도로 자료 → 차량 진입(화면 Flow.tsx 의 roadAccess 와 같은 규칙). 자료가 없으면 None."""
+    name = (lk["land"]["data"].get("roadSideCodeNm") or "") if lk["land"]["ok"] else ""
+    if name.startswith(("광대", "중로", "소로")):
+        return "good"
+    if name.startswith("세로"):
+        return "none" if "불" in name else "narrow"
+    return "none" if "맹지" in name else None
+
+
 def watch_from_lookup(lookup_id: str, scope: dict, user: dict) -> dict:
     """정보 확인 단계에서 바로 내 자산으로 저장(질문은 나중에)."""
-    out = create(lookup_id, DRAFT_ANSWERS, scope, user, None)
+    lk = get_lookup(lookup_id)
+    acc = road_access(lk) if lk else None
+    answers = DRAFT_ANSWERS | ({"access": acc, "accessFrom": "road"} if acc else {})
+    out = create(lookup_id, answers, scope, user, None)
     return {"analysisId": out["id"], "saved": out["saved"]}
+
+
+def claim(user: dict, analysis_id: str, guest: str | None) -> None:
+    """게스트로 본 결과를 로그인한 뒤 저장하면 내 것으로 옮긴다(같은 브라우저에서 만든 결과만)."""
+    if guest:
+        with dbm.connect() as c:
+            c.execute("UPDATE analyses SET owner_user_id = ?, guest_token_hash = NULL WHERE id = ? AND owner_user_id IS NULL AND guest_token_hash = ?",
+                      (user["id"], analysis_id, token_hash(guest)))
 
 
 def save_asset(user: dict, analysis_id: str) -> dict:

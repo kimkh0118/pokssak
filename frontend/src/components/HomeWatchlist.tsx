@@ -27,7 +27,7 @@ export function HomeWatchlist() {
           const pct = cur && prev ? (cur / prev - 1) * 100 : null;
           return (
             <li key={a.id}>
-              <Link href={`/analyses/${a.analysis_id}`} className="flex items-center justify-between gap-3 fig-card p-4 active:scale-[0.99]">
+              <Link href={`/my/${a.id}`} className="flex items-center justify-between gap-3 fig-card p-4 active:scale-[0.99]">
                 <span className="min-w-0"><b className="block truncate text-[15px]">{a.road_addr}</b>
                   <span className="text-[13px] text-subtle">{a.jibun_addr}</span></span>
                 {cur && (

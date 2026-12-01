@@ -13,6 +13,25 @@ const ERRORS: Record<string, string> = {
   google_failed: "구글 로그인 확인에 실패했어요. 다시 시도해 주세요.",
 };
 
+// 왜 로그인이 필요한지: 누른 기능(why) → 가려던 화면(next) 순으로 알려준다
+const WHY: Record<string, string> = {
+  share: "결과 공유는 로그인한 뒤 쓸 수 있어요.",
+  save: "집을 내 자산에 저장하려면 로그인해야 해요.",
+  adjust: "금액 조정은 로그인하고 내 자산에 저장한 집에서 쓸 수 있어요.",
+  broker: "동네 중개사 연결은 로그인한 뒤 쓸 수 있어요.",
+};
+const WHY_PATH: [string, string][] = [
+  ["/my", "내 자산은 내 계정에 저장돼서 로그인해야 볼 수 있어요."],
+  ["/notifications", "알림은 내 자산의 가격 소식이라 로그인해야 볼 수 있어요."],
+  ["/notify", "휴대폰 알림을 받으려면 로그인해야 해요."],
+  ["/inquiry", "답변을 받을 계정이 필요해서 로그인한 뒤 문의할 수 있어요."],
+  ["/admin", "관리자 계정으로 로그인해야 볼 수 있어요."],
+];
+function reasonOf(why: string | null, next: string) {
+  const own = (why && WHY[why]) || null;
+  return own ?? WHY_PATH.find(([p]) => next.split(/[?#]/)[0] === p || next.startsWith(p + "/") || next.startsWith(p + "?"))?.[1] ?? null;
+}
+
 function safeNext(v: string | null) {
   return v && v.startsWith("/") && !v.startsWith("//") ? v : "/welcome/done";
 }
@@ -23,6 +42,8 @@ export function LoginForm() {
   const next = safeNext(params.get("next"));
   const [google, setGoogle] = useState<boolean | null>(null);
   const [error] = useState<string | null>(() => ERRORS[params.get("error") ?? ""] ?? null);
+
+  const why = error ? null : reasonOf(params.get("why"), next);
 
   // 게스트로 들어갈 곳: 회원 전용·가입 절차 화면이면 홈으로
   const guestNext = params.get("error") === "guest_limit" || isPublicPath(next.split(/[?#]/)[0]) || isMemberPath(next.split(/[?#]/)[0]) ? "/" : next;
@@ -43,8 +64,8 @@ export function LoginForm() {
       <div className="mt-6 flex flex-1 flex-col justify-center space-y-6">
       <div>
         <span className="grid h-16 w-16 place-items-center rounded-[22px] bg-surface shadow-sm ring-1 ring-line"><LogoMark size={34} /></span>
-        <h1 className="mt-5 text-[28px] font-extrabold leading-tight tracking-tight">로그인하고<br />시작해요</h1>
-        <p className="mt-2 text-[15px] text-muted">내 자산을 저장하고 가격이 바뀌면 알림을 받을 수 있어요.</p>
+        <h1 className="mt-5 text-[28px] font-extrabold leading-tight tracking-tight">{why ? "로그인이 필요해요" : <>로그인하고<br />시작해요</>}</h1>
+        <p className="mt-2 text-[16px] leading-snug text-muted">{why ?? "내 자산을 저장하고 가격이 바뀌면 알림을 받을 수 있어요."}</p>
       </div>
 
       {error && <Notice tone={params.get("error") === "guest_limit" ? "info" : "bad"}>{error}</Notice>}

@@ -7,10 +7,12 @@ import { useSearchParams } from "next/navigation";
 import type { ConditionAssessment } from "@/lib/api";
 import { api, type Analysis, type Compare, type Reference, type User } from "@/lib/api";
 import { formatWon } from "@/lib/format";
+import { toast } from "@/lib/toast";
 import { AnswersEditor } from "./AnswersEditor";
 import { LEGAL_KEYS, Verdict } from "./Verdict";
 import { LineChart } from "./LineChart";
 import { AddressPlate, plateTitle } from "./AddressSign";
+import { SharePanel } from "./SharePanel";
 import { PublicInfo } from "./PublicInfo";
 import { Button, Notice, SampleBanner } from "./ui";
 
@@ -23,7 +25,7 @@ export function ResultView({ id }: { id: string }) {
   const [user, setUser] = useState<User | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saveState, setSaveState] = useState<string | null>(params.get("saved"));
-  const [tab, setTab] = useState<Tab>("summary");
+  const [tab, setTab] = useState<Tab>(() => TAB_LIST.find(([k]) => k === params.get("tab"))?.[0] ?? "summary");
 
   useEffect(() => {
     api<Analysis>(`/api/analyses/${id}`).then(setData).catch((e) => setError(e.message));
@@ -49,6 +51,7 @@ export function ResultView({ id }: { id: string }) {
       <DataIssue data={data} onDone={setData} />
       <Verdict data={data} />
       <WatchCta data={data} user={user} saved={saveState} onSaved={() => setSaveState("new")} />
+      {cmp && !blocked && <ShareCta id={data.id} user={user} />}
 
       <div id="result-tabs" />
       <ResultTabs tab={tab} setTab={setTab} blocked={blocked} />
@@ -222,34 +225,58 @@ function Heard({ data }: { data: Analysis }) {
 
 // 내 자산 저장 + 이 기기 알림. 로그인 전에는 로그인 유도.
 function WatchCta({ data, user, saved, onSaved }: { data: Analysis; user: User | null; saved: string | null; onSaved: () => void }) {
-  const [isSaved, setIsSaved] = useState<boolean | null>(saved ? true : null);
+  const [watch, setWatch] = useState<string | null | undefined>(undefined); // undefined 확인 중 · null 저장 전
   const [busy, setBusy] = useState(false);
   useEffect(() => {
-    if (!user || saved) return;
-    fetch("/api/assets").then((r) => (r.ok ? r.json() : null)).then((d) => setIsSaved(!!d?.assets?.some((a: { pnu: string }) => a.pnu === data.pnu))).catch(() => {});
-  }, [user, saved, data.pnu]);
+    if (!user) return;
+    fetch("/api/assets").then((r) => (r.ok ? r.json() : null)).then((d) => {
+      const list: { id: string; pnu: string; analysis_id: string }[] = d?.assets ?? [];
+      setWatch((list.find((a) => a.analysis_id === data.id) ?? list.find((a) => a.pnu === data.pnu))?.id ?? null);
+    }).catch(() => {});
+  }, [user, saved, data.id, data.pnu]);
   if (!user) {
     return (
-      <Link href={`/login?next=/analyses/${data.id}`} className="flex items-center justify-between fig-card p-4">
-        <span><b className="block text-[15px]">가격이 바뀌면 알려드릴까요?</b><span className="text-[14px] text-subtle">로그인하면 알림을 받아요</span></span>
+      <Link href={`/login?why=save&next=/analyses/${data.id}`} className="flex items-center justify-between gap-3 fig-card p-4">
+        <span><b className="block text-[15px]">내 자산에 저장할까요?</b><span className="text-[14px] text-subtle">로그인하면 금액 조정과 가격 알림을 쓸 수 있어요</span></span>
         <span className="shrink-0 grid min-h-11 place-items-center rounded-[9px] bg-brand px-4 text-[14px] font-bold text-white">로그인</span>
       </Link>
     );
   }
-  if (isSaved === false) {
+  if (watch === null) {
     return (
       <div className="flex items-center justify-between gap-3 fig-card p-4">
-        <span><b className="block text-[15px]">내 자산으로 저장할까요?</b><span className="text-[14px] text-subtle">저장하면 예상 가격이 바뀔 때 알려드려요</span></span>
-        <Button disabled={busy} onClick={async () => { setBusy(true); try { await api(`/api/analyses/${data.id}/save`, { method: "POST" }); setIsSaved(true); onSaved(); } finally { setBusy(false); } }}>저장</Button>
+        <span><b className="block text-[15px]">내 자산으로 저장할까요?</b><span className="text-[14px] text-subtle">저장하면 금액을 직접 조정할 수 있어요</span></span>
+        <Button className="shrink-0" disabled={busy} onClick={async () => {
+          setBusy(true);
+          try { const r = await api<{ id: string }>(`/api/analyses/${data.id}/save`, { method: "POST" }); setWatch(r.id); onSaved(); }
+          catch (e) { toast((e as Error).message, { tone: "bad" }); } finally { setBusy(false); }
+        }}>저장</Button>
       </div>
     );
   }
-  if (!isSaved) return null;
+  if (!watch) return null;
   return (
-    <div className="flex items-center justify-between gap-3 fig-card p-4">
-      <span className="min-w-0"><b className="block text-[15px]">✓ 내 자산으로 저장됐어요</b><span className="text-[14px] text-subtle">예상 가격이 3% 넘게 바뀌면 알림</span></span>
-      <Link href={`/notify?next=/analyses/${data.id}`} className="shrink-0 grid min-h-11 place-items-center rounded-[9px] bg-fill px-3 text-[14px] font-bold">알림 설정</Link>
+    <div className="fig-card p-4">
+      <b className="block text-[15px]">✓ 내 자산에 저장된 집이에요</b>
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <Link href={`/my/${watch}?tab=adjust`} className="press grid min-h-11 place-items-center rounded-[9px] bg-brand text-[15px] font-bold text-white">금액 조정</Link>
+        <Link href={`/my/${watch}`} className="press grid min-h-11 place-items-center rounded-[9px] bg-fill text-[15px] font-bold">내 자산에서 보기</Link>
+      </div>
     </div>
+  );
+}
+
+function ShareCta({ id, user }: { id: string; user: User | null }) {
+  if (!user) return (
+    <Link href={`/login?why=share&next=/analyses/${id}`} className="flex min-h-14 items-center justify-between fig-card px-4 text-[15px] font-bold">
+      결과 공유하기<span className="text-[14px] font-medium text-subtle">로그인 필요 ›</span>
+    </Link>
+  );
+  return (
+    <details className="group fig-card px-4">
+      <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between text-[15px] font-bold">결과 공유하기<span aria-hidden className="text-subtle transition-transform group-open:rotate-90">›</span></summary>
+      <div className="pb-4"><SharePanel analysisId={id} /></div>
+    </details>
   );
 }
 
@@ -675,7 +702,7 @@ function BrokerConnect({ data, user }: { data: Analysis; user: User | null }) {
       {state === "login" && (
         <div className="mt-3 rounded-xl bg-fill p-4">
           <p className="text-[14px] font-bold">로그인하면 동네 공인중개사를 볼 수 있어요</p>
-          <Link href={`/login?next=/analyses/${data.id}%23broker`} className="mt-2 inline-flex rounded-lg bg-brand px-4 py-2 text-[14px] font-bold text-white">로그인</Link>
+          <Link href={`/login?why=broker&next=${encodeURIComponent(`/analyses/${data.id}?tab=broker`)}`} className="mt-2 inline-flex rounded-lg bg-brand px-4 py-2 text-[14px] font-bold text-white">로그인</Link>
         </div>
       )}
       {state === "save" && (

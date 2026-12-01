@@ -32,7 +32,7 @@ export function AnswersEditor({ data, onSaved }: { data: Analysis; onSaved: (a: 
   const select = <K extends "ownership" | "usage" | "direction" | "condition" | "access">(k: K, label: string) => (
     <label className="block text-[15px] font-bold">
       {label}
-      <select value={a[k] as string} onChange={(e) => set(k, e.target.value as Answers[K])}
+      <select value={a[k] as string} onChange={(e) => { set(k, e.target.value as Answers[K]); if (k === "access") set("accessFrom", null); }}
         className="mt-1.5 block h-12 w-full rounded-[9px] bg-white px-3 text-[16px] font-normal ring-1 ring-line">
         {Object.entries(QUESTIONS[k].options).map(([v, t]) => <option key={v} value={v}>{t}</option>)}
       </select>

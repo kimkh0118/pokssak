@@ -19,6 +19,14 @@ const mode = "live";
 const GROUPS = [{ label: "주소", first: 0, last: 0 }, { label: "정보 확인", first: 1, last: 1 }, { label: "질문", first: 2, last: 9 }];
 const LOOKUP_STEPS = ["주소·지번 확인", "건축물대장", "토지특성·공시지가", "토지이용계획", "주택 실거래(최근 2년)", "토지 실거래(최근 2년)"];
 
+/** 앞 도로 자료 → 공사차 진입(서버 analyses.road_access 와 같은 규칙). 모르면 직접 묻는다 */
+function roadAccess(lk: Lookup): Answers["access"] | null {
+  const v = (lk.land.ok && lk.land.data.roadSideCodeNm) || "";
+  if (/^(광대|중로|소로)/.test(v)) return "good";
+  if (v.startsWith("세로")) return v.includes("불") ? "none" : "narrow";
+  return v.includes("맹지") ? "none" : null;
+}
+
 export function Flow({ initialQuery }: { initialQuery?: string }) {
   const router = useRouter();
   const [step, setStep] = useState<Step>("address");
@@ -85,6 +93,8 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
     try {
       const lk = await api<Lookup>("/api/lookup", { method: "POST", body: { mode, address: addr } });
       setLookup(lk);
+      const road = roadAccess(lk);
+      setA((s) => ({ ...s, access: road ?? undefined, accessFrom: road ? "road" : null }));
       setBuildingKey(lk.mainBuildings.length === 1 ? lk.mainBuildings[0].mgmBldrgstPk : null);
       setCostsSeparable(lk.mainBuildings.length <= 1 && !lk.mainBuildings.some((b) => (b.bylotCnt ?? 0) > 0));
       setWatch("idle");
@@ -134,6 +144,8 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
 
   const idx = ORDER.indexOf(step);
   const set = <K extends keyof Answers>(k: K, v: Answers[K]) => setA((s) => ({ ...s, [k]: v }));
+  const auto = a.accessFrom === "road"; // 앞 도로 자료로 채웠으면 차량 진입 질문을 건너뛴다
+  const total = auto ? 4 : 5;
   const multi = (lookup?.mainBuildings.length ?? 0) > 1;
   // 부산 단독·다가구주택이 아니면 다음 단계·내 자산 저장을 막는다(서버도 같은 규칙)
   const notTarget = !!lookup?.checks.some((c) => (c.key === "type" || c.key === "busan") && c.status === "fail");
@@ -230,11 +242,11 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
       )}
 
       {step === "intro" && (
-        <IntroCard onNext={() => goStep("q1")} onClose={() => setStep("target")} />
+        <IntroCard total={total} onNext={() => goStep("q1")} onClose={() => setStep("target")} />
       )}
 
       {step === "q1" && (
-        <QPage key="q1" n={1} title="누구 명의인가요?" back={back} next={() => goStep("q2")} disabled={!a.ownership}>
+        <QPage key="q1" total={total} n={1} title="누구 명의인가요?" back={back} next={() => goStep("q2")} disabled={!a.ownership}>
           <Options name="ownership" value={a.ownership} onChange={(v) => set("ownership", v)}
             options={[["single", "단독 소유", "상속받았어도 혼자 명의면 여기"], ["joint", "공동 소유", "가족·형제와 함께 명의"], ["other", "기타·잘 모르겠어요"]]} />
           <fieldset className="mt-4 rounded-[9px] bg-fill px-4 py-2 text-[15px]">
@@ -246,7 +258,7 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
       )}
 
       {step === "q2" && (
-        <QPage key="q2" n={2} title="집이 비어 있나요?" back={back} next={() => goStep("q3")} disabled={!a.usage}>
+        <QPage key="q2" total={total} n={2} title="집이 비어 있나요?" back={back} next={() => goStep("q3")} disabled={!a.usage}>
           <Options name="usage" value={a.usage} onChange={(v) => set("usage", v)}
             options={[["vacant", "완전히 비어 있어요"], ["storage", "짐·가구가 있어요"], ["occupied", "사람이 살고 있어요", "세입자나 다른 사람"], ["unknown", "잘 모르겠어요"]]} />
           {a.usage === "storage" && (
@@ -261,21 +273,21 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
       )}
 
       {step === "q3" && (
-        <QPage key="q3" n={3} title="건물 상태는 어떤가요?" back={back} next={() => goStep("q4")} disabled={!a.condition}>
+        <QPage key="q3" total={total} n={3} title="건물 상태는 어떤가요?" back={back} next={() => goStep(auto ? "q5" : "q4")} disabled={!a.condition}>
           <Options name="condition" value={a.condition} onChange={(v) => set("condition", v)}
             options={[["usable", "괜찮아요", "그대로 쓰거나 조금만 고치면 돼요"], ["old", "낡았어요", "큰 공사가 필요해요"], ["severe", "아주 심해요", "폐가에 가까워요"], ["unknown", "잘 모르겠어요"]]} />
         </QPage>
       )}
 
       {step === "q4" && (
-        <QPage key="q4" n={4} title="집 앞까지 공사차가 들어오나요?" back={back} next={() => goStep("q5")} disabled={!a.access}>
+        <QPage key="q4" total={total} n={4} title="집 앞까지 공사차가 들어오나요?" back={back} next={() => goStep("q5")} disabled={!a.access}>
           <Options name="access" value={a.access} onChange={(v) => set("access", v)}
             options={[["good", "잘 들어와요"], ["narrow", "들어오지만 좁아요"], ["none", "못 들어와요"], ["unknown", "잘 모르겠어요"]]} />
         </QPage>
       )}
 
       {step === "q5" && (
-        <QPage key="q5" n={5} title="어떻게 팔고 싶으세요?" back={back} next={() => goStep("checks")} disabled={!a.direction}>
+        <QPage key="q5" total={total} n={auto ? 4 : 5} title="어떻게 팔고 싶으세요?" back={back} next={() => goStep("checks")} disabled={!a.direction}>
           <Options name="direction" value={a.direction} onChange={(v) => set("direction", v)}
             options={[["recovery", "늦어도 더 받고 싶어요"], ["fast", "빨리 팔고 싶어요"], ["undecided", "아직 모르겠어요"]]} />
         </QPage>
@@ -301,7 +313,7 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
 }
 
 /** 질문 전 안내 창(피그마): 집 정보 화면을 어둡게 하고 흰 카드 하나 */
-function IntroCard({ onNext, onClose }: { onNext: () => void; onClose: () => void }) {
+function IntroCard({ total, onNext, onClose }: { total: number; onNext: () => void; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => { const d = ref.current; if (d && !d.open) d.showModal(); }, []);
   return (
@@ -309,7 +321,7 @@ function IntroCard({ onNext, onClose }: { onNext: () => void; onClose: () => voi
       className="m-auto w-[calc(100%-40px)] max-w-[360px] rounded-[9px] bg-white p-0 text-ink shadow-[2px_2px_10px_rgba(0,0,0,.25)] backdrop:bg-black/35">
       <div className="p-4">
         <h2 id="intro-title" className="px-3 pt-1 text-[21px] font-bold text-black">잠깐, 질문이 있어요</h2>
-        <p className="mb-6 mt-1 px-3 text-[14px]">5개만 답하면 결과를 볼 수 있어요</p>
+        <p className="mb-6 mt-1 px-3 text-[14px]">{total}개만 답하면 결과를 볼 수 있어요</p>
         <button type="button" onClick={onNext} className="press fig-cta h-[51px] w-full text-[16px]">질문 시작하기</button>
       </div>
     </dialog>
@@ -317,14 +329,14 @@ function IntroCard({ onNext, onClose }: { onNext: () => void; onClose: () => voi
 }
 
 /** 질문 한 장: 한 화면에 질문 하나, 아래에 이전·다음 */
-function QPage({ n, title, back, next, disabled, label = "다음", children }: {
-  n?: number; title: string; back: () => void; next: () => void; disabled?: boolean; label?: string; children: React.ReactNode;
+function QPage({ n, total = 5, title, back, next, disabled, label = "다음", children }: {
+  n?: number; total?: number; title: string; back: () => void; next: () => void; disabled?: boolean; label?: string; children: React.ReactNode;
 }) {
   const ref = useRef<HTMLHeadingElement>(null);
   useEffect(() => { window.scrollTo(0, 0); ref.current?.focus({ preventScroll: true }); }, []);
   return (
     <section className="fig-card p-5">
-      <p className="text-[14px] font-bold text-subtle">{n ? `질문 ${n} / 5` : "선택"}</p>
+      <p className="text-[14px] font-bold text-subtle">{n ? `질문 ${n} / ${total}` : "선택"}</p>
       <h2 ref={ref} tabIndex={-1} className="mb-5 mt-1 text-[23px] font-extrabold leading-snug tracking-tight outline-none">{title}</h2>
       {children}
       <BottomBar>

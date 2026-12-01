@@ -51,7 +51,7 @@ export interface Answers {
   ownership: "single" | "joint" | "other"; corporate?: boolean; ownerMismatch?: boolean;
   usage: "vacant" | "storage" | "occupied" | "unknown"; storageFollowup?: { inUse?: string; cleanupKnown?: string } | null;
   direction: "recovery" | "fast" | "undecided"; condition: "usable" | "old" | "severe" | "unknown";
-  access: "good" | "narrow" | "none" | "unknown"; vacancyMonths?: number | null; notes?: string | null; checks?: Checks | null;
+  access: "good" | "narrow" | "none" | "unknown"; accessFrom?: "road" | null; vacancyMonths?: number | null; notes?: string | null; checks?: Checks | null;
   scope?: { buildingKey?: string | null; costsSeparable?: boolean };
 }
 
@@ -121,7 +121,8 @@ export async function api<T>(path: string, init?: { method?: string; body?: unkn
   const body = await res.json().catch(() => ({ error: "서버 응답을 읽지 못했습니다." }));
   if (res.status === 401 && body?.code === "login_required" && typeof window !== "undefined") {
     // 비회원이 내 자산 저장·문의 등을 누르면 로그인 화면으로(로그인 뒤 지금 화면으로 돌아옴)
-    window.location.href = `/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`;
+    const why = /\/share/.test(path) ? "share" : /\/(save|watch)$/.test(path) ? "save" : /\/adjust$/.test(path) ? "adjust" : "";
+    window.location.href = `/login?${why && `why=${why}&`}next=${encodeURIComponent(window.location.pathname + window.location.search)}`;
   }
   if (body?.code === "guest_limit" && typeof window !== "undefined") {
     window.location.assign(`/login?error=guest_limit&next=${encodeURIComponent(window.location.pathname + window.location.search)}`);

@@ -95,7 +95,8 @@ def from_choices(answers: dict) -> dict[str, dict]:
     if cond is not None:
         s["maintenance"] = {"score": cond, "evidence": "질문: 집 상태 " + {1: "괜찮음", -1: "낡음", -2: "아주 심함"}[cond]}
     acc = {"good": 1, "narrow": -1, "none": -2}.get(answers.get("access") or "")
-    if acc is not None:
+    # 앞 도로 자료로 채운 값은 땅값 계산의 도로 보정에 이미 들어가므로 점수에서 또 빼지 않는다(철거비에만 쓴다)
+    if acc is not None and answers.get("accessFrom") != "road":
         s["access"] = {"score": acc, "evidence": "질문: 진입로 " + {1: "잘 들어옴", -1: "좁음", -2: "못 들어옴"}[acc]}
     if answers.get("usage") in ("occupied", "storage"):
         s["occupancy"] = {"score": -1, "evidence": "질문: 사람이 살거나 짐이 있음"}

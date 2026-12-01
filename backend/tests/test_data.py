@@ -101,3 +101,31 @@ def test_제외_사유와_극단값은_지우지_않음():
 def test_일부_조회실패는_0건이_아님():
     r = ref([], failed=["202608"])
     assert any("0건이 아니라 미확인" in n for n in r["notes"])
+
+
+def test_건축물대장은_최근_자료를_바로_쓰고_느리면_오래_기다리지_않는다(monkeypatch):
+    import asyncio
+    from datetime import timedelta
+    from app import clock, db as dbm, property as prop
+    from app.adapters.common import ok
+
+    calls = []
+
+    async def slow(pnu):
+        calls.append(pnu)
+        await asyncio.sleep(5)
+    monkeypatch.setattr(prop.building, "titles", slow)
+    monkeypatch.setattr(prop, "BUILDING_SHORT", 0.01)
+    monkeypatch.setattr(prop, "BUILDING_LONG", 0.01)
+    monkeypatch.setattr(prop, "_bld_down", 0.0)
+    with dbm.connect() as c:
+        c.execute("INSERT INTO public_lookups VALUES ('y', 'live', 'B1', ?, '2026-10-01')", (dbm.dumps({"buildings": ok([{"a": 1}], "대장")}),))
+    got = asyncio.run(prop._buildings("B1"))
+    assert got["ok"] and not calls and not got["meta"].get("stale")  # 일주일 안이면 부르지 않는다
+    clock.set_now(clock.now() + timedelta(days=8))
+    got = asyncio.run(prop._buildings("B1"))
+    assert got["ok"] and got["meta"]["stale"] and calls == ["B1"]  # 오래됐고 느리면 예전 자료
+    asyncio.run(prop._buildings("B1"))
+    assert calls == ["B1"]  # 잠시 다시 부르지 않는다
+    new = asyncio.run(prop._buildings("B2"))
+    assert not new["ok"] and new["error"]["kind"] == "network" and calls[-1] == "B2"

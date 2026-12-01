@@ -2,14 +2,16 @@
 
 from __future__ import annotations
 
+import time
 from collections import OrderedDict
+from datetime import datetime, timedelta
 
 import asyncio
 import uuid
 
 from . import db as dbm
 from .adapters import building, juso, sample, trades, vworld
-from .clock import now_iso, today_kst
+from .clock import now, now_iso, today_kst
 from .codes import is_busan
 
 COLLECTIVE = ("아파트", "연립주택", "다세대주택", "공동주택", "오피스텔")
@@ -93,6 +95,43 @@ def _with_saved(pnu: str, parts: dict) -> dict:
     return out
 
 
+BUILDING_FRESH = timedelta(days=7)  # 건축물대장은 거의 바뀌지 않는다
+BUILDING_SHORT = 4  # 예전 자료가 있으면 이만큼만 다시 시도하고 예전 자료를 쓴다
+BUILDING_LONG = 12  # 처음 조회하는 집도 재시도까지 합쳐 이 이상은 기다리지 않는다
+_bld_down = 0.0
+
+
+def _saved_building(pnu: str) -> dict | None:
+    with dbm.connect() as c:
+        rows = c.execute("SELECT payload FROM public_lookups WHERE mode = 'live' AND pnu = ? ORDER BY created_at DESC LIMIT 3", (pnu,)).fetchall()
+    for row in rows:
+        b = dbm.loads(row["payload"]).get("buildings") or {}
+        if b.get("ok"):
+            return b
+    return None
+
+
+async def _buildings(pnu: str) -> dict:
+    """건축물대장: 일주일 안에 받은 것은 바로 쓰고, 오래됐으면 잠깐만 다시 시도한다(기관 서버가 자주 느려서)."""
+    global _bld_down
+    saved = await asyncio.to_thread(_saved_building, pnu)
+    stale = saved and saved | {"meta": (saved.get("meta") or {}) | {"stale": True}}
+    if saved:
+        at = (saved.get("meta") or {}).get("fetchedAt")
+        if at and now() - datetime.fromisoformat(at) < BUILDING_FRESH:
+            return saved
+        if time.monotonic() < _bld_down:  # 방금 느렸으면 5분 동안은 예전 자료
+            return stale
+    try:
+        out = await asyncio.wait_for(building.titles(pnu), BUILDING_SHORT if saved else BUILDING_LONG)
+    except asyncio.TimeoutError:
+        out = {"ok": False, "data": None, "error": {"kind": "network", "source": building.SOURCE, "message": "응답 시간이 초과되었습니다.", "code": None}}
+    if not out["ok"] and out["error"]["kind"] in FALLBACK_KINDS:
+        _bld_down = time.monotonic() + 300
+        return stale or out
+    return out
+
+
 async def lookup(mode: str, address: dict) -> dict:
     if mode == "sample":
         known = next((a for a in sample.ADDRESSES if a["id"] == address.get("id")), None)
@@ -111,7 +150,7 @@ async def lookup(mode: str, address: dict) -> dict:
                    sample.trades("house", ext_months), sample.trades("land", ext_months),
                    {"ok": False, "data": None, "error": {"kind": "no_result", "message": "예시 모드"}})
     else:
-        results = await asyncio.gather(building.titles(pnu), vworld.characteristics(pnu), vworld.land_use(pnu),
+        results = await asyncio.gather(_buildings(pnu), vworld.characteristics(pnu), vworld.land_use(pnu),
                                        trades.collect("house", sgg, ext_months), trades.collect("land", sgg, ext_months),
                                        vworld.house_price(pnu))
     bld, land, use, house_trades, land_trades, house_price = results

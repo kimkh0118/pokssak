@@ -286,3 +286,25 @@ def test_없는_문제와_계획과_공공자료_내용은_점수가_되지_않�
                 "env_bad|햇빛이 안 들어요", "utility_bad|수도가 안 나와요"):
         assert f(raw, raw.split("|")[1]) == raw.split("|")[0], raw
     assert f("roof_slate|슬레이트를 새로 갈았어요", "슬레이트를 새로 갈았어요") == "repair_partial"
+
+
+def test_이웃_소음을_AI가_0점으로_넘겨도_감점한다(monkeypatch):
+    from app import condition
+    monkeypatch.setattr(condition, "_read", lambda n, f=None: ({"findings": [("neutral", "옆집이 시끄러워요")], "outlook": None}, "claude"))
+    monkeypatch.setattr(condition.settings, "gemini_api_key", "x")
+    a = condition.assess({}, "옆집이 시끄러워요")
+    assert [(i["key"], i["score"]) for i in a["items"]] == [("environment", -1)]
+    assert [h["code"] for h in a["heard"]] == ["env_bad"]
+    # 소음이 없다는 말은 그대로 0점
+    monkeypatch.setattr(condition, "_read", lambda n, f=None: ({"findings": [("neutral", "소음은 없어요")], "outlook": None}, "claude"))
+    assert condition.assess({}, "소음은 없어요")["items"] == []
+
+
+def test_지금은_조용하거나_걱정만_하면_감점하지_않는다(monkeypatch):
+    from app import condition
+    monkeypatch.setattr(condition.settings, "gemini_api_key", "x")
+    for text, ai, want in (("예전엔 시끄러웠는데 지금은 조용해요", "env_bad", 1), ("공사가 끝나서 이제 조용해요", "neutral", 1),
+                           ("시끄러울까 봐 걱정이에요", "neutral", None)):
+        monkeypatch.setattr(condition, "_read", lambda n, f=None, c=ai, t=text: ({"findings": condition._located([f"{c}|{t}"], t), "outlook": None}, "claude"))
+        got = [i["score"] for i in condition.assess({}, text)["items"] if i["key"] == "environment"]
+        assert got == ([want] if want else []), (text, got)

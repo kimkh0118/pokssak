@@ -67,7 +67,7 @@ FINDINGS: dict[str, tuple[str, int, str, str]] = {
     "other_good2": ("other", 2, "큰 장점", "위 목록에 없지만 사려는 사람이 아주 좋아할 점"),
 }
 NEUTRAL = "neutral"  # 평가했지만 집값에 영향이 없는 내용(0점으로 보여 준다)
-PROMPT_VERSION = "2026-12-02a"  # 목록·안내문을 바꾸면 올린다(저장된 결과를 다시 쓰지 않게)
+PROMPT_VERSION = "2026-12-03b"  # 목록·안내문을 바꾸면 올린다(저장된 결과를 다시 쓰지 않게)
 
 RULES: list[tuple[str, str]] = [
     ("structural", r"붕괴|기울|금\s*(이|도)?\s*크게|큰\s*금|구조\s*(위험|문제)|기둥.{0,6}(썩|위험)|벽.{0,6}무너"),
@@ -183,7 +183,7 @@ def _system_prompt(notes: bool = True, facts: bool = False) -> str:
             "neutral: 아래는 모두 neutral이다.\n"
             "- 없다·아니다·해결됐다·떠났다(쥐는 없어요, 안 새요, 세입자 나갔어요)\n"
             "- 계획·희망·소문·걱정·추측(리모델링하려고요, 재개발 소문, 10억에 팔래요)\n"
-            "- 내 집이 아닌 남의 집의 상태(옆집 지붕이 무너졌어요). 단 옆의 공사장·소음은 env_bad\n"
+            "- 내 집이 아닌 남의 집 건물 상태(옆집 지붕이 무너졌어요). 단 옆집·이웃에서 오는 소음·냄새·다툼은 이 집에 사는 사람이 겪으므로 env_bad\n"
             "- 크기·방 수·층·지은 해처럼 공공자료에 있는 것(집이 커요, 방 4개)\n"
             "- 귀신·미신·인사·잡담·장난, 관공서가 가깝다는 말\n"
             "순서: 먼저 neutral인지 보고, 아니면 알맞은 코드, 정말 없을 때만 other_*. 한 사실에 코드 하나.\n"
@@ -200,7 +200,8 @@ Finding = tuple[str, str | None]  # (코드, 글에서 옮긴 근거)
 
 FIXABLE = {"leak", "structural", "roof_damage", "roof_slate", "worn", "utility_bad"}
 GONE = re.compile(r"(없|않|아니|안\s*(새|나|들|생|끼)|나갔|떠났|비웠|해결|적\s*없)")  # 문제가 없거나 끝났다는 말
-PLAN = re.compile(r"(려고|할\s*거|할\s*예정|예정|계획|소문|같아요|된다는|한다는|라던데|고\s*싶)")
+PLAN = re.compile(r"(려고|할\s*거|할\s*예정|예정|계획|소문|같아요|된다는|한다는|라던데|고\s*싶|걱정|까\s*봐|까\s*싶)")
+NOW_QUIET = re.compile(r"(지금은|이제|요즘은|끝나서|끝났).{0,12}조용")  # 예전 문제가 끝나고 지금은 조용하다
 PROBLEM = {"leak", "roof_damage", "pest", "occupied", "co_owned", "worn"}
 ENV_GONE = re.compile(r"(적|일|소음|냄새|침수|먼지|벌레)\s*(이|가|도|은|는)?\s*없")
 JOKE = re.compile(r"귀신|유령|도깨비|외계인|좀비")
@@ -217,6 +218,8 @@ def _located(raw, notes: str) -> list[Finding]:
         code, quote = code.strip(), quote.strip().strip("'\"“”‘’")[:40]
         if code in FIXABLE and FIXED.search(quote):
             code = "repair_partial"  # 이미 고친 일을 문제로 깎지 않는다
+        elif NOW_QUIET.search(quote) and code in ("env_bad", NEUTRAL):
+            code = "env_good"
         elif JOKE.search(quote) or (code in ("env_bad", "env_danger") and ENV_GONE.search(quote)):
             code = NEUTRAL
         elif code in PROBLEM and GONE.search(quote) and not re.search(r"안\s*(나가|비켜)|햇|해가|볕", quote):
@@ -348,6 +351,21 @@ def _read(notes: str | None, facts: list[dict] | None = None) -> tuple[dict | No
     return None, "none"
 
 
+ENV_CODES = ("env_bad", "env_danger")
+
+
+def _keep_env(found: list[Finding], notes: str) -> list[Finding]:
+    """소음·냄새·위험처럼 분명한 환경 문제를 AI가 0점으로 넘겼으면 키워드로 찾은 것을 넣는다(사는 사람이 겪는 일이라 빠지면 안 됨)."""
+    if any(c in ENV_CODES for c, _ in found):
+        return found
+    extra = [(c, q) for c, q in findings_from_rules(notes).items() if c in ENV_CODES and not PLAN.search(q) and not NOW_QUIET.search(q)]
+    if not extra:
+        return found
+    quotes = {re.sub(r"\s+", "", q) for _, q in extra}
+    rest = [(c, q) for c, q in found if not (c == NEUTRAL and q and any(re.sub(r"\s+", "", q) in x or x in re.sub(r"\s+", "", q) for x in quotes))]
+    return rest + extra
+
+
 def findings_of(notes: str, facts: list[dict] | None = None) -> tuple[list[Finding], str, str | None, dict | None]:
     """글 → ([(사실 코드, 글에서 옮긴 근거)], 출처, AI로 못 읽은 이유 busy, 전망).
     글이 있으면 항상 AI로 평가하고 전망도 같은 호출에서 받는다. 글 평가가 저장돼 있으면 전망만 따로 묻는다."""
@@ -362,7 +380,7 @@ def findings_of(notes: str, facts: list[dict] | None = None) -> tuple[list[Findi
     got, model = _read(flat, facts)
     if got is None or got["findings"] is None:
         return by_rule(), "rules", "busy", None
-    found = got["findings"]
+    found = _keep_env(got["findings"], notes)
     spans = []
     for c, quote in found:
         m = re.search(r"\s*".join(map(re.escape, re.sub(r"\s+", "", quote))), flat) if quote else None

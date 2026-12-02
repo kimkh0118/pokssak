@@ -330,3 +330,14 @@ def test_크기에_따라_점수가_다르다():
     assert (s("utility_bad", 1), s("utility_bad", 2), s("utility_bad", 3)) == (-1, -2, -3)
     assert (s("repair_partial", 1), s("repair_full", 3)) == (1, 3)
     assert condition.size_of("utility_bad", "보일러가 가끔 안 돼요") == 1 and condition.size_of("structural", "벽이 크게 갈라졌어요") == 3
+
+
+def test_전망은_글을_보지_않는다(monkeypatch):
+    from app import condition
+    seen = []
+    monkeypatch.setattr(condition.settings, "openai_api_key", "x")
+    monkeypatch.setattr(condition, "_openai", lambda n, f=None, w=0: seen.append((n, bool(f))) or (
+        {"findings": [("worn", None, 2)], "outlook": None} if n else {"findings": None, "outlook": {"level": "flat"}}))
+    a = condition.assess({}, "집이 낡았어요 집값이 오를 거예요", [{"id": "a", "text": "x", "pct": 1}])
+    assert sorted(seen, key=str) == sorted([("집이 낡았어요 집값이 오를 거예요", False), (None, True)], key=str)
+    assert a["outlook"] == {"level": "flat"}

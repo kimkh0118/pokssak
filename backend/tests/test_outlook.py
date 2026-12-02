@@ -57,17 +57,17 @@ def setup(monkeypatch):
     return calls
 
 
-def test_글이_있으면_한_번에_없으면_전망만(monkeypatch):
+def test_글과_전망은_따로_묻고_전망에는_글을_보내지_않는다(monkeypatch):
     calls = setup(monkeypatch)
     with TestClient(app) as c, TestClient(app) as other:
         lk = lookup(c)
         c.post("/api/analyses", json={"lookupId": lk["id"], "answers": ANSWERS | {"notes": "물이 새요"}})
-        assert calls == [(True, True)]  # 비회원도 결과에서 전망을 본다
+        assert sorted(calls) == [(False, True), (True, False)]  # 비회원도 결과에서 전망을 본다(전망 요청에 글 없음)
         c.post("/api/auth/signup", json={"email": "o@example.com", "password": "password123"})
         c.post("/api/auth/login", json={"email": "o@example.com", "password": "password123"})
         calls.clear()
         aid = c.post("/api/analyses", json={"lookupId": lk["id"], "answers": ANSWERS | {"notes": "지붕에서 물이 새요"}}).json()["id"]
-        assert calls == [(True, True)]
+        assert sorted(calls) == [(False, True), (True, False)]
         wid = c.get("/api/assets").json()["assets"][0]["id"]
         d = c.get(f"/api/assets/{wid}").json()
         assert d["outlook"]["level"] == "down" and d["outlook"]["reasons"] == ["집값이 8% 내렸어요"]

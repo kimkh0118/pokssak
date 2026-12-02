@@ -449,7 +449,7 @@ def _keep_env(found: list[Finding], notes: str) -> list[Finding]:
 
 def findings_of(notes: str, facts: list[dict] | None = None) -> tuple[list[Finding], str, str | None, dict | None]:
     """글 → ([(사실 코드, 글에서 옮긴 근거)], 출처, AI로 못 읽은 이유 busy, 전망).
-    글이 있으면 항상 AI로 평가하고 전망도 같은 호출에서 받는다. 글 평가가 저장돼 있으면 전망만 따로 묻는다."""
+    글이 있으면 항상 AI로 평가한다. 전망은 글을 보지 않게 따로(동시에) 묻는다."""
     flat = " ".join(notes.split())
     by_rule = lambda: [(c, q, size_of(c, q)) for c, q in findings_from_rules(notes).items()] or [(NEUTRAL, flat[:40], 1)]  # noqa: E731
     if not _ai_on():
@@ -458,16 +458,19 @@ def findings_of(notes: str, facts: list[dict] | None = None) -> tuple[list[Findi
     cached = ai_usage.cached(key)
     if cached is not None:  # 저장해 둔 것은 코드와 글 속 위치뿐(글은 저장하지 않음)
         return [_f((x[0], flat[x[1]:x[2]] if x[2] else None, *x[3:])) for x in cached if x[0] in FINDINGS or x[0] == NEUTRAL], "ai", None, outlook_of(facts)
-    got, model = _read(flat, facts)
+    # 전망은 글을 보지 않게 따로 묻는다(글 평가와 동시에 보내 기다리는 시간은 같다)
+    look = _pool.submit(outlook_of, facts) if facts else None
+    got, model = _read(flat, None)
+    look = look.result() if look else None
     if got is None or got["findings"] is None:
-        return by_rule(), "rules", "busy", None
+        return by_rule(), "rules", "busy", look
     found = _keep_env(got["findings"], notes)
     spans = []
     for c, quote, size in found:
         m = re.search(r"\s*".join(map(re.escape, re.sub(r"\s+", "", quote))), flat) if quote else None
         spans.append([c, m.start(), m.end(), size] if m else [c, 0, 0, size])
     ai_usage.remember(key, spans, model)
-    return found, "ai", None, got["outlook"]
+    return found, "ai", None, look
 
 
 def outlook_of(facts: list[dict] | None) -> dict | None:

@@ -127,3 +127,21 @@ def test_이용할_수_없는_집은_내_자산에서_빠진다(monkeypatch):
         assert c.post(f"/api/lookups/{lk['id']}/watch", json={}).status_code == 400
     with dbm.connect() as db:
         assert db.execute("SELECT COUNT(*) AS n FROM watched_assets WHERE deleted_at IS NULL").fetchone()["n"] == 1  # 기록은 지우지 않는다
+
+
+def test_직접_넣은_철거비로_다시_계산하고_지우면_예상값으로():
+    with TestClient(app) as c:
+        login(c)
+        aid, wid = make(c)
+        before = c.get(f"/api/assets/{wid}").json()
+        assert before["demolitionMine"] is None and before["demolitionEstimate"]["min"] > 0
+        q = {"kind": "consult", "value": 12_340_000, "source": "직접 입력", "checkedOn": "2026-12-02"}
+        r = c.put(f"/api/analyses/{aid}", json={"inputs": {"D": {"quote": q}}}).json()
+        assert r["result"]["calc"]["withoutSupport"]["base"]["D"] == 12_340_000
+        after = c.get(f"/api/assets/{wid}").json()
+        assert after["demolitionMine"] == 12_340_000 and after["base"]["D"] == 12_340_000
+        assert after["base"]["N_L"] != before["base"]["N_L"]
+        r = c.put(f"/api/analyses/{aid}", json={"inputs": {"D": None}}).json()
+        assert r["result"]["calc"]["withoutSupport"]["base"]["D"] == before["base"]["D"]
+        assert c.get(f"/api/assets/{wid}").json()["demolitionMine"] is None
+        assert c.put(f"/api/analyses/{aid}", json={"inputs": {"D": {"quote": q | {"value": -1}}}}).status_code == 400

@@ -58,6 +58,11 @@ class Settings:
     gemini_daily_limit: int = int(_env("GEMINI_DAILY_LIMIT") or "200")
     gemini_rpm_limit: int = int(_env("GEMINI_RPM_LIMIT") or "8")
     anthropic_api_key: str | None = _env("ANTHROPIC_API_KEY")
+    # OpenAI 키가 있으면 글 평가·전망은 OpenAI 하나로만 한다(제미나이·하이쿠는 쓰지 않음)
+    openai_api_key: str | None = _env("OPENAI_API_KEY")
+    openai_model: str = _env("OPENAI_MODEL") or "gpt-5.4-mini"
+    openai_daily_limit: int = int(_env("OPENAI_DAILY_LIMIT") or "500")  # 하루 최대 호출(요금 상한). 넘으면 키워드
+    ai_concurrency: int = int(_env("AI_CONCURRENCY") or "6")  # 동시에 보내는 AI 요청 수(몰리면 줄 서고, 늦으면 키워드로)
     llm_model: str = _env("LLM_MODEL") or "claude-haiku-5-5"
     # 집 설명 채점: 제미나이 무료 한도를 다 쓰면 하이쿠(유료, 회원만). 하루 최대 횟수로 요금을 막는다
     # 새 결과 보기: 비회원은 통틀어 1번, 회원은 하루(한국 시간) 10번

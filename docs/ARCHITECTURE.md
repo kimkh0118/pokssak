@@ -31,8 +31,7 @@ flowchart TB
   C --> G["행정안전부 도로명주소<br/>국토교통부 건축물대장 · 실거래"]
   C --> K["카카오 로컬<br/>중개사무소 전화 · 위치"]
   C --> R --> VW["브이월드<br/>토지 · 공시가격 · 중개업소"]
-  T --> GM["Gemini"]
-  T -.느리거나 실패하면.-> CL["Claude Haiku"]
+  T --> OA["OpenAI GPT-5.4 mini"]
   A --> GO["Google 로그인"]
   W --> PU["웹 푸시"]
   GH["GitHub main"] -.자동 배포.-> Vercel
@@ -61,7 +60,7 @@ sequenceDiagram
   U->>F: 질문 5~6개(글 포함)
   F->>B: 결과 요청
   B->>AI: 글이 있으면 평가
-  Note over B,AI: Gemini가 1.8초 넘게 걸리면 Claude도 함께, 안 되면 키워드
+  Note over B,AI: OpenAI 한 번(글 평가와 1년 전망 함께). 5초 넘거나 몰리면 키워드
   B->>D: 답 저장(회원은 내 자산도)
   F->>B: 결과 열기
   B->>B: 집값 · 땅값 · 철거비 계산과 비교
@@ -78,7 +77,7 @@ sequenceDiagram
 | DB | Turso (로컬은 SQLite) | 회원, 결과, 내 자산, 자료 저장 |
 | 공공자료 | 행정안전부, 국토교통부, 브이월드 | 주소, 건축물대장, 실거래, 토지, 공시가격 |
 | 지도 정보 | 카카오 로컬 | 중개사무소 전화와 거리 |
-| AI | Gemini 3.5 Flash Lite, Claude Haiku 5.5 | 쓴 글을 항목으로 분류(점수와 금액은 서버 규칙이 계산) |
+| AI | OpenAI GPT-5.4 mini | 쓴 글을 항목과 크기(작음·보통·큼)로 분류, 1년 전망(점수와 금액은 서버 규칙이 계산) |
 | 로그인 | Google OAuth | 회원 확인 |
 | 알림 | 웹 푸시(VAPID) | 가격 변동, 문의 답장 |
 

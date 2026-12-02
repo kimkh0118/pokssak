@@ -24,7 +24,7 @@ def isolated(tmp_path, monkeypatch):
         monkeypatch.setattr(dbm, "_remote_migrated", False)
     else:
         monkeypatch.setattr(settings, "turso_url", None)
-    for k in ("juso_key", "data_go_kr_key", "vworld_key", "anthropic_api_key", "gemini_api_key"):
+    for k in ("juso_key", "data_go_kr_key", "vworld_key", "anthropic_api_key", "gemini_api_key", "openai_api_key"):
         monkeypatch.setattr(settings, k, None)
     monkeypatch.setattr(settings, "sample_mode", True)
     monkeypatch.setattr(settings, "email_login", True)  # 시험용 계정(배포에서는 꺼짐: test_security.py)

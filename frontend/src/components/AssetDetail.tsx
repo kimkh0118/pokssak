@@ -13,8 +13,9 @@ import { AddressPlate, plateTitle } from "./AddressSign";
 import { Outlook, type Look } from "./Outlook";
 import { CompareBars, verdictText } from "./CompareBars";
 import { Notice } from "./ui";
+import { DemolitionInput } from "./DemolitionInput";
 
-export type Detail = { id: string; analysisId: string; roadAddr: string; jibunAddr: string; draft: boolean; base: Base | null; blocked: boolean; basis: Basis; demolitionKnown: boolean; progress: Progress; dong: string; outlook: Look | null; outlookPossible: boolean;
+export type Detail = { id: string; analysisId: string; roadAddr: string; jibunAddr: string; draft: boolean; base: Base | null; blocked: boolean; basis: Basis; demolitionKnown: boolean; demolitionMine: number | null; demolitionEstimate: { min: number; max: number } | null; progress: Progress; dong: string; outlook: Look | null; outlookPossible: boolean;
   areaTrades: { dealDate: string; umdNm: string; amountWon: number; landArea: number | null; buildYear: number | null }[] };
 
 export function AssetDetail({ id }: { id: string }) {
@@ -47,7 +48,7 @@ export function AssetDetail({ id }: { id: string }) {
     <div className="mx-auto max-w-md space-y-4 pb-6 md:max-w-2xl lg:max-w-none">
       <h1 className="sr-only">{d.roadAddr}</h1>
       <AddressPlate big title={plateTitle(d.jibunAddr, d.roadAddr)} sub={d.roadAddr} />
-      <Home d={d} save={save} remove={() => void remove()} />
+      <Home d={d} save={save} remove={() => void remove()} reload={() => api<Detail>(`/api/assets/${id}`).then(setD).catch(() => {})} />
     </div>
   );
 }
@@ -62,7 +63,7 @@ function NoCalc({ d }: { d: Detail }) {
   );
 }
 
-function Home({ d, save, remove }: { d: Detail; save: (b: Record<string, unknown>) => Promise<boolean>; remove: () => void }) {
+function Home({ d, save, remove, reload }: { d: Detail; save: (b: Record<string, unknown>) => Promise<boolean>; remove: () => void; reload: () => void }) {
   const [busy, setBusy] = useState(false);
   const { base: b, progress: p } = d;
   const best = b && d.demolitionKnown ? verdictOf(b) : null;
@@ -81,6 +82,8 @@ function Home({ d, save, remove }: { d: Detail; save: (b: Record<string, unknown
             <Link href={`/analyses/${d.analysisId}`} className="press grid min-h-11 place-items-center rounded-[14px] bg-fill text-[15px] font-bold">전체 결과</Link>
         </section>
       ) : <NoCalc d={d} />}
+
+      {!d.blocked && (b || d.demolitionEstimate) && <DemolitionInput analysisId={d.analysisId} mine={d.demolitionMine} estimate={d.demolitionEstimate} onSaved={reload} />}
 
       {(d.outlook || d.outlookPossible) && <Outlook id={d.id} first={d.outlook} />}
 

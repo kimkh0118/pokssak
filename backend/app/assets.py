@@ -91,5 +91,7 @@ def detail(user: dict, watch_id: str) -> dict:
     return {"id": w["id"], "analysisId": w["analysis_id"], "createdAt": w["created_at"], "roadAddr": w["road_addr"], "jibunAddr": w["jibun_addr"],
             "draft": bool(data["answers"].get("draft")), "base": b, "blocked": b is None and (eligibility.answer_blocked(data["answers"]) or bool(data["result"]["calc"])),
             "demolitionKnown": bool((data["result"]["calc"] or {}).get("demolitionKnown")),
+            "demolitionMine": ((data["inputs"].get("D") or {}).get("quote") or {}).get("value"),
+            "demolitionEstimate": {k: data["demolitionEstimate"][k] for k in ("min", "max")} if data["demolitionEstimate"] else None,
             "outlook": data["answers"].get("outlook"), "outlookPossible": bool(analyses._facts(lk)) if lk else False,
             "areaTrades": areatrades.recent(lk), "dong": comps.dong_group((lk.get("address") or {}).get("emdNm")), "basis": data["basis"], "progress": prog, "updatedAt": data["updatedAt"]}

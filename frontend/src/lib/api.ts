@@ -138,7 +138,7 @@ export async function api<T>(path: string, init?: { method?: string; body?: unkn
 export interface ConditionItem { key: string; label: string; score: number; pct: number; evidence: string; points?: number; from?: "text" | "check" | "question"; quotes?: string[] }
 export interface ConditionAssessment { pct: number; items: ConditionItem[]; source: "ai" | "rules" | "choices"; notes: string | null; capped: boolean; score?: number; finalPct?: number; stateKnown?: boolean; aiMissed?: "busy" | null; heard?: { code: string; label: string; used: boolean; why: string | null; quote?: string | null }[] | null }
 
-/** 오래 걸릴 수 있는 저장: 20초 안에 답이 없거나 서버가 다시 켜지는 중이면 한 번 더 보낸다. 같은 요청을 두 번 보내도 안전한 곳에만 쓴다 */
+/** 오래 걸릴 수 있는 저장: 20초 안에 답이 없거나 서버가 다시 켜지는 중(배포·재시작)이면 3초·8초 쉬고 두 번 더 보낸다. 같은 요청을 두 번 보내도 안전한 곳에만 쓴다 */
 export async function apiRetry<T>(path: string, init: { method: string; body: unknown }, onSlow?: () => void): Promise<T> {
   const lost = (e: unknown) => e instanceof TypeError || (e as Error)?.name === "TimeoutError" || (e as Error)?.message === "서버 응답을 읽지 못했습니다.";
   const slow = setTimeout(() => onSlow?.(), 6000);
@@ -148,8 +148,8 @@ export async function apiRetry<T>(path: string, init: { method: string; body: un
         return await api<T>(path, { ...init, timeout: 20000 });
       } catch (e) {
         if (!lost(e)) throw e;
-        if (n > 0) throw new Error("서버가 늦게 답하고 있어요. 답은 그대로 있으니 잠시 뒤 다시 눌러 주세요.");
-        await new Promise((r) => setTimeout(r, 1500));
+        if (n >= 2) throw new Error("서버가 늦게 답하고 있어요. 답은 그대로 있으니 잠시 뒤 다시 눌러 주세요.");
+        await new Promise((r) => setTimeout(r, n === 0 ? 3000 : 8000));
       }
     }
   } finally {

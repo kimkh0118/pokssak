@@ -308,3 +308,25 @@ def test_지금은_조용하거나_걱정만_하면_감점하지_않는다(monke
         monkeypatch.setattr(condition, "_read", lambda n, f=None, c=ai, t=text: ({"findings": condition._located([f"{c}|{t}"], t), "outlook": None}, "claude"))
         got = [i["score"] for i in condition.assess({}, text)["items"] if i["key"] == "environment"]
         assert got == ([want] if want else []), (text, got)
+
+
+def test_OpenAI_키가_있으면_그것만_쓰고_몰리거나_한도를_넘으면_키워드로(monkeypatch):
+    from app import condition
+    calls = []
+    monkeypatch.setattr(condition.settings, "openai_api_key", "x")
+    monkeypatch.setattr(condition, "_gemini", lambda *a: calls.append("gemini"))
+    monkeypatch.setattr(condition, "_haiku", lambda *a: calls.append("claude"))
+    monkeypatch.setattr(condition, "_openai", lambda n, f=None, w=0: calls.append("openai") or {"findings": [("utility_bad", "보일러가 완전히 고장", 3)], "outlook": None})
+    a = condition.assess({}, "보일러가 완전히 고장 났어요")
+    assert calls == ["openai"] and [(i["key"], i["score"]) for i in a["items"]] == [("maintenance", -3)]
+    monkeypatch.setattr(condition, "_openai", lambda *a: None)
+    b = condition.assess({}, "보일러가 조금 이상해요 ")
+    assert b["source"] == "rules" and b["aiMissed"] == "busy"
+
+
+def test_크기에_따라_점수가_다르다():
+    from app import condition
+    s = lambda c, n: condition.scores_of([c], {c: n})[condition.FINDINGS[c][0]]["score"]  # noqa: E731
+    assert (s("utility_bad", 1), s("utility_bad", 2), s("utility_bad", 3)) == (-1, -2, -3)
+    assert (s("repair_partial", 1), s("repair_full", 3)) == (1, 3)
+    assert condition.size_of("utility_bad", "보일러가 가끔 안 돼요") == 1 and condition.size_of("structural", "벽이 크게 갈라졌어요") == 3

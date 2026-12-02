@@ -355,7 +355,7 @@ export function Flow({ initialQuery }: { initialQuery?: string }) {
           <textarea id="notes" value={a.notes ?? ""} onChange={(e) => set("notes", e.target.value)} rows={6} maxLength={2000} aria-describedby="notes-privacy"
             placeholder="예: 비 오면 안방에 물이 새고, 차는 골목 입구까지만 들어와요."
             className="block w-full resize-none rounded-[14px] bg-white p-4 text-[17px] leading-relaxed ring-1 ring-line outline-none focus:ring-2 focus:ring-brand" />
-          <p id="notes-privacy" className="mt-3 text-[14px] leading-relaxed text-subtle">이름·전화번호는 쓰지 마세요. AI(Gemini·Claude)가 읽고 점수를 매겨요.</p>
+          <p id="notes-privacy" className="mt-3 text-[14px] leading-relaxed text-subtle">이름·전화번호는 쓰지 마세요. AI(OpenAI)가 읽고 문제의 크기에 따라 점수를 매겨요.</p>
         </QPage>
       )}
     </div>

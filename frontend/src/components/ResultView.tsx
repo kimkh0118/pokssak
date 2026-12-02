@@ -9,6 +9,7 @@ import { formatAbout, formatWon } from "@/lib/format";
 import { EXCLUDED } from "@/lib/basis";
 import { toast } from "@/lib/toast";
 import { AnswersEditor } from "./AnswersEditor";
+import { DemolitionInput, myDemolition } from "./DemolitionInput";
 import { LEGAL_KEYS, Verdict } from "./Verdict";
 import { LineChart } from "./LineChart";
 import { AddressPlate, plateTitle } from "./AddressSign";
@@ -97,7 +98,7 @@ export function ResultView({ id }: { id: string }) {
 
       {tab === "demolish" && (
         <div className="space-y-4">
-          {blocked ? <Notice>권리·대상 문제를 먼저 정리해야 해서 철거비를 계산하지 않았어요.</Notice> : <DemolitionEstimate data={data} />}
+          {blocked ? <Notice>권리·대상 문제를 먼저 정리해야 해서 철거비를 계산하지 않았어요.</Notice> : <DemolitionInput analysisId={data.id} mine={myDemolition(data.inputs)} estimate={data.demolitionEstimate ?? null} onSaved={setData} />}
           <Programs />
         </div>
       )}
@@ -481,19 +482,6 @@ function PriceTrend({ data }: { data: Analysis }) {
 }
 
 // 예상 철거비(개략). 결과 비교는 이 범위의 가정값으로 계산한다.
-function DemolitionEstimate({ data }: { data: Analysis }) {
-  const e = data.demolitionEstimate;
-  if (!e) return null;
-  return (
-    <section aria-labelledby="demo-est" className="panel">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="demo-est" className="text-[18px] font-bold">예상 철거비</h2>
-      </div>
-      <p className="num-in tabular mt-1 text-[24px] font-bold">{formatAbout(e.min)} ~ {formatAbout(e.max)}</p>
-    </section>
-  );
-}
-
 // 매물을 내놓을 동네 공인중개사무소(국토부 등록 정보). 로그인 + 내 자산 등록 후에만 보여준다.
 type Office = { name: string; regNo: string; jibunAddr: string; roadAddr: string; registeredOn: string;
   phone?: string | null; placeUrl?: string | null; distanceM?: number | null };

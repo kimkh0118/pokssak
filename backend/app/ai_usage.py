@@ -105,4 +105,4 @@ def remember(key: str, codes: list, model: str) -> None:
 
 def today() -> dict:
     with dbm.connect() as c:
-        return {n: _count(c, _day(), n) for n in ("gemini", "gemini_blocked", "claude")}
+        return {n: _count(c, _day(), n) for n in ("openai", "gemini", "gemini_blocked", "claude")}

@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+import threading
 import time
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from concurrent.futures import TimeoutError as FutureTimeout
@@ -67,7 +68,7 @@ FINDINGS: dict[str, tuple[str, int, str, str]] = {
     "other_good2": ("other", 2, "큰 장점", "위 목록에 없지만 사려는 사람이 아주 좋아할 점"),
 }
 NEUTRAL = "neutral"  # 평가했지만 집값에 영향이 없는 내용(0점으로 보여 준다)
-PROMPT_VERSION = "2026-12-03b"  # 목록·안내문을 바꾸면 올린다(저장된 결과를 다시 쓰지 않게)
+PROMPT_VERSION = "2026-12-03c"  # 목록·안내문을 바꾸면 올린다(저장된 결과를 다시 쓰지 않게)
 
 RULES: list[tuple[str, str]] = [
     ("structural", r"붕괴|기울|금\s*(이|도)?\s*크게|큰\s*금|구조\s*(위험|문제)|기둥.{0,6}(썩|위험)|벽.{0,6}무너"),
@@ -99,7 +100,7 @@ NOT_HEAD = {"utility_bad", "access_none", "access_narrow", "occupied_dispute"}  
 
 def _clamp(key: str, v: int) -> int:
     _, lo, hi, _ = FACTORS[key]
-    return max(lo, min(hi, int(v)))
+    return max(lo - 1 if lo < 0 else lo, min(hi + 1 if hi > 0 else hi, int(v)))  # 크기 3(큼)까지 담는다
 
 
 def from_choices(answers: dict) -> dict[str, dict]:
@@ -157,21 +158,26 @@ def findings_from_rules(notes: str) -> dict[str, str]:
     return out
 
 
-def scores_of(codes) -> dict[str, dict]:
-    """고른 사실 → 항목 점수. 같은 항목은 가장 나쁜 것과 가장 좋은 것을 더한다(모델이 달라도 계산은 같음)."""
+def scores_of(codes, sizes: dict[str, int] | None = None) -> dict[str, dict]:
+    """고른 사실 → 항목 점수. 사실마다 방향(+/−) × 크기(1 작음·2 보통·3 큼).
+    같은 항목은 가장 나쁜 것과 가장 좋은 것을 더한다(모델이 달라도 계산은 같음)."""
+    sizes = sizes or {}
+    pts = lambda c: (1 if FINDINGS[c][1] > 0 else -1) * sizes.get(c, abs(FINDINGS[c][1]))  # noqa: E731
     groups: dict[str, list[str]] = {}
     for c in FINDINGS:  # 순서를 목록 순서로 고정
         if c in set(codes):
             groups.setdefault(FINDINGS[c][0], []).append(c)
     out = {}
     for factor, cs in groups.items():
-        worst = min((c for c in cs if FINDINGS[c][1] < 0), key=lambda c: FINDINGS[c][1], default=None)
-        best = max((c for c in cs if FINDINGS[c][1] > 0), key=lambda c: FINDINGS[c][1], default=None)
+        worst = min((c for c in cs if pts(c) < 0), key=pts, default=None)
+        best = max((c for c in cs if pts(c) > 0), key=pts, default=None)
         used = [c for c in (worst, best) if c]
-        out[factor] = {"score": _clamp(factor, sum(FINDINGS[c][1] for c in used)),
-                       "evidence": ", ".join(FINDINGS[c][2] for c in used), "codes": used}
+        out[factor] = {"score": _clamp(factor, sum(pts(c) for c in used)),
+                       "evidence": ", ".join(FINDINGS[c][2] + SIZE_WORD.get(sizes.get(c), "") for c in used), "codes": used}
     return out
 
+
+SIZE_WORD = {1: "(작음)", 3: "(큼)"}
 
 def _system_prompt(notes: bool = True, facts: bool = False) -> str:
     """제미나이와 하이쿠가 똑같이 쓰는 짧은 안내문(토큰 절약). 글 평가와 전망을 한 번에 묻는다."""
@@ -179,7 +185,8 @@ def _system_prompt(notes: bool = True, facts: bool = False) -> str:
     if notes:
         lines = "\n".join(f"{c}: {v[3]}" for c, v in FINDINGS.items())
         parts.append(
-            "findings: [글]을 뜻 단위로 나눠 빠짐없이 '코드|근거' 한 줄씩 쓴다. 근거는 글에서 그대로 옮긴 20자 이내. 빈 목록 금지.\n" + lines + "\n"
+            "findings: [글]을 뜻 단위로 나눠 빠짐없이 '코드|크기|근거' 한 줄씩 쓴다. 근거는 글에서 그대로 옮긴 20자 이내. 빈 목록 금지.\n"
+            "크기: 1=작다(조금·가끔·일부·금방 고침), 2=보통, 3=크다(심하다·전부·완전히 고장·위험·살 수 없음). neutral은 크기 1.\n" + lines + "\n"
             "neutral: 아래는 모두 neutral이다.\n"
             "- 없다·아니다·해결됐다·떠났다(쥐는 없어요, 안 새요, 세입자 나갔어요)\n"
             "- 계획·희망·소문·걱정·추측(리모델링하려고요, 재개발 소문, 10억에 팔래요)\n"
@@ -195,7 +202,24 @@ def _system_prompt(notes: bool = True, facts: bool = False) -> str:
     return "집 정보를 읽고 JSON으로만 답한다.\n" + "\n".join(parts)
 
 
-Finding = tuple[str, str | None]  # (코드, 글에서 옮긴 근거)
+Finding = tuple[str, str | None, int]  # (코드, 글에서 옮긴 근거, 크기 1 작음·2 보통·3 큼)
+SMALL = re.compile(r"조금|약간|살짝|가끔|좀|일부|부분|군데")
+BIG = re.compile(r"심하|심해|심각|완전|전부|모두|다\s*(새|썩|부서|망가)|크게|많이|너무|매우|아주|위험|무너|못\s*(살|써)")
+
+
+def size_of(code: str, quote: str | None) -> int:
+    """글의 말로 크기를 정한다(키워드로 읽을 때). 기본은 목록의 점수 크기."""
+    base = abs(FINDINGS[code][1]) if code in FINDINGS else 1
+    if quote and SMALL.search(quote) and not BIG.search(quote):
+        return 1
+    if quote and BIG.search(quote):
+        return min(3, base + 1)
+    return min(base, 2)
+
+
+def _f(x) -> Finding:
+    """예전 2칸 (코드, 근거)도 받는다"""
+    return (x[0], x[1], x[2] if len(x) > 2 and x[2] in (1, 2, 3) else size_of(x[0], x[1]))
 
 
 FIXABLE = {"leak", "structural", "roof_damage", "roof_slate", "worn", "utility_bad"}
@@ -214,8 +238,10 @@ def _located(raw, notes: str) -> list[Finding]:
     flat = re.sub(r"\s+", "", notes)
     out: list[Finding] = []
     for x in list(raw)[:20]:
-        code, _, quote = str(x).partition("|")
-        code, quote = code.strip(), quote.strip().strip("'\"“”‘’")[:40]
+        parts = [p.strip() for p in str(x).split("|", 2)]
+        code = parts[0]
+        size = int(parts[1]) if len(parts) == 3 and parts[1] in ("1", "2", "3") else None
+        quote = (parts[2] if len(parts) == 3 else parts[1] if len(parts) == 2 else "").strip("'\"“”‘’")[:40]
         if code in FIXABLE and FIXED.search(quote):
             code = "repair_partial"  # 이미 고친 일을 문제로 깎지 않는다
         elif NOW_QUIET.search(quote) and code in ("env_bad", NEUTRAL):
@@ -229,10 +255,11 @@ def _located(raw, notes: str) -> list[Finding]:
         elif code.startswith("other") and KNOWN.search(quote):
             code = NEUTRAL  # 크기·방 수·지은 해는 이미 가격에 들어 있다
         if code in FINDINGS or code == NEUTRAL:
-            f = (code, quote if quote and re.sub(r"\s+", "", quote) in flat else None)
-            if f not in out:
+            q = quote if quote and re.sub(r"\s+", "", quote) in flat else None
+            f = (code, q, size or size_of(code, quote))
+            if f[:2] not in [o[:2] for o in out]:
                 out.append(f)
-    return out or [(NEUTRAL, notes[:40])]
+    return out or [(NEUTRAL, notes[:40], 1)]
 
 
 AI_TIMEOUT = 5  # 보통 1초 안팎. 더 걸리면 다음 방법으로 넘어가 사용자를 오래 기다리게 하지 않는다
@@ -328,9 +355,62 @@ HEDGE = 1.8  # 제미나이가 이 안에 답하지 않으면 하이쿠도 같�
 _pool = ThreadPoolExecutor(max_workers=8, thread_name_prefix="ai")
 
 
+def _ai_on() -> bool:
+    return bool(settings.openai_api_key or settings.gemini_api_key or settings.anthropic_api_key)
+
+
+def _strict(schema: dict) -> dict:
+    """제미나이 모양 스키마 → OpenAI 엄격 스키마(소문자 type, 모든 칸 필수, 다른 칸 금지)"""
+    out = {k: v for k, v in schema.items() if k != "properties"}
+    out["type"] = schema["type"].lower()
+    if "items" in schema:
+        out["items"] = _strict(schema["items"])
+    if "properties" in schema:
+        out["properties"] = {k: _strict(v) for k, v in schema["properties"].items()}
+        out["required"], out["additionalProperties"] = list(schema["properties"]), False
+    return out
+
+
+_gate = threading.BoundedSemaphore(max(1, settings.ai_concurrency))
+
+
+def _openai(notes: str | None, facts: list[dict] | None = None, wait: float = AI_TIMEOUT) -> dict | None:
+    """OpenAI 하나로 글 평가·전망. 동시에 너무 많이 보내지 않게 줄을 세우고, 자리가 안 나면 기다리지 않고 키워드로."""
+    if not ai_usage.take("openai", settings.openai_daily_limit):
+        log.warning("OpenAI 하루 한도 초과 — 키워드로 평가")
+        return None
+    if not _gate.acquire(timeout=wait):
+        log.warning("AI 요청이 몰려 키워드로 평가")
+        return None
+    try:
+        import httpx
+
+        body = {"model": settings.openai_model, "reasoning_effort": "none", "max_completion_tokens": 700,
+                "messages": [{"role": "system", "content": _system_prompt(bool(notes), bool(facts))},
+                             {"role": "user", "content": _user(notes, facts)}],
+                "response_format": {"type": "json_schema", "json_schema": {"name": "out", "strict": True, "schema": _strict(_schema(bool(notes), bool(facts)))}}}
+        r = httpx.post("https://api.openai.com/v1/chat/completions", json=body, timeout=httpx.Timeout(AI_TIMEOUT, connect=3),
+                       headers={"Authorization": f"Bearer {settings.openai_api_key}"})
+        if r.status_code == 429:
+            log.warning("OpenAI 한도 초과")
+            return None
+        r.raise_for_status()
+        return _answer(json.loads(r.json()["choices"][0]["message"]["content"]), notes, facts)
+    except Exception as e:  # noqa: BLE001 — 실패하면 키워드로
+        log.warning("OpenAI 채점 실패: %s", type(e).__name__)
+        return None
+    finally:
+        _gate.release()
+
+
 def _read(notes: str | None, facts: list[dict] | None = None) -> tuple[dict | None, str]:
     """가장 빠른 AI 답. 보통 제미나이 한 번(약 1초), 느릴 때만 하이쿠를 겹쳐 부른다. 최대 AI_TOTAL 초."""
     end = time.monotonic() + AI_TOTAL
+    if settings.openai_api_key:  # OpenAI 키가 있으면 그것 하나로만
+        with suppress(TimeoutError, FutureTimeout):
+            got = _pool.submit(_openai, notes, facts, AI_TOTAL / 2).result(timeout=AI_TOTAL)
+            return (got, "openai") if got is not None else (None, "none")
+        return None, "none"
     first = _pool.submit(_gemini, notes, facts)
     with suppress(TimeoutError, FutureTimeout):
         got = first.result(timeout=HEDGE)
@@ -356,13 +436,14 @@ ENV_CODES = ("env_bad", "env_danger")
 
 def _keep_env(found: list[Finding], notes: str) -> list[Finding]:
     """소음·냄새·위험처럼 분명한 환경 문제를 AI가 0점으로 넘겼으면 키워드로 찾은 것을 넣는다(사는 사람이 겪는 일이라 빠지면 안 됨)."""
-    if any(c in ENV_CODES for c, _ in found):
+    found = [_f(x) for x in found]
+    if any(c in ENV_CODES for c, _, _ in found):
         return found
-    extra = [(c, q) for c, q in findings_from_rules(notes).items() if c in ENV_CODES and not PLAN.search(q) and not NOW_QUIET.search(q)]
+    extra = [(c, q, size_of(c, q)) for c, q in findings_from_rules(notes).items() if c in ENV_CODES and not PLAN.search(q) and not NOW_QUIET.search(q)]
     if not extra:
         return found
-    quotes = {re.sub(r"\s+", "", q) for _, q in extra}
-    rest = [(c, q) for c, q in found if not (c == NEUTRAL and q and any(re.sub(r"\s+", "", q) in x or x in re.sub(r"\s+", "", q) for x in quotes))]
+    quotes = {re.sub(r"\s+", "", q) for _, q, _ in extra}
+    rest = [x for x in found if not (x[0] == NEUTRAL and x[1] and any(re.sub(r"\s+", "", x[1]) in y or y in re.sub(r"\s+", "", x[1]) for y in quotes))]
     return rest + extra
 
 
@@ -370,28 +451,28 @@ def findings_of(notes: str, facts: list[dict] | None = None) -> tuple[list[Findi
     """글 → ([(사실 코드, 글에서 옮긴 근거)], 출처, AI로 못 읽은 이유 busy, 전망).
     글이 있으면 항상 AI로 평가하고 전망도 같은 호출에서 받는다. 글 평가가 저장돼 있으면 전망만 따로 묻는다."""
     flat = " ".join(notes.split())
-    by_rule = lambda: [*findings_from_rules(notes).items()] or [(NEUTRAL, flat[:40])]  # noqa: E731
-    if not (settings.gemini_api_key or settings.anthropic_api_key):
+    by_rule = lambda: [(c, q, size_of(c, q)) for c, q in findings_from_rules(notes).items()] or [(NEUTRAL, flat[:40], 1)]  # noqa: E731
+    if not _ai_on():
         return by_rule(), "rules", None, None
     key = ai_usage.cache_key(PROMPT_VERSION, notes)
     cached = ai_usage.cached(key)
     if cached is not None:  # 저장해 둔 것은 코드와 글 속 위치뿐(글은 저장하지 않음)
-        return [(c, flat[a:b] if b else None) for c, a, b in cached if c in FINDINGS or c == NEUTRAL], "ai", None, outlook_of(facts)
+        return [_f((x[0], flat[x[1]:x[2]] if x[2] else None, *x[3:])) for x in cached if x[0] in FINDINGS or x[0] == NEUTRAL], "ai", None, outlook_of(facts)
     got, model = _read(flat, facts)
     if got is None or got["findings"] is None:
         return by_rule(), "rules", "busy", None
     found = _keep_env(got["findings"], notes)
     spans = []
-    for c, quote in found:
+    for c, quote, size in found:
         m = re.search(r"\s*".join(map(re.escape, re.sub(r"\s+", "", quote))), flat) if quote else None
-        spans.append([c, m.start(), m.end()] if m else [c, 0, 0])
+        spans.append([c, m.start(), m.end(), size] if m else [c, 0, 0, size])
     ai_usage.remember(key, spans, model)
     return found, "ai", None, got["outlook"]
 
 
 def outlook_of(facts: list[dict] | None) -> dict | None:
     """전망만 묻기(글이 없을 때, 다시 보기)"""
-    if not facts or not (settings.gemini_api_key or settings.anthropic_api_key):
+    if not facts or not _ai_on():
         return None
     got, _ = _read(None, facts)
     return got["outlook"] if got else None
@@ -410,14 +491,16 @@ def assess(answers: dict, notes: str | None, facts: list[dict] | None = None) ->
     why_rules = look = None
     if notes:
         found, source, why_rules, look = findings_of(notes, facts)
-        for c, q in found:
+        sizes: dict[str, int] = {}
+        for c, q, sz in map(_f, found):
             if c == NEUTRAL:
                 heard.append({"code": c, "label": "집값 영향 없음", "quote": q, "used": False, "why": None})
             elif c in codes:  # 같은 종류가 또 나옴
                 heard.append({"code": c, "label": FINDINGS[c][2], "quote": q, "used": False, "why": "비슷한 내용은 한 번만 반영했어요"})
             else:
                 codes[c] = q
-        text_scores = scores_of(codes)
+                sizes[c] = sz
+        text_scores = scores_of(codes, sizes)
         for k, t in text_scores.items():
             p = picked.get(k)
             # 답이 없으면 글을 쓰고, 답이 있으면 더 나쁜 쪽(좋은 내용은 답이 나쁘지 않을 때만 더 좋은 쪽)
@@ -432,7 +515,7 @@ def assess(answers: dict, notes: str | None, facts: list[dict] | None = None) ->
                 same = (t < 0) == (p["score"] < 0) and t != 0
                 why = f"고른 답과 겹쳐서 한 번만 반영했어요({p['evidence']})" if same else f"고른 답과 달라서 답을 따랐어요({p['evidence']})"
                 heard.append({"code": c, "label": name, "quote": codes[c], "used": False, "why": why})
-            elif name in text_scores[k]["evidence"].split(", "):
+            elif c in text_scores[k]["codes"]:
                 heard.append({"code": c, "label": name, "quote": codes[c], "used": True, "why": None})
             else:
                 heard.append({"code": c, "label": name, "quote": codes[c], "used": False, "why": "비슷한 내용은 한 번만 반영했어요"})

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
-import { verdictOf, type Base } from "@/lib/compare";
+import { recommend, type Base } from "@/lib/compare";
 import { PLAN_LABEL, STEPS, summary, type Plan, type Progress } from "@/lib/plans";
 import { conditions, type Basis } from "@/lib/basis";
 import { formatWon } from "@/lib/format";
@@ -66,7 +66,7 @@ function NoCalc({ d }: { d: Detail }) {
 function Home({ d, save, remove, reload }: { d: Detail; save: (b: Record<string, unknown>) => Promise<boolean>; remove: () => void; reload: () => void }) {
   const [busy, setBusy] = useState(false);
   const { base: b, progress: p } = d;
-  const best = b && d.demolitionKnown ? verdictOf(b) : null;
+  const best = recommend(b, { weak: d.basis.weak, demolitionKnown: d.demolitionKnown }); // 결과 화면과 같은 기준
   const run = async (body: Record<string, unknown>) => { if (busy) return; setBusy(true); await save(body); setBusy(false); };
   const s = summary(p);
   return (

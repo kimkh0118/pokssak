@@ -9,6 +9,7 @@ import { formatAbout, formatWon } from "@/lib/format";
 import { EXCLUDED } from "@/lib/basis";
 import { toast } from "@/lib/toast";
 import { AnswersEditor } from "./AnswersEditor";
+import { recommend } from "@/lib/compare";
 import { DemolitionInput, myDemolition } from "./DemolitionInput";
 import { LEGAL_KEYS, Verdict } from "./Verdict";
 import { LineChart } from "./LineChart";
@@ -73,7 +74,7 @@ export function ResultView({ id }: { id: string }) {
           </details>}
           {!blocked && data.answers.outlook && <Outlook first={data.answers.outlook} />}
           {!blocked && <Heard data={data} onDone={setData} />}
-          {!blocked && <NextSteps go={setTab} better={!data.basis?.weak && cmp && r.calc?.demolitionKnown && Math.abs(cmp.base.delta) >= 0.03 * Math.max(Math.abs(cmp.base.N_H), Math.abs(cmp.base.N_L), 1) ? (cmp.base.delta > 0 ? "demolish" : cmp.base.delta < 0 ? "broker" : null) : null} />}
+          {!blocked && <NextSteps go={setTab} better={{ house: "broker", land: "demolish", none: null }[recommend(cmp?.base, { weak: data.basis?.weak ?? true, demolitionKnown: !!r.calc?.demolitionKnown }) ?? "none"] as "broker" | "demolish" | null} />}
           <details id="answers-box" className="panel group" open={(data.answers as { draft?: boolean }).draft || blocked || undefined}>
             <summary className="flex cursor-pointer list-none items-center justify-between text-[16px] font-bold">
               질문 답 바꾸기<span aria-hidden className="text-subtle transition group-open:rotate-90">›</span>
